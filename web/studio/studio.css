@@ -428,7 +428,7 @@ textarea.code { width: 100%; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo,
 
 /* ── Studio → Fire TV app: a 960×540 imitation of the native TV screens, scaled to fit ── */
 .tvp-stage { position: relative; display: block !important; flex: none !important; width: 100%; aspect-ratio: 16 / 9; height: auto; }
-.tvp-screen { position: absolute; left: 50%; top: 50%; width: 960px; height: 540px; margin: -270px 0 0 -480px; overflow: hidden; background: var(--bg); color: var(--tx);
+.tvp-screen { position: absolute; left: 50%; top: 50%; width: var(--sw, 960px); height: var(--sh, 540px); margin: calc(var(--sh, 540px) / -2) 0 0 calc(var(--sw, 960px) / -2); overflow: hidden; background: var(--bg); color: var(--tx);
   font: 15px/1.25 Roboto, "Segoe UI", system-ui, sans-serif; transform-origin: center; }
 .tvp-screen * { box-sizing: border-box; }
 .tvp-bg, .tvp-dim { position: absolute; inset: 0; background-size: cover; background-position: center; }
@@ -552,7 +552,7 @@ textarea.code { width: 100%; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo,
 .tvp-screen [data-goto] { cursor: pointer; }
 .tvp-info.tx-top { top: var(--top); }
 .tvp-info.tx-middle { top: calc((var(--rows) + var(--top) / 2) / 2); transform: translateY(-50%); }
-.tvp-info.tx-bottom { top: auto; bottom: calc(540px - var(--rows) + 14px); }
+.tvp-info.tx-bottom { top: auto; bottom: calc(var(--sh, 540px) - var(--rows) + 14px); }
 .tvp-info.tx-bottom .btns { margin-bottom: 0; }
 .card.flash { animation: tvpflash 1.2s ease; }
 @keyframes tvpflash { 0%, 60% { box-shadow: 0 0 0 3px var(--cyan, #35d0d0); } 100% { box-shadow: none; } }

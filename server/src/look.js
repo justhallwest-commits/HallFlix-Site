@@ -8,6 +8,9 @@ export const DEFAULT_THEME = {
   colors: { bg: '#0a0814', surface: '#16122b', text: '#f4f2ff', muted: '#a8a3c7', accent: '#35d0d0', accent2: '#b344d6' },
   fonts: { display: 'Outfit', body: 'Inter' },
   radius: 10, // card corner, px
+  // How big everything is drawn, in percent. Smaller fits more on screen at once. Usually set per device
+  // (Look and feel → Phones / TVs); 100 is the normal size.
+  uiScale: 100,
   glow: 0.7, // 0 = flat, 1 = full neon
   glowStyle: 'natural', // neon | natural | ambient: a sharp neon halo, soft light that falls off and is cast downward, or light that only spills underneath
   focusRing: 'glow', // glow | line | aurora: how a card in focus is outlined
@@ -89,6 +92,9 @@ export const DEFAULT_THEME = {
   tileCovers: { show: 'yes', place: 'br', size: 56, count: 3, style: 'angled', x: 0, y: 0 },
   // The Fire TV / Android TV app's own screens (Studio → Fire TV app). Sizes are in dp on a 960×540 TV screen.
   tvApp: {
+    // Screen size of the native TV screens, in percent: cards, text and spacing all grow or shrink together.
+    // Smaller fits more rows and titles on screen at once.
+    scale: 100,
     hero: { show: true, height: 56, width: 72, follow: true, rotate: 12, logos: true, overview: true, brightness: 100, text: 'top', focusY: 25,
       // The backdrop: the highlighted title's art, one picture of your own, or none; which part shows, zoom, softness,
       // a colour tint, how far the fades reach, and a slow drift.

@@ -73,6 +73,8 @@ object TvLook {
     var loaded = false
     /** theme.tvApp, with HallFlix's defaults already filled in by the server. */
     var app = JSONObject()
+    /** Screen size (Studio → Fire TV app → Screen size): every dp and text size is multiplied by this. Smaller fits more. */
+    var scale = 1f
     /** The look's fonts (theme.fonts): headings and buttons use the display font, everything else the body font. */
     var displayFont = "Outfit"
     var bodyFont = "Inter"
@@ -105,6 +107,7 @@ object TvLook {
         bg = color(c, "bg", bg); surface = color(c, "surface", surface); text = color(c, "text", text)
         muted = color(c, "muted", muted); accent = color(c, "accent", accent); accent2 = color(c, "accent2", accent2)
         app = theme.optJSONObject("tvApp") ?: JSONObject()
+        scale = app.optInt("scale", 100).coerceIn(60, 140) / 100f
         theme.optJSONObject("fonts")?.let { f -> displayFont = f.optString("display").ifEmpty { displayFont }; bodyFont = f.optString("body").ifEmpty { bodyFont } }
         screensaver = theme.optString("screensaver").ifEmpty { "tv" }
         tvCopies = boot.optJSONObject("tvIdents") ?: JSONObject()
@@ -326,7 +329,7 @@ object TvNav {
 
 // ── Small view helpers ──
 
-fun Context.dp(n: Number): Int = (n.toFloat() * resources.displayMetrics.density + 0.5f).toInt()
+fun Context.dp(n: Number): Int = (n.toFloat() * TvLook.scale * resources.displayMetrics.density + 0.5f).toInt()
 
 /** The look's fonts, bundled in the app (assets/fonts, converted from the website's own font files). */
 object TvFonts {
@@ -344,7 +347,7 @@ object TvFonts {
 }
 
 fun Context.label(size: Float, color: Int = TvLook.text, bold: Boolean = false, lines: Int = 1): TextView = TextView(this).apply {
-    textSize = size
+    textSize = size * TvLook.scale
     setTextColor(color)
     typeface = TvFonts.get(this@label, if (bold) TvLook.displayFont else TvLook.bodyFont, bold)
         ?: if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.DEFAULT

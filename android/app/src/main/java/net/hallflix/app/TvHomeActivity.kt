@@ -504,7 +504,7 @@ class TvHomeActivity : TvScreen() {
             val showName = logo == null && TvLook.flag("tiles", "names", true)
             h.name.visibility = if (showName) View.VISIBLE else View.GONE
             h.name.text = t.optString("name")
-            h.name.textSize = 18f * spot.k
+            h.name.textSize = 18f * spot.k * TvLook.scale
             h.name.gravity = align
             h.name.maxWidth = (w * 0.9f).toInt()
             val counts = TvLook.flag("tiles", "counts", true) && spot.count

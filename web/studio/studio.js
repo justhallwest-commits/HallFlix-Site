@@ -794,6 +794,8 @@ pages.look = async (main) => {
       ${dev ? html`<div class="card devnote"><h2>${dev === 'phone' ? 'Phone look' : 'TV look'}</h2>
         <p class="muted small">${dev === 'phone' ? 'Used by the HallFlix app on Android phones and tablets.' : 'Used by the Fire TV and Android TV apps, Roku and TV web browsers.'}
           Change anything below and it changes on ${DEV_NAMES[dev]} only; settings marked <b class="own-dot"></b> are set for ${DEV_NAMES[dev]}, and everything else follows Everywhere. Seasons still apply on top.</p>
+        <div class="screensize">${range(theme, 'uiScale', 'Screen size (%; 100 = normal, smaller fits more on screen)', 60, 150, 5)}
+          <p class="muted small">${dev === 'phone' ? 'Everything on the phone grows or shrinks together: smaller shows more rows, titles and text at once.' : 'For the TV pages drawn by the website (Roku, TV browsers and the rarer Fire TV pages). The Fire TV app’s own Home, library and title screens have their own size in <a href="#tvapp">Fire TV app</a> → Screen size.'}</p></div>
         ${dev === 'phone' ? html`<label class="check"><input type="checkbox" data-phone-browsers ${theme.devices?.phoneBrowsers ? 'checked' : ''}> Also use the phone look in web browsers on phones</label>` : ''}
         ${dev === 'tv' && L.fastTv ? html`<div class="fasttv"><button class="btn primary" data-fast-tv>⚡ Fast on TVs</button>
           <span class="muted small">${fastOn() ? 'On. ' : ''}Turns off what slows a Fire TV Stick most: see-through glass panels, blur, glow, the 3D tile movement, atmosphere, banner clips and motion, pop-up previews and moving backgrounds. Each one is marked below and can be put back on its own.</span></div>` : ''}

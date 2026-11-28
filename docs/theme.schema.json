@@ -122,6 +122,12 @@
           "maximum": 28,
           "default": 10
         },
+        "uiScale": {
+          "type": "number",
+          "minimum": 60,
+          "maximum": 150,
+          "default": 100
+        },
         "glow": {
           "type": "number",
           "minimum": 0,
@@ -1106,6 +1112,12 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "scale": {
+              "type": "number",
+              "minimum": 60,
+              "maximum": 140,
+              "default": 100
+            },
             "hero": {
               "type": "object",
               "additionalProperties": false,
