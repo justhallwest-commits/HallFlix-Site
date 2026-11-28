@@ -432,3 +432,13 @@ test('Fire TV app: tile logo placement, big picture text and focus are checked b
   assert.deepEqual(r.theme.tvApp, { hero: { text: 'bottom', focusY: 100 }, tiles: { shade: 50, logoFrom: 'tv', logo: { place: 'free', fx: 85, fy: 15, size: 120, count: 'no' } } });
   assert.equal(checkTheme({ tvApp: { tiles: { logo: { place: 'middle' } } } }).problems.length, 1);
 });
+
+test('Fire TV app: backdrop, focus colour, clock and row title settings are checked by the theme contract', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const r = checkTheme({ tvApp: { hero: { source: 'image', image: '/uploads/a.jpg', focusX: 70, zoom: 200, blur: 5, tint: '#3a0ca3', tintStrength: 40, fadeLeft: 30, drift: true },
+    cards: { focus: 'custom', focusColor: '#ff3fa4', glow: true }, nav: { clock: true }, rows: { titleColor: 'accent' }, details: { focusX: 20, blur: 3, fade: 0 } } });
+  assert.equal(r.theme.tvApp.hero.zoom, 160);
+  assert.equal(r.theme.tvApp.cards.focus, 'custom');
+  assert.equal(r.problems.length, 1);
+  assert.equal(checkTheme({ tvApp: { hero: { tint: 'purple' } } }).problems.length, 1);
+});

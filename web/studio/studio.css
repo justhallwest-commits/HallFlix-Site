@@ -564,3 +564,19 @@ textarea.code { width: 100%; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo,
 .tvp-screen:focus-visible { box-shadow: 0 0 0 3px var(--cyan, #35d0d0); }
 .tvp-screen .tvp-info .btns { transition: opacity .2s; }
 .tvp-screen .tvp-card { transition: transform .14s; }
+
+/* Fire TV editor: backdrops (which part shows, zoom, softness, tint, drift), glow, safe area, paste box */
+.tvp-screen .tvp-hero { overflow: hidden; background: none !important; cursor: grab; }
+.tvp-screen .tvp-hero:active { cursor: grabbing; }
+.tvp-screen .tvp-hero i { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
+.tvp-screen .tvp-hero i.drift { animation: tvpdrift 24s linear infinite alternate; }
+@keyframes tvpdrift { from { scale: 1; translate: 0 0; } to { scale: 1.08; translate: -2% 0; } }
+.tvp-screen .tvp-hero .tint { position: absolute; inset: 0; pointer-events: none; }
+.tvp-screen .tvp-fade { pointer-events: none; }
+.tvp-card.on { box-shadow: 0 0 0 var(--ring) var(--ringc), var(--glow, 0 0 0 transparent), 0 10px 26px rgba(0,0,0,.5); }
+.tvp-row h4 { color: var(--rtc, inherit); }
+.tvp-safe { position: absolute; inset: 5% 5%; border: 2px dashed rgba(255, 210, 63, .85); border-radius: 4px; pointer-events: none; z-index: 9; }
+.tvp-safe span { position: absolute; left: 8px; top: -11px; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: #ffd23f; color: #000; font-weight: 700; }
+.tvp-paste { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 50; }
+.tvp-paste .card { width: min(620px, 92vw); }
+.tvp-paste textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; }
