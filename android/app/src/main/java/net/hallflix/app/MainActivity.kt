@@ -523,6 +523,10 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun version(): String = BuildConfigVersion.name(this@MainActivity)
+
+        /** "Check for updates" in the website's account menu. */
+        @JavascriptInterface
+        fun checkUpdates() { runOnUiThread { Updates.checkNow(this@MainActivity) } }
     }
 }
 

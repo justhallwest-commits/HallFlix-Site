@@ -350,7 +350,7 @@ class TvHomeActivity : TvScreen() {
     }
 
     private fun profileMenu() {
-        val opts = arrayOf("Search", "My List", "Up next", "Switch profile", "My HallFlix", "Use the web version of the TV screens", "Change server")
+        val opts = arrayOf("Search", "My List", "Up next", "Switch profile", "My HallFlix", "Use the web version of the TV screens", "Change server", "Check for updates")
         AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
             .setTitle(TvLook.profileName.ifEmpty { "HallFlix" })
             .setItems(opts) { _, which ->
@@ -365,6 +365,7 @@ class TvHomeActivity : TvScreen() {
                         TvNav.toWeb(this, "location.hash = '#/'; window.dispatchEvent(new Event('hallflix-native-closed'))")
                     }
                     6 -> TvNav.toWeb(this, "window.HallFlixNative && HallFlixNative.changeServer()")
+                    7 -> Updates.checkNow(this)
                 }
             }
             .show()
