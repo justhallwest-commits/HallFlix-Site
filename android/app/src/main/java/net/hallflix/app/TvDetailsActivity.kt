@@ -28,7 +28,7 @@ class TvDetailsActivity : TvScreen() {
     private var refreshOnReturn = false
     private var season = 0
 
-    private lateinit var backdrop: ImageView
+    private lateinit var backdrop: FocalImageView
     private lateinit var body: LinearLayout
     private lateinit var scroll: ScrollView
     private lateinit var status: TextView
@@ -55,12 +55,16 @@ class TvDetailsActivity : TvScreen() {
         val root = FrameLayout(this).apply { setBackgroundColor(TvLook.bg) }
         val w = resources.displayMetrics.widthPixels
         val h = resources.displayMetrics.heightPixels
-        backdrop = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; brightness(TvLook.num("details", "brightness", 100)) }
+        backdrop = FocalImageView(this).apply {
+            fx = TvLook.num("details", "focusX", 50) / 100f; fy = TvLook.num("details", "focusY", 25) / 100f
+            brightness(TvLook.num("details", "brightness", 100))
+        }
         if (!TvLook.flag("details", "backdrop", true)) backdrop.visibility = View.GONE
         root.addView(backdrop, FrameLayout.LayoutParams((w * 0.75).toInt(), (h * 0.8).toInt(), Gravity.END or Gravity.TOP))
-        root.addView(View(this).apply {
+        val fade = TvLook.num("details", "fade", 60) / 100f
+        if (fade > 0) root.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(TvLook.bg, (TvLook.bg and 0x00FFFFFF) or 0xB3000000.toInt(), TvLook.bg and 0x00FFFFFF))
-        }, FrameLayout.LayoutParams((w * 0.75).toInt(), (h * 0.8).toInt(), Gravity.END or Gravity.TOP))
+        }, FrameLayout.LayoutParams((w * 0.75 * maxOf(0.25f, fade) / 0.6f).toInt().coerceAtMost((w * 0.75).toInt()), (h * 0.8).toInt(), Gravity.START or Gravity.TOP).apply { marginStart = (w * 0.25).toInt() })
         root.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(TvLook.bg, TvLook.bg and 0x00FFFFFF))
         }, FrameLayout.LayoutParams(-1, (h * 0.4).toInt(), Gravity.TOP).apply { topMargin = (h * 0.4).toInt() })
@@ -90,7 +94,7 @@ class TvDetailsActivity : TvScreen() {
         val keepY = scroll.scrollY
         val w = resources.displayMetrics.widthPixels
         body.removeAllViews()
-        loadImage(backdrop, d.optString("backdrop").ifEmpty { d.optString("poster") }.takeIf { it.isNotEmpty() && it != "null" })
+        loadImage(backdrop, d.optString("backdrop").ifEmpty { d.optString("poster") }.takeIf { it.isNotEmpty() && it != "null" }, TvLook.num("details", "blur", 0))
         val side = dp(56)
 
         val logo = d.optString("logo").takeIf { it.isNotEmpty() && it != "null" }

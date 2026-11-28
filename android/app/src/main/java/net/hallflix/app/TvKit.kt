@@ -64,6 +64,8 @@ object TvLook {
     var accent2 = 0xFFB344D6.toInt()
     var focus = Color.WHITE
     var showFocus = true
+    /** The focused card glows in the focus colour (Studio → Fire TV app → Focus). */
+    var glow = false
     var logo: String? = null
     var background: String? = null
     var libraries = JSONArray()
@@ -109,7 +111,9 @@ object TvLook {
         val ring = str("cards", "focus", "theme")
         val themeRing = theme.optJSONObject("tv")?.optString("focus") ?: "white"
         showFocus = ring != "none"
-        focus = when (if (ring == "theme") themeRing else ring) { "accent" -> accent; else -> Color.WHITE }
+        val own = color(app.optJSONObject("cards"), "focusColor", Color.WHITE)
+        focus = when (if (ring == "theme") themeRing else ring) { "accent" -> accent; "custom" -> own; else -> Color.WHITE }
+        glow = flag("cards", "glow", false)
         logo = usable(theme.optJSONObject("logo")?.optString("image"))
         background = if (str("background", "use", "color") == "image") usable(theme.optJSONObject("background")?.optString("image"))?.let { fit(it, 1280) } else null
         libLooks = look.optJSONObject("libraries") ?: JSONObject()
@@ -211,6 +215,9 @@ class FocalImageView(ctx: Context) : ImageView(ctx) {
         set(v) { field = v; refit() }
     var fy = 0.5f
         set(v) { field = v; refit() }
+    /** 1 fills the frame; above 1 zooms in further (on the chosen part). */
+    var zoom = 1f
+        set(v) { field = v; refit() }
     init { scaleType = ScaleType.MATRIX }
     override fun setFrame(l: Int, t: Int, r: Int, b: Int): Boolean { val changed = super.setFrame(l, t, r, b); refit(); return changed }
     override fun setImageDrawable(d: android.graphics.drawable.Drawable?) { super.setImageDrawable(d); refit() }
@@ -219,7 +226,7 @@ class FocalImageView(ctx: Context) : ImageView(ctx) {
         val vw = (width - paddingLeft - paddingRight).toFloat(); val vh = (height - paddingTop - paddingBottom).toFloat()
         val dw = d.intrinsicWidth.toFloat(); val dh = d.intrinsicHeight.toFloat()
         if (vw <= 0 || vh <= 0 || dw <= 0 || dh <= 0) return
-        val s = maxOf(vw / dw, vh / dh)
+        val s = maxOf(vw / dw, vh / dh) * zoom
         imageMatrix = android.graphics.Matrix().apply { setScale(s, s); postTranslate((vw - dw * s) * fx, (vh - dh * s) * fy) }
     }
 }
@@ -362,7 +369,8 @@ fun Context.focusRing(radius: Float): StateListDrawable = StateListDrawable().ap
 fun View.zoomOnFocus(scale: Float = 1.08f, also: (Boolean) -> Unit = {}) {
     setOnFocusChangeListener { v, has ->
         v.animate().scaleX(if (has) scale else 1f).scaleY(if (has) scale else 1f).setDuration(140).start()
-        if (has) v.translationZ = 8f else v.translationZ = 0f
+        v.translationZ = if (!has) 0f else if (TvLook.glow) 28f else 8f
+        if (TvLook.glow && android.os.Build.VERSION.SDK_INT >= 28) { v.outlineSpotShadowColor = TvLook.focus; v.outlineAmbientShadowColor = TvLook.focus }
         also(has)
     }
 }
@@ -374,10 +382,16 @@ fun View.clipRounded(radius: Float) {
     clipToOutline = true
 }
 
-fun Activity.loadImage(into: ImageView, url: String?) {
+/**
+ * Load a picture. soft (0–20) makes it softer, like a blur: the picture is loaded small and stretched, which works on
+ * every Fire TV (Android's own blur needs Android 12).
+ */
+fun Activity.loadImage(into: ImageView, url: String?, soft: Int = 0) {
     val full = TvSession.abs(url)
     if (full == null) { Glide.with(this).clear(into); into.setImageDrawable(null); return }
-    Glide.with(this).load(full).transition(DrawableTransitionOptions.withCrossFade(180)).into(into)
+    var req = Glide.with(this).load(full).transition(DrawableTransitionOptions.withCrossFade(180))
+    if (soft > 0) { val w = maxOf(24, (640 / (1 + soft * 0.75f)).toInt()); req = req.override(w, w * 9 / 16) }
+    req.into(into)
 }
 
 /** A button in the HallFlix style: filled when it's the main one, quiet otherwise; white with dark text when focused. */

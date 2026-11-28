@@ -36,6 +36,7 @@ class TvHomeActivity : TvScreen() {
     private var homeTab: TextView? = null
 
     private val heroOn get() = TvLook.flag("hero", "show", true)
+    private val heroSource get() = TvLook.str("hero", "source", "title")
     private var spotlight = listOf<JSONObject>()
     private var spot = 0
     private var shown: JSONObject? = null
@@ -132,17 +133,43 @@ class TvHomeActivity : TvScreen() {
         val heroW = (w * TvLook.num("hero", "width", 72) / 100f).toInt()
         val rowsTop = (h * TvLook.num("hero", "height", 56) / 100f).toInt()
         val heroH = (rowsTop * 1.32f).toInt().coerceAtMost(h)
-        heroImage = FocalImageView(this).apply { fy = TvLook.num("hero", "focusY", 25) / 100f; brightness(TvLook.num("hero", "brightness", 100)) }
-        if (heroOn) {
+        // The backdrop (Studio → Fire TV app → Big picture → Backdrop): which part shows, zoom, brightness, a colour tint,
+        // how far the fades reach, and a slow drift.
+        heroImage = FocalImageView(this).apply {
+            fx = TvLook.num("hero", "focusX", 50) / 100f
+            fy = TvLook.num("hero", "focusY", 25) / 100f
+            zoom = TvLook.num("hero", "zoom", 100) / 100f
+            brightness(TvLook.num("hero", "brightness", 100))
+        }
+        if (heroOn && heroSource != "none") {
             root.addView(heroImage, FrameLayout.LayoutParams(heroW, heroH, Gravity.END or Gravity.TOP))
-            root.addView(View(this).apply {
+            val tint = TvLook.num("hero", "tintStrength", 0)
+            if (tint > 0) {
+                val c = try { android.graphics.Color.parseColor(TvLook.str("hero", "tint", "#000000")) } catch (e: Exception) { 0xFF000000.toInt() }
+                root.addView(View(this).apply { setBackgroundColor(c); alpha = tint / 100f }, FrameLayout.LayoutParams(heroW, heroH, Gravity.END or Gravity.TOP))
+            }
+            val fadeL = TvLook.num("hero", "fadeLeft", 60) / 100f
+            if (fadeL > 0) root.addView(View(this).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(TvLook.bg, clear or 0xCC000000.toInt(), clear))
-            }, FrameLayout.LayoutParams((heroW * 0.6f).toInt(), heroH, Gravity.END or Gravity.TOP).apply { marginEnd = (heroW * 0.4f).toInt() })
+            }, FrameLayout.LayoutParams((heroW * fadeL).toInt(), heroH, Gravity.END or Gravity.TOP).apply { marginEnd = (heroW * (1 - fadeL)).toInt() })
             if (heroW < w) root.addView(View(this).apply { setBackgroundColor(TvLook.bg) }, FrameLayout.LayoutParams(w - heroW, heroH, Gravity.START or Gravity.TOP))
-            root.addView(View(this).apply {
+            val fadeB = TvLook.num("hero", "fadeBottom", 45) / 100f
+            if (fadeB > 0) root.addView(View(this).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(TvLook.bg, clear))
-            }, FrameLayout.LayoutParams(-1, (heroH * 0.45f).toInt(), Gravity.TOP).apply { topMargin = (heroH * 0.55f).toInt() })
+            }, FrameLayout.LayoutParams(-1, (heroH * fadeB).toInt(), Gravity.TOP).apply { topMargin = (heroH * (1 - fadeB)).toInt() })
             root.addView(View(this).apply { setBackgroundColor(TvLook.bg) }, FrameLayout.LayoutParams(-1, (h - heroH).coerceAtLeast(0), Gravity.BOTTOM))
+            // One picture of your own, whatever is highlighted.
+            if (heroSource == "image") TvLook.usable(TvLook.str("hero", "image", ""))?.let { loadImage(heroImage, TvLook.fit(it, 1280), TvLook.num("hero", "blur", 0)) }
+            // A slow drift: the picture eases in and out, a little at a time.
+            if (TvLook.flag("hero", "drift", false)) heroImage.post {
+                android.animation.ObjectAnimator.ofPropertyValuesHolder(heroImage,
+                    android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.08f),
+                    android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.08f),
+                    android.animation.PropertyValuesHolder.ofFloat(View.TRANSLATION_X, 0f, -heroW * 0.02f)).apply {
+                    duration = 24_000; repeatMode = android.animation.ValueAnimator.REVERSE; repeatCount = android.animation.ValueAnimator.INFINITE
+                    interpolator = android.view.animation.LinearInterpolator(); start()
+                }
+            }
         }
 
         // The top menu (Studio → Fire TV app → Menu).
@@ -167,6 +194,13 @@ class TvHomeActivity : TvScreen() {
         if (TvLook.flag("nav", "myList", true)) nav.addView(tab("My List") { TvNav.myList(this) })
         if (TvLook.flag("nav", "upNext", true)) nav.addView(tab("Up next") { TvNav.upNext(this) })
         nav.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        // The time, in the menu (Studio → Fire TV app → Top menu → Clock).
+        if (TvLook.flag("nav", "clock", false)) {
+            val clock = label(15f, TvLook.muted, bold = true).apply { setPadding(dp(12), 0, dp(12), 0) }
+            val fmt = android.text.format.DateFormat.getTimeFormat(this)
+            val tick = object : Runnable { override fun run() { clock.text = fmt.format(java.util.Date()); clock.postDelayed(this, 20_000) } }
+            nav.addView(clock); tick.run()
+        }
         nav.addView(tab(TvLook.profileName.ifEmpty { "Profile" }) { profileMenu() })
         val navOn = TvLook.flag("nav", "show", true)
         if (navOn) root.addView(nav, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
@@ -288,7 +322,7 @@ class TvHomeActivity : TvScreen() {
         if (!heroOn || shown === it) return
         shown = it
         val pic = if (isTile(it)) TvLook.tilePicture(it) else it.optString("backdrop").ifEmpty { it.optString("poster") }.takeIf { s -> s.isNotEmpty() && s != "null" }
-        loadImage(heroImage, pic)
+        if (heroSource == "title") loadImage(heroImage, pic, TvLook.num("hero", "blur", 0))
         val logo = if (TvLook.flag("hero", "logos", true)) (it.optString("logo").takeIf { s -> s.isNotEmpty() && s != "null" } ?: if (isTile(it)) TvLook.tileLogo(it) else null) else null
         val name = it.optJSONObject("show")?.optString("title")?.ifEmpty { null } ?: it.optString("title").ifEmpty { it.optString("name") }
         if (logo != null) { heroLogo.visibility = View.VISIBLE; heroTitle.visibility = View.GONE; loadImage(heroLogo, logo) }
@@ -373,7 +407,8 @@ class TvHomeActivity : TvScreen() {
         override fun getItemViewType(position: Int) = list[position].let { r -> if (r.tiles) 99 else r.shape.ordinal * 2 + if (captionsFor(r)) 1 else 0 }
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RowHolder {
             val col = column().apply { layoutParams = RecyclerView.LayoutParams(-1, -2); setPadding(0, 0, 0, dp(TvLook.num("rows", "gap", 18))) }
-            val t = label(TvLook.num("rows", "titleSize", 17).toFloat(), bold = true).apply { setPadding(dp(48), 0, 0, dp(10)) }
+            val tc = when (TvLook.str("rows", "titleColor", "text")) { "accent" -> TvLook.accent; "muted" -> TvLook.muted; else -> TvLook.text }
+            val t = label(TvLook.num("rows", "titleSize", 17).toFloat(), tc, bold = true).apply { setPadding(dp(48), 0, 0, dp(10)) }
             col.addView(t)
             val rv = RowRecycler(this@TvHomeActivity).apply {
                 layoutManager = LeadLayoutManager(this@TvHomeActivity, RecyclerView.HORIZONTAL, dp(48))
