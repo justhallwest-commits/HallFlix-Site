@@ -40,22 +40,35 @@ object Updates {
     } catch (e: Exception) { "" }
 
     /** Called when a screen opens: checks at most every few hours, and offers each new build once per app run. */
-    fun check(act: Activity, force: Boolean = false, at: String? = null) {
+    fun check(act: Activity, force: Boolean = false, at: String? = null) = run(act, force, at, manual = false)
+
+    /** "Check for updates" (the profile menu on the TV screens, the account menu on the website): checks now, says what it found. */
+    fun checkNow(act: Activity) = run(act, true, null, manual = true)
+
+    private fun toast(act: Activity, m: String) = android.widget.Toast.makeText(act, m, android.widget.Toast.LENGTH_LONG).show()
+
+    private fun run(act: Activity, force: Boolean, at: String?, manual: Boolean) {
         // Back from "Install unknown apps" with an update downloaded: install it now.
-        pending?.let { f -> if (canInstall(act)) { pending = null; install(act, f) }; return }
+        pending?.let { f -> if (canInstall(act)) { pending = null; install(act, f) } else if (manual) askToAllow(act, f); return }
         val server = at?.ifEmpty { null } ?: TvSession.server.ifEmpty { Server.url(act) }
-        if (server.isEmpty() || checking) return
+        if (server.isEmpty()) { if (manual) toast(act, "Connect to your HallFlix server first."); return }
+        if (checking) { if (manual) toast(act, "Already checking for updates…"); return }
         val prefs = act.getSharedPreferences("hallflix", Activity.MODE_PRIVATE)
         if (!force && System.currentTimeMillis() - prefs.getLong("updateChecked", 0) < EVERY && offered == 0) return
         checking = true
+        if (manual) toast(act, "Checking for updates…")
         Thread {
             val latest = try { Server.call(server, null, "GET", "/api/app/latest") } catch (e: Exception) { null }
             act.runOnUiThread {
                 checking = false
                 prefs.edit().putLong("updateChecked", System.currentTimeMillis()).apply()
-                if (latest == null || act.isFinishing) return@runOnUiThread
+                if (act.isFinishing) return@runOnUiThread
+                val here = BuildConfigVersion.name(act)
+                if (latest == null) { if (manual) toast(act, "Couldn’t reach the update service. Try again in a minute."); return@runOnUiThread }
                 val code = latest.optInt("versionCode")
-                if (code <= installed(act) || code == offered || code == prefs.getInt("updateSkipped", 0)) return@runOnUiThread
+                if (code <= installed(act)) { if (manual) toast(act, "HallFlix is up to date (version $here)."); return@runOnUiThread }
+                // Asked for by hand: offer it even if it was offered earlier or skipped.
+                if (!manual && (code == offered || code == prefs.getInt("updateSkipped", 0))) return@runOnUiThread
                 offered = code
                 offer(act, latest)
             }
