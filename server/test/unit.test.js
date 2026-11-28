@@ -403,6 +403,19 @@ test('Fire TV app settings: defaults, limits and choices are checked like the re
   assert.equal(checkTheme({ devices: { tv: { tvApp: { nav: { align: 'center' } } } } }).theme.devices.tv.tvApp.nav.align, 'center');
 });
 
+test('screen size: the TV app and each device look can be drawn smaller or bigger, within limits', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const { DEFAULT_THEME } = await import('../src/look.js');
+  assert.equal(DEFAULT_THEME.uiScale, 100);
+  assert.equal(DEFAULT_THEME.tvApp.scale, 100);
+  const r = checkTheme({ uiScale: 20, tvApp: { scale: 500 }, devices: { phone: { uiScale: 80 }, tv: { uiScale: 120, tvApp: { scale: 75 } } } });
+  assert.equal(r.theme.uiScale, 60);
+  assert.equal(r.theme.tvApp.scale, 140);
+  assert.equal(r.theme.devices.phone.uiScale, 80);
+  assert.equal(r.theme.devices.tv.tvApp.scale, 75);
+  assert.equal(r.problems.length, 2);
+});
+
 test('devices: what a device is, and how it connected', async () => {
   const { describe } = await import('../src/devices.js');
   const { connection } = await import('../src/auth.js');

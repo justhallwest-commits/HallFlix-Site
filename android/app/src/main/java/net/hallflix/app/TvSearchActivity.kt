@@ -59,7 +59,7 @@ class TvSearchActivity : TvScreen() {
             hint = "Search titles, people, genres — or describe what you want"
             setHintTextColor(TvLook.muted)
             setTextColor(TvLook.text)
-            textSize = 18f
+            textSize = 18f * TvLook.scale
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI

@@ -128,6 +128,29 @@ export function isNight(look = state.look, d = new Date()) {
 /** The theme in force: the evening look when it is due, otherwise the everyday (or seasonal) one. */
 export const themeNow = (look = state.look) => { const v = lookFor(look); return isNight(look) ? v.night.theme : v?.theme; };
 
+/**
+ * Screen size (the look's uiScale, in percent) on phones and TVs: the page is laid out on a wider or narrower virtual
+ * screen and the device fits it to the glass, so 80 shows a quarter more of everything, each piece smaller, and 120
+ * makes everything bigger. Desktop browsers keep their own zoom (Ctrl +/−).
+ */
+let sizeNow = 0, sizeKind = null;
+function screenSize(pct, kind) {
+  pct = Math.max(60, Math.min(150, Math.round(pct)));
+  const meta = document.querySelector('meta[name=viewport]');
+  if (!meta) return;
+  if (!kind) pct = 100;
+  if (pct === sizeNow && kind === sizeKind) return;
+  sizeNow = pct; sizeKind = kind;
+  // The Studio's phone and TV previews run in a frame, where the viewport tag does nothing: zoom the page instead.
+  if (window !== top) { document.documentElement.style.zoom = pct === 100 ? '' : String(pct / 100); return; }
+  if (pct === 100) { meta.content = 'width=device-width, initial-scale=1, viewport-fit=cover'; return; }
+  // screen.* is the device's own width in CSS pixels, which the viewport tag doesn't change; iOS never swaps it on rotate.
+  const land = matchMedia('(orientation: landscape)').matches;
+  const w = Math.round((land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)) * 100 / pct);
+  meta.content = `width=${w}, initial-scale=${(pct / 100).toFixed(3)}, viewport-fit=cover`;
+}
+addEventListener('orientationchange', () => setTimeout(() => { const p = sizeNow; sizeNow = 0; screenSize(p, sizeKind); }, 250));
+
 /** Apply the look. `libraryId` adds that library's own background, accent and logo on top. */
 export function applyLook(look = state.look, libraryId = currentLibrary) {
   if (!look) return;
@@ -135,6 +158,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   state.night = isNight(look);
   const t = themeNow(look), lib = (libraryId != null && look.libraries?.[libraryId]) || {};
   tabIcon(t);
+  screenSize(+t.uiScale || 100, deviceKind(look));
   const root = document.documentElement.style;
   const colors = { ...t.colors };
   if (lib.accent) colors.accent = lib.accent;

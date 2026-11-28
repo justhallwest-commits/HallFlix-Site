@@ -14,6 +14,8 @@ const RULES = {
   'fonts.display': { enum: OPTIONS.fonts },
   'fonts.body': { enum: OPTIONS.fonts },
   radius: { min: 0, max: 28 },
+  uiScale: { min: 60, max: 150 },
+  'tvApp.scale': { min: 60, max: 140 },
   glow: { min: 0, max: 1 },
   glowStyle: { enum: OPTIONS.glowStyles },
   focusRing: { enum: OPTIONS.focusRings },

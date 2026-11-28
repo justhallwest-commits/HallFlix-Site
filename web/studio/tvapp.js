@@ -96,6 +96,10 @@ export async function tvApp(main, kit) {
         <div class="row-btns"><button class="btn primary" data-save ${dirty ? '' : 'disabled'}>Save</button><button class="btn" data-step="-1" title="Undo (Ctrl+Z)" ${hist.at > 0 ? '' : 'disabled'}>↶ Undo</button><button class="btn" data-step="1" title="Redo (Ctrl+Y)" ${hist.at < hist.list.length - 1 ? '' : 'disabled'}>↷ Redo</button><button class="btn" data-undo ${dirty ? '' : 'disabled'}>Discard changes</button><button class="btn" data-reset>HallFlix defaults</button></div>
         <div class="row-btns"><button class="btn sm" data-copy>Copy this design</button><button class="btn sm" data-paste>Paste a design</button><span class="muted small">Share a Fire TV design, or keep a copy before trying something new.</span></div></div>
 
+      <div class="card" data-card="size"><h2>Screen size</h2><p class="muted small">How big everything is drawn on the TV: cards, text, buttons and spacing together. Smaller fits more rows and titles on screen at once; bigger is easier to read from across the room.</p>
+        ${range(form, 'tvApp.scale', 'Size (%; 100 = normal)', 60, 140, 5)}
+        <div class="row-btns">${[[75, 'Fit more'], [100, 'Normal'], [120, 'Bigger']].map(([v, n]) => html`<button class="btn sm${+t.scale === v ? ' primary' : ''}" data-size="${v}">${n}</button>`)}</div></div>
+
       <div class="card" data-card="hero"><h2>Big picture</h2><p class="muted small">The large artwork at the top of Home, like the Jellyfin and Netflix TV apps.</p>
         ${check(form, 'tvApp.hero.show', 'Show the big picture')}
         ${t.hero.show ? html`
@@ -216,11 +220,14 @@ export async function tvApp(main, kit) {
   }
   const prog = (it) => { const p = it.progress; if (!p || p.watched || !p.duration || !p.position) return -1; return Math.max(0.02, Math.min(1, p.position / p.duration)); };
 
+  // Screen size: at 80% every piece is drawn smaller, so the TV holds a 1200×675 layout instead of 960×540.
+  const sc = () => Math.max(60, Math.min(140, +form.tvApp.scale || 100)) / 100;
+  const SW = () => 960 / sc(), SH = () => 540 / sc();
   function vars() {
     const tt = tvTheme(), c = tt.colors || {}, a = form.tvApp;
     const kind = a.cards.focus === 'theme' ? (tt.tv?.focus === 'accent' ? 'accent' : 'white') : a.cards.focus;
     const ringColor = kind === 'accent' ? c.accent : kind === 'custom' ? a.cards.focusColor || '#fff' : '#fff';
-    return [`--bg:${c.bg}`, `--sf:${c.surface}`, `--tx:${c.text}`, `--mu:${c.muted}`, `--ac:${c.accent}`, `--r:${a.cards.radius}px`,
+    return [`--bg:${c.bg}`, `--sf:${c.surface}`, `--tx:${c.text}`, `--mu:${c.muted}`, `--ac:${c.accent}`, `--r:${a.cards.radius}px`, `--sw:${SW()}px`, `--sh:${SH()}px`,
       `--ring:${a.cards.focus === 'none' ? 0 : a.cards.ring}px`, `--ringc:${ringColor}`, `--zoom:${a.cards.scale / 100}`,
       `--pw:${a.rows.posterWidth}px`, `--ww:${a.rows.wideWidth}px`, `--rt:${a.rows.titleSize}px`, `--gap:${a.rows.gap}px`,
       `--glow:${a.cards.glow ? `0 0 26px 4px ${ringColor}` : '0 0 0 transparent'}`, `--rtc:${a.rows.titleColor === 'accent' ? c.accent : a.rows.titleColor === 'muted' ? c.muted : c.text}`].join(';');
@@ -264,8 +271,8 @@ export async function tvApp(main, kit) {
 
   function homeView() {
     const a = form.tvApp, spot = (home.spotlight || [])[0];
-    const rowsTop = a.hero.show ? 540 * a.hero.height / 100 : a.nav.show ? 78 : 32;
-    const heroH = Math.min(540, rowsTop * 1.32), heroW = 960 * a.hero.width / 100;
+    const rowsTop = a.hero.show ? SH() * a.hero.height / 100 : a.nav.show ? 78 : 32;
+    const heroH = Math.min(SH(), rowsTop * 1.32), heroW = SW() * a.hero.width / 100;
     const rows = [];
     const tiles = a.tiles.show ? home.libraries || [] : [];
     const list = home.rows || [];
@@ -283,7 +290,7 @@ export async function tvApp(main, kit) {
     const logo = a.hero.logos && spot?.logo;
     return `${background()}
       ${a.hero.show && spot ? `${a.hero.source === 'none' ? '' : backdropHtml(a.hero.source === 'image' ? pic(a.hero.image) : spot.backdrop, heroW, heroH, a.hero, 'hero')}
-        ${heroW < 960 && a.hero.source !== 'none' ? `<div class="tvp-solid" style="width:${960 - heroW}px;height:${heroH}px"></div>` : ''}
+        ${heroW < SW() && a.hero.source !== 'none' ? `<div class="tvp-solid" style="width:${SW() - heroW}px;height:${heroH}px"></div>` : ''}
         <div class="tvp-info tx-${a.hero.text}" data-goto="hero" style="--top:${a.nav.show ? 78 : 40}px;--rows:${rowsTop}px">${logo ? `<img class="hl" src="${esc(spot.logo)}">` : `<h2>${esc(spot.title)}</h2>`}
           <p class="mt">${esc(meta(spot))}</p>${a.hero.overview ? `<p class="ov">${esc(spot.overview || '')}</p>` : ''}
           <div class="btns"><span class="b p">${prog(spot) >= 0 ? 'Resume' : 'Play'}</span><span class="b">More info</span></div></div>` : ''}
@@ -342,9 +349,9 @@ export async function tvApp(main, kit) {
   function clearRows() {
     const a = form.tvApp, info = screen.querySelector('.tvp-info'), rowsEl = screen.querySelector('.tvp-rows');
     if (!info || !rowsEl || a.hero.text === 'bottom') return;
-    const sr = screen.getBoundingClientRect(), k = sr.height / 540 || 1;
+    const sr = screen.getBoundingClientRect(), k = sr.height / SH() || 1;
     const bottom = (info.getBoundingClientRect().bottom - sr.top) / k;
-    const set = 540 * a.hero.height / 100;
+    const set = SH() * a.hero.height / 100;
     const top = Math.max(set, Math.ceil(bottom + 10));
     rowsEl.style.top = `${top}px`;
     const hh = screen.querySelector('.tvp-hh');
@@ -366,7 +373,7 @@ export async function tvApp(main, kit) {
     const cards = e.target.closest('.cards'), rowsEl = screen.querySelector('.tvp-rows');
     if (!rowsEl) return;
     e.preventDefault();
-    const k = screen.getBoundingClientRect().width / 960 || 1;
+    const k = screen.getBoundingClientRect().width / SW() || 1;
     if (cards && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) cards.scrollLeft += (e.deltaX || e.deltaY) / k;
     else rowsEl.scrollTop += e.deltaY / k;
   }, { passive: false });
@@ -376,7 +383,7 @@ export async function tvApp(main, kit) {
     if (!lib) return `${background()}<p class="tvp-empty">Loading…</p>`;
     const lk = form.libs[lib.id] || {};
     const bg = a.library.background ? pic(lk.background) : '';
-    const usable = 960 - 82, span = a.library.columns || Math.max(3, Math.floor(usable / (a.rows.posterWidth + 14))), w = usable / span - 14;
+    const usable = SW() - 82, span = a.library.columns || Math.max(3, Math.floor(usable / (a.rows.posterWidth + 14))), w = usable / span - 14;
     return `${bg ? `<div class="tvp-bg" style="background-image:${url(bg)}"></div><div class="tvp-dim" style="opacity:${a.background.dim / 100}"></div>` : background()}
       <div class="tvp-libhead"><h2>${esc(lib.name)}</h2><span class="mu">${lib.total ?? ''} titles</span><span class="grow"></span><span class="b">Sort: A–Z</span><span class="b">Show: Everything</span></div>
       <div class="tvp-grid" style="grid-template-columns:repeat(${span}, ${w}px)">${(lib.items || []).slice(0, span * 3).map((it, i) => `<div>${card(it, 'poster', false, i === 0, [w, w * 1.5])}${a.library.names ? `<span class="nm">${esc(it.title)}</span>` : ''}</div>`).join('')}</div>`;
@@ -391,7 +398,7 @@ export async function tvApp(main, kit) {
     const label = isShow && d.playLabel ? ` ${d.playLabel}` : '';
     const season = (d.seasons || [])[0];
     const eps = (season?.episodes || []).slice(0, 6);
-    return `${background()}${a.details.backdrop ? backdropHtml(d.backdrop || d.poster, 720, 432, a.details, 'details') : ''}
+    return `${background()}${a.details.backdrop ? backdropHtml(d.backdrop || d.poster, SW() * 0.75, SH() * 0.8, a.details, 'details') : ''}
       <div class="tvp-detail">${d.logo ? `<img class="hl" src="${esc(d.logo)}">` : `<h2>${esc(d.title)}</h2>`}
         <p class="mt">${esc(meta(d))}</p>${(d.genres || []).length ? `<p class="mu sm">${esc(d.genres.slice(0, 4).join(' • '))}</p>` : ''}
         ${a.details.overview ? `<p class="ov" style="-webkit-line-clamp:${a.details.overview}">${esc(d.overview || '')}</p>` : ''}
@@ -425,7 +432,7 @@ export async function tvApp(main, kit) {
   }
   // Scale the 960×540 TV screen to the space there is.
   const stage = $('.tvp-stage', main);
-  function fit() { const s = Math.min(stage.clientWidth / 960, stage.clientHeight / 540) || 0.5; screen.style.transform = `scale(${s})`; }
+  function fit() { const s = (Math.min(stage.clientWidth / 960, stage.clientHeight / 540) || 0.5) * sc(); screen.style.transform = `scale(${s})`; }
   new ResizeObserver(fit).observe(stage);
 
   bar.addEventListener('click', (e) => {
@@ -444,10 +451,12 @@ export async function tvApp(main, kit) {
   };
   bind(box, form, (redraw) => touched(redraw));
   // A few switches show or hide other settings: redraw the form for those.
-  box.addEventListener('change', (e) => { if (e.target.matches('[data-path$=".show"],[data-path$="background.use"],[data-path$="details.backdrop"],[data-path$="hero.source"],[data-path$="cards.focus"],[data-path$="hero.image"]')) controls(); });
+  box.addEventListener('change', (e) => { if (e.target.matches('[data-path$=".show"],[data-path$="background.use"],[data-path$="details.backdrop"],[data-path$="hero.source"],[data-path$="cards.focus"],[data-path$="hero.image"],[data-path="tvApp.scale"]')) controls(); });
   box.addEventListener('click', async (e) => {
     const r = e.target.closest('[data-ratio]');
     if (r) { const [x, y] = r.dataset.ratio.split(':').map(Number); form.tvApp.tiles.height = Math.max(60, Math.min(240, Math.round(form.tvApp.tiles.width * y / x))); touched(true); return; }
+    const sz = e.target.closest('[data-size]');
+    if (sz) { form.tvApp.scale = +sz.dataset.size; touched(true); return; }
     if (e.target.closest('[data-reset]')) { form.tvApp = clone(D); touched(true); toast('HallFlix’s Fire TV defaults. Save to keep them.'); return; }
     if (e.target.closest('[data-undo]')) { form.tvApp = merge(clone(D), theme.tvApp || {}); form.libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look || {})])); dirty = false; controls(); preview(); return; }
     if (e.target.closest('[data-save]')) {
@@ -497,7 +506,7 @@ export async function tvApp(main, kit) {
     if (!drag.moved) return;
     if (drag.kind === 'click') {
       // Dragging the preview scrolls it: along a row, and up and down through the rows.
-      const k = screen.getBoundingClientRect().width / 960 || 1;
+      const k = screen.getBoundingClientRect().width / SW() || 1;
       const cards = drag.el.closest('.cards') || drag.el.querySelector?.('.cards'), rowsEl = screen.querySelector('.tvp-rows');
       const dx = e.clientX - (drag.px ?? drag.x0), dy = e.clientY - (drag.py ?? drag.y0);
       drag.px = e.clientX; drag.py = e.clientY; drag.panned = true;
@@ -523,10 +532,10 @@ export async function tvApp(main, kit) {
       const r = screen.getBoundingClientRect();
       const pct = Math.max(30, Math.min(80, Math.round(((e.clientY - r.top) / r.height) * 100)));
       drag.pct = pct;
-      drag.el.style.top = `${pct * 5.4}px`;
-      const rows = screen.querySelector('.tvp-rows'); if (rows) rows.style.top = `${pct * 5.4}px`;
+      drag.el.style.top = `${pct * SH() / 100}px`;
+      const rows = screen.querySelector('.tvp-rows'); if (rows) rows.style.top = `${pct * SH() / 100}px`;
     } else if (drag.kind === 'corner') {
-      const k = screen.getBoundingClientRect().width / 960;
+      const k = screen.getBoundingClientRect().width / SW();
       const w = Math.max(120, Math.min(400, Math.round((drag.w0 + (e.clientX - drag.x0) / k) / 2) * 2));
       const h = Math.max(60, Math.min(240, Math.round((drag.h0 + (e.clientY - drag.y0) / k) / 2) * 2));
       drag.size = [w, h];
