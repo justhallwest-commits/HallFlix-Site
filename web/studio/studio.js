@@ -376,7 +376,7 @@ pages.prerolls = (main) => tools.prerolls(main, kit);
 pages.devices = (main) => devicesPage(main, { html, api, toast, fail, confirmBox });
 pages.health = (main) => healthPage(main, { html, api, fail });
 pages.gallery = (main) => galleryPage(main, { html, api, toast, fail, merge, clone });
-pages.tvapp = (main) => tvApp(main, { html, raw, api, toast, fail, merge, clone, bind, check, range, choose, text, image, $ });
+pages.tvapp = (main) => tvApp(main, { html, raw, api, toast, fail, merge, clone, bind, check, range, choose, text, image, color, $ });
 
 // ---------- overview ----------
 pages.overview = async (main) => {

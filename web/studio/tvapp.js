@@ -4,7 +4,7 @@
 
 /** kit: the Studio's building blocks (html, api, toast, fail, merge, clone, bind, check, range, choose, text, image, $). */
 export async function tvApp(main, kit) {
-  const { html, raw, api, toast, fail, merge, clone, bind, check, range, choose, text, image, $ } = kit;
+  const { html, raw, api, toast, fail, merge, clone, bind, check, range, choose, text, image, color, $ } = kit;
   main.className = 'split';
   main.innerHTML = String(html`<section class="controls"><div class="wait">Loading…</div></section><section class="preview tvp-pane"><div class="bar"></div><div class="stage tvp-stage"><div class="tvp-screen"></div></div></section>`);
   const [L, home] = await Promise.all([api('GET', '/api/studio/look'), api('GET', '/api/home?lite=1').catch(() => ({}))]);
@@ -12,7 +12,26 @@ export async function tvApp(main, kit) {
   let theme = clone(L.theme || {});
   const form = { tvApp: merge(clone(D), theme.tvApp || {}), libs: Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look || {})])) };
   const box = $('.controls', main), screen = $('.tvp-screen', main), bar = $('.bar', main);
-  let tab = 'home', dirty = false, detail = null, library = null, openLib = null;
+  let tab = 'home', dirty = false, detail = null, library = null, openLib = null, safeArea = false;
+  // Undo and redo: snapshots of the design (Fire TV settings and the libraries' looks), newest last.
+  const snap = () => JSON.stringify({ tvApp: form.tvApp, libs: form.libs });
+  const hist = { list: [], at: -1, last: 0 };
+  function remember() {
+    const now = snap();
+    if (hist.list[hist.at] === now) return;
+    // A slider being dragged makes many small changes: keep them as one step.
+    if (Date.now() - hist.last < 600 && hist.at > 0) hist.list[hist.at] = now;
+    else { hist.list = hist.list.slice(0, hist.at + 1); hist.list.push(now); hist.at = hist.list.length - 1; if (hist.list.length > 80) { hist.list.shift(); hist.at--; } }
+    hist.last = Date.now();
+  }
+  function step(d) {
+    const to = hist.at + d;
+    if (to < 0 || to >= hist.list.length) return;
+    hist.at = to; hist.last = 0;
+    const o = JSON.parse(hist.list[to]);
+    form.tvApp = o.tvApp; form.libs = o.libs;
+    dirty = true; controls(); preview();
+  }
 
   // The look the TV app actually uses: the everyday look plus the TV look's changes.
   const tvTheme = () => merge(merge(clone(L.defaults), theme), theme.devices?.tv || {});
@@ -74,7 +93,8 @@ export async function tvApp(main, kit) {
     box.innerHTML = String(html`
       <div class="card"><h2>Fire TV app</h2>
         <p class="muted small">Seasons (<a href="#seasons">Seasons</a>) change the TV too: a season’s colours, logo, background and library pictures show on the TV while it runs.</p><p class="muted small">How HallFlix looks on Fire TV and Android TV, where the app draws Home, the libraries and title pages itself so it stays quick on a Fire TV stick. Colours, the logo and the focus ring come from <a href="#look">Look and feel</a> (the 📺 TVs look when it has one). The preview uses your own titles. Changes reach the TV the next time the app opens.</p>
-        <div class="row-btns"><button class="btn primary" data-save ${dirty ? '' : 'disabled'}>Save</button><button class="btn" data-undo ${dirty ? '' : 'disabled'}>Undo changes</button><button class="btn" data-reset>HallFlix defaults</button></div></div>
+        <div class="row-btns"><button class="btn primary" data-save ${dirty ? '' : 'disabled'}>Save</button><button class="btn" data-step="-1" title="Undo (Ctrl+Z)" ${hist.at > 0 ? '' : 'disabled'}>↶ Undo</button><button class="btn" data-step="1" title="Redo (Ctrl+Y)" ${hist.at < hist.list.length - 1 ? '' : 'disabled'}>↷ Redo</button><button class="btn" data-undo ${dirty ? '' : 'disabled'}>Discard changes</button><button class="btn" data-reset>HallFlix defaults</button></div>
+        <div class="row-btns"><button class="btn sm" data-copy>Copy this design</button><button class="btn sm" data-paste>Paste a design</button><span class="muted small">Share a Fire TV design, or keep a copy before trying something new.</span></div></div>
 
       <div class="card" data-card="hero"><h2>Big picture</h2><p class="muted small">The large artwork at the top of Home, like the Jellyfin and Netflix TV apps.</p>
         ${check(form, 'tvApp.hero.show', 'Show the big picture')}
@@ -85,7 +105,20 @@ export async function tvApp(main, kit) {
           ${range(form, 'tvApp.hero.brightness', 'Picture brightness (%)', 30, 130, 5)}
           ${range(form, 'tvApp.hero.rotate', 'Next spotlight title every (seconds, 0 = never)', 0, 60, 1)}
           ${choose(form, 'tvApp.hero.text', 'Title and buttons', [['top', 'Near the top'], ['middle', 'In the middle'], ['bottom', 'Just above the rows']])}
-          ${range(form, 'tvApp.hero.focusY', 'Which part of the picture shows (0 = top, 100 = bottom)', 0, 100, 5)}
+          <h3>Backdrop</h3>
+          ${choose(form, 'tvApp.hero.source', 'Picture', [['title', 'The highlighted title’s art'], ['image', 'One picture of your own'], ['none', 'None (just the background)']])}
+          ${t.hero.source === 'image' ? image(form, 'tvApp.hero.image', 'Your picture (wide pictures work best)') : ''}
+          ${t.hero.source !== 'none' ? html`<p class="muted small">Drag the picture in the preview to choose which part shows.</p>
+          ${range(form, 'tvApp.hero.focusX', 'Which part shows, across (0 = left, 100 = right)', 0, 100, 1)}
+          ${range(form, 'tvApp.hero.focusY', 'Which part shows, down (0 = top, 100 = bottom)', 0, 100, 1)}
+          ${range(form, 'tvApp.hero.zoom', 'Zoom (%)', 100, 160, 2)}
+          ${range(form, 'tvApp.hero.blur', 'Softness (0 = sharp)', 0, 20, 1)}
+          ${color(form, 'tvApp.hero.tint', 'Tint colour')}
+          ${range(form, 'tvApp.hero.tintStrength', 'Tint strength (%)', 0, 85, 5)}
+          ${range(form, 'tvApp.hero.fadeLeft', 'Fade from the left (% of the picture)', 0, 100, 5)}
+          ${range(form, 'tvApp.hero.fadeBottom', 'Fade from the bottom (% of the picture)', 0, 100, 5)}
+          ${check(form, 'tvApp.hero.drift', 'Slow drift (the picture eases in and out)')}` : ''}
+          <h3>Text and timing</h3>
           ${check(form, 'tvApp.hero.logos', 'Show title logos instead of names when there is one')}
           ${check(form, 'tvApp.hero.overview', 'Show the description')}` : ''}</div>
 
@@ -94,7 +127,8 @@ export async function tvApp(main, kit) {
         ${t.nav.show ? html`
           ${check(form, 'tvApp.nav.libraries', 'A tab for each library')}${check(form, 'tvApp.nav.search', 'Search')}${check(form, 'tvApp.nav.myList', 'My List')}${check(form, 'tvApp.nav.upNext', 'Up next')}
           ${choose(form, 'tvApp.nav.align', 'Tabs', [['left', 'Next to the logo'], ['center', 'In the middle']])}
-          ${range(form, 'tvApp.nav.logoHeight', 'Logo height', 16, 60, 1)}` : ''}</div>
+          ${range(form, 'tvApp.nav.logoHeight', 'Logo height', 16, 60, 1)}
+          ${check(form, 'tvApp.nav.clock', 'Show the time')}` : ''}</div>
 
       <div class="card" data-card="tiles"><h2>Library tiles</h2><p class="muted small">The row of libraries on Home. Where it sits among the rows is set in <a href="#home">Home screen</a>.</p>
         ${check(form, 'tvApp.tiles.show', 'Show the library tiles')}
@@ -133,13 +167,16 @@ export async function tvApp(main, kit) {
         ${range(form, 'tvApp.rows.posterWidth', 'Poster width', 80, 200, 2)}
         ${range(form, 'tvApp.rows.wideWidth', 'Wide card width (Continue watching, episodes)', 140, 360, 2)}
         ${range(form, 'tvApp.rows.titleSize', 'Row title size', 12, 28, 1)}
+        ${choose(form, 'tvApp.rows.titleColor', 'Row title colour', [['text', 'Text colour'], ['accent', 'Accent colour'], ['muted', 'Quiet (muted)']])}
         ${range(form, 'tvApp.rows.gap', 'Space between rows', 4, 48, 1)}
         ${choose(form, 'tvApp.rows.captions', 'Names on cards', [['auto', 'On wide cards only'], ['always', 'On every card'], ['never', 'Never (the artwork says it)']])}
         ${check(form, 'tvApp.rows.progress', 'Progress bars')}
         ${range(form, 'tvApp.cards.radius', 'Corner roundness', 0, 24, 1)}</div>
 
       <div class="card" data-card="focus"><h2>Focus</h2><p class="muted small">How the highlighted card stands out when moving with the remote.</p>
-        ${choose(form, 'tvApp.cards.focus', 'Ring colour', [['theme', 'As Look and feel → TVs says'], ['white', 'White'], ['accent', 'Accent colour'], ['none', 'No ring (it only grows)']])}
+        ${choose(form, 'tvApp.cards.focus', 'Ring colour', [['theme', 'As Look and feel → TVs says'], ['white', 'White'], ['accent', 'Accent colour'], ['custom', 'A colour of my own'], ['none', 'No ring (it only grows)']])}
+        ${t.cards.focus === 'custom' ? color(form, 'tvApp.cards.focusColor', 'Ring colour') : ''}
+        ${check(form, 'tvApp.cards.glow', 'Glow around the highlighted card')}
         ${range(form, 'tvApp.cards.ring', 'Ring thickness', 0, 8, 1)}
         ${range(form, 'tvApp.cards.scale', 'Grows to (%)', 100, 125, 1)}</div>
 
@@ -149,7 +186,12 @@ export async function tvApp(main, kit) {
 
       <div class="card" data-card="details"><h2>Title page</h2>
         ${check(form, 'tvApp.details.backdrop', 'Backdrop')}
-        ${t.details.backdrop ? range(form, 'tvApp.details.brightness', 'Backdrop brightness (%)', 30, 130, 5) : ''}
+        ${t.details.backdrop ? html`${range(form, 'tvApp.details.brightness', 'Backdrop brightness (%)', 30, 130, 5)}
+          <p class="muted small">Drag the backdrop in the Title page preview to choose which part shows.</p>
+          ${range(form, 'tvApp.details.focusX', 'Which part shows, across', 0, 100, 1)}
+          ${range(form, 'tvApp.details.focusY', 'Which part shows, down', 0, 100, 1)}
+          ${range(form, 'tvApp.details.blur', 'Softness', 0, 20, 1)}
+          ${range(form, 'tvApp.details.fade', 'Fade from the left (%)', 0, 100, 5)}` : ''}
         ${range(form, 'tvApp.details.overview', 'Description lines (0 = hide)', 0, 8, 1)}
         ${choose(form, 'tvApp.details.episodes', 'Episodes', [['stills', 'Pictures in a row'], ['list', 'A list']])}
         ${check(form, 'tvApp.details.similar', 'More like this')}</div>
@@ -176,10 +218,12 @@ export async function tvApp(main, kit) {
 
   function vars() {
     const tt = tvTheme(), c = tt.colors || {}, a = form.tvApp;
-    const ringColor = (a.cards.focus === 'theme' ? (tt.tv?.focus === 'accent' ? 'accent' : 'white') : a.cards.focus) === 'accent' ? c.accent : '#fff';
+    const kind = a.cards.focus === 'theme' ? (tt.tv?.focus === 'accent' ? 'accent' : 'white') : a.cards.focus;
+    const ringColor = kind === 'accent' ? c.accent : kind === 'custom' ? a.cards.focusColor || '#fff' : '#fff';
     return [`--bg:${c.bg}`, `--sf:${c.surface}`, `--tx:${c.text}`, `--mu:${c.muted}`, `--ac:${c.accent}`, `--r:${a.cards.radius}px`,
       `--ring:${a.cards.focus === 'none' ? 0 : a.cards.ring}px`, `--ringc:${ringColor}`, `--zoom:${a.cards.scale / 100}`,
-      `--pw:${a.rows.posterWidth}px`, `--ww:${a.rows.wideWidth}px`, `--rt:${a.rows.titleSize}px`, `--gap:${a.rows.gap}px`].join(';');
+      `--pw:${a.rows.posterWidth}px`, `--ww:${a.rows.wideWidth}px`, `--rt:${a.rows.titleSize}px`, `--gap:${a.rows.gap}px`,
+      `--glow:${a.cards.glow ? `0 0 26px 4px ${ringColor}` : '0 0 0 transparent'}`, `--rtc:${a.rows.titleColor === 'accent' ? c.accent : a.rows.titleColor === 'muted' ? c.muted : c.text}`].join(';');
   }
   function card(it, shape, captions, focused, size = null, at = '') {
     const art = shape === 'wide' ? it.thumb || it.backdrop || it.still || it.poster : it.poster || it.backdrop;
@@ -197,6 +241,14 @@ export async function tvApp(main, kit) {
       <span class="shade" style="background:${shadeCss(t)}"></span>${logoBlock(t, a.width, a.height, `data-drag="lib" data-lib="${t.id}" title="Drag to move the ${esc(t.name)} logo on the TV"`)}
       ${first ? '<span class="tvp-corner" title="Drag to resize the library tiles"></span>' : ''}</div>`;
   }
+  /** The big picture or title-page backdrop: which part shows, zoom, softness, brightness, tint, fades, drift. */
+  function backdropHtml(img, w, h, o, kind) {
+    const fl = o.fadeLeft ?? o.fade ?? 60, fb = o.fadeBottom ?? 45, z = (o.zoom ?? 100) / 100;
+    return `<div class="tvp-hero" data-goto="${kind === 'details' ? 'details' : 'hero'}" data-bd="${kind}" style="width:${w}px;height:${h}px" title="Drag to choose which part of the picture shows">
+        <i style="background-image:${url(img)};background-position:${o.focusX ?? 50}% ${o.focusY ?? 25}%;transform-origin:${o.focusX ?? 50}% ${o.focusY ?? 25}%;transform:scale(${z});filter:brightness(${(o.brightness ?? 100) / 100}) blur(${((o.blur || 0) * 0.45).toFixed(1)}px)"${o.drift ? ' class="drift"' : ''}></i>
+        ${o.tintStrength ? `<span class="tint" style="background:${o.tint || '#000'};opacity:${o.tintStrength / 100}"></span>` : ''}</div>
+      <div class="tvp-fade" style="width:${w}px;height:${h}px;background:${fl ? `linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 80%, transparent) ${fl * 0.37}%, transparent ${fl}%)` : 'none'}${fb && kind !== 'details' ? `, linear-gradient(0deg, var(--bg) 0%, transparent ${fb}%)` : kind === 'details' ? ', linear-gradient(0deg, var(--bg) 0%, transparent 45%)' : ''}"></div>`;
+  }
   function background() {
     const a = form.tvApp, img = a.background.use === 'image' ? pic(tvTheme().background?.image) : '';
     return img ? `<div class="tvp-bg" style="background-image:${url(img)}"></div><div class="tvp-dim" style="opacity:${a.background.dim / 100}"></div>` : '';
@@ -207,7 +259,7 @@ export async function tvApp(main, kit) {
     const libs = (home.libraries?.length ? home.libraries : L.libraries).map((l) => l.name);
     const tabs = ['Home', ...(a.nav.libraries ? libs : []), ...(a.nav.search ? ['Search'] : []), ...(a.nav.myList ? ['My List'] : []), ...(a.nav.upNext ? ['Up next'] : [])];
     return `<div class="tvp-nav${a.nav.align === 'center' ? ' mid' : ''}" data-goto="nav"><img src="${esc(pic(tt.logo?.image) || '/assets/logo.png')}" style="height:${a.nav.logoHeight}px">
-      <span class="tabs">${tabs.map((x, i) => `<span${i === 0 ? ' class="on"' : ''}>${esc(x)}</span>`).join('')}</span><span class="who">Jus</span></div>`;
+      <span class="tabs">${tabs.map((x, i) => `<span${i === 0 ? ' class="on"' : ''}>${esc(x)}</span>`).join('')}</span>${a.nav.clock ? `<span class="who clk">${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>` : ''}<span class="who"${a.nav.clock ? ' style="margin-left:0"' : ''}>Jus</span></div>`;
   }
 
   function homeView() {
@@ -230,8 +282,8 @@ export async function tvApp(main, kit) {
     }).join('');
     const logo = a.hero.logos && spot?.logo;
     return `${background()}
-      ${a.hero.show && spot ? `<div class="tvp-hero" data-goto="hero" style="width:${heroW}px;height:${heroH}px;background-image:${url(spot.backdrop)};background-position:50% ${a.hero.focusY}%;filter:brightness(${a.hero.brightness / 100})"></div>
-        <div class="tvp-fade" style="width:${heroW}px;height:${heroH}px"></div>${heroW < 960 ? `<div class="tvp-solid" style="width:${960 - heroW}px;height:${heroH}px"></div>` : ''}
+      ${a.hero.show && spot ? `${a.hero.source === 'none' ? '' : backdropHtml(a.hero.source === 'image' ? pic(a.hero.image) : spot.backdrop, heroW, heroH, a.hero, 'hero')}
+        ${heroW < 960 && a.hero.source !== 'none' ? `<div class="tvp-solid" style="width:${960 - heroW}px;height:${heroH}px"></div>` : ''}
         <div class="tvp-info tx-${a.hero.text}" data-goto="hero" style="--top:${a.nav.show ? 78 : 40}px;--rows:${rowsTop}px">${logo ? `<img class="hl" src="${esc(spot.logo)}">` : `<h2>${esc(spot.title)}</h2>`}
           <p class="mt">${esc(meta(spot))}</p>${a.hero.overview ? `<p class="ov">${esc(spot.overview || '')}</p>` : ''}
           <div class="btns"><span class="b p">${prog(spot) >= 0 ? 'Resume' : 'Play'}</span><span class="b">More info</span></div></div>` : ''}
@@ -272,9 +324,9 @@ export async function tvApp(main, kit) {
   }
   /** Show a title (or a library tile) in the big picture, as the TV does when following the highlight. */
   function heroFrom(it, isTile) {
-    const info = screen.querySelector('.tvp-info'), hero = screen.querySelector('.tvp-hero');
-    if (!it || !info || !hero) return;
-    hero.style.backgroundImage = url(isTile ? tileArt(it) : it.backdrop || it.poster);
+    const info = screen.querySelector('.tvp-info'), hero = screen.querySelector('.tvp-hero[data-bd="hero"]');
+    if (!it || !info) return;
+    if (form.tvApp.hero.source === 'title' && hero) { const i = hero.querySelector('i'); if (i) i.style.backgroundImage = url(isTile ? tileArt(it) : it.backdrop || it.poster); }
     const logo = form.tvApp.hero.logos && (isTile ? pic(form.libs[it.id]?.logo) : it.logo);
     const head = info.querySelector('.hl, h2');
     const fresh = logo ? Object.assign(document.createElement('img'), { className: 'hl', src: logo }) : Object.assign(document.createElement('h2'), { textContent: it.show?.title || it.title || it.name || '' });
@@ -339,7 +391,7 @@ export async function tvApp(main, kit) {
     const label = isShow && d.playLabel ? ` ${d.playLabel}` : '';
     const season = (d.seasons || [])[0];
     const eps = (season?.episodes || []).slice(0, 6);
-    return `${background()}${a.details.backdrop ? `<div class="tvp-hero" style="width:720px;height:432px;background-image:${url(d.backdrop || d.poster)};filter:brightness(${a.details.brightness / 100})"></div><div class="tvp-fade" style="width:720px;height:432px"></div>` : ''}
+    return `${background()}${a.details.backdrop ? backdropHtml(d.backdrop || d.poster, 720, 432, a.details, 'details') : ''}
       <div class="tvp-detail">${d.logo ? `<img class="hl" src="${esc(d.logo)}">` : `<h2>${esc(d.title)}</h2>`}
         <p class="mt">${esc(meta(d))}</p>${(d.genres || []).length ? `<p class="mu sm">${esc(d.genres.slice(0, 4).join(' • '))}</p>` : ''}
         ${a.details.overview ? `<p class="ov" style="-webkit-line-clamp:${a.details.overview}">${esc(d.overview || '')}</p>` : ''}
@@ -361,9 +413,9 @@ export async function tvApp(main, kit) {
     }
   }
   async function preview() {
-    bar.innerHTML = `<span class="seg">${[['home', 'Home'], ['library', 'Library'], ['title', 'Title page']].map(([id, n]) => `<button class="btn sm${tab === id ? ' primary' : ''}" data-tab="${id}">${n}</button>`).join('')}</span><span class="muted small">A close match for the Fire TV app. Click it and use the arrow keys like the remote; the wheel or dragging scrolls the rows (Shift + wheel along a row).</span>`;
+    bar.innerHTML = `<span class="seg">${[['home', 'Home'], ['library', 'Library'], ['title', 'Title page']].map(([id, n]) => `<button class="btn sm${tab === id ? ' primary' : ''}" data-tab="${id}">${n}</button>`).join('')}</span><button class="btn sm${safeArea ? ' primary' : ''}" data-safe title="Some TVs cut off the edges of the picture: keep important things inside the dashed line">TV safe area</button><span class="muted small">A close match for the Fire TV app. Click it and use the arrow keys like the remote; the wheel or dragging scrolls the rows (Shift + wheel along a row).</span>`;
     screen.setAttribute('style', vars());
-    screen.innerHTML = tab === 'home' ? homeView() : tab === 'library' ? libraryView() : detailView();
+    screen.innerHTML = (tab === 'home' ? homeView() : tab === 'library' ? libraryView() : detailView()) + (safeArea ? '<div class="tvp-safe"><span>TV safe area</span></div>' : '');
     fit();
     if (tab === 'home') {
       requestAnimationFrame(() => { clearRows(); showFocus(false); });
@@ -376,11 +428,23 @@ export async function tvApp(main, kit) {
   function fit() { const s = Math.min(stage.clientWidth / 960, stage.clientHeight / 540) || 0.5; screen.style.transform = `scale(${s})`; }
   new ResizeObserver(fit).observe(stage);
 
-  bar.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; preview(); } });
-  const touched = (redraw) => { dirty = true; if (redraw) controls(); else for (const b of box.querySelectorAll('[data-save],[data-undo]')) b.disabled = false; preview(); };
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; preview(); }
+    if (e.target.closest('[data-safe]')) { safeArea = !safeArea; preview(); }
+  });
+  const touched = (redraw) => {
+    dirty = true; remember();
+    if (redraw) controls();
+    else {
+      for (const b of box.querySelectorAll('[data-save],[data-undo]')) b.disabled = false;
+      const u = box.querySelector('[data-step="-1"]'), r = box.querySelector('[data-step="1"]');
+      if (u) u.disabled = hist.at <= 0; if (r) r.disabled = hist.at >= hist.list.length - 1;
+    }
+    preview();
+  };
   bind(box, form, (redraw) => touched(redraw));
   // A few switches show or hide other settings: redraw the form for those.
-  box.addEventListener('change', (e) => { if (e.target.matches('[data-path$=".show"],[data-path$="background.use"],[data-path$="details.backdrop"]')) controls(); });
+  box.addEventListener('change', (e) => { if (e.target.matches('[data-path$=".show"],[data-path$="background.use"],[data-path$="details.backdrop"],[data-path$="hero.source"],[data-path$="cards.focus"],[data-path$="hero.image"]')) controls(); });
   box.addEventListener('click', async (e) => {
     const r = e.target.closest('[data-ratio]');
     if (r) { const [x, y] = r.dataset.ratio.split(':').map(Number); form.tvApp.tiles.height = Math.max(60, Math.min(240, Math.round(form.tvApp.tiles.width * y / x))); touched(true); return; }
@@ -417,6 +481,13 @@ export async function tvApp(main, kit) {
     if (blk) return startDrag(e, 'logo', blk);
     if (e.target.closest('.tvp-corner')) return startDrag(e, 'corner', e.target.closest('.tvp-corner'));
     if (e.target.closest('.tvp-hh')) return startDrag(e, 'rows', e.target.closest('.tvp-hh'));
+    const bd = e.target.closest('.tvp-hero[data-bd]');
+    if (bd && screen.contains(bd)) {
+      const o = bd.dataset.bd === 'details' ? form.tvApp.details : form.tvApp.hero;
+      startDrag(e, 'backdrop', bd);
+      drag.fx0 = o.focusX ?? 50; drag.fy0 = o.focusY ?? 25;
+      return;
+    }
     const g = e.target.closest('[data-goto]');
     if (g && screen.contains(g)) drag = { kind: 'click', el: g, x0: e.clientX, y0: e.clientY };
   };
@@ -440,6 +511,14 @@ export async function tvApp(main, kit) {
       const ay = Math.max(0, Math.min(1, ((e.clientY - r.top) / r.height - 0.09) / 0.82));
       for (const [k, v] of [['--ax', ax], ['--ay', ay], ['--nx', 0], ['--ny', 0]]) drag.el.style.setProperty(k, v);
       drag.spot = [Math.round(ax * 100), Math.round(ay * 100)];
+    } else if (drag.kind === 'backdrop') {
+      // Dragging the picture right shows more of its left side, as when moving a photo in a frame.
+      const r = drag.el.getBoundingClientRect();
+      const fx = Math.max(0, Math.min(100, Math.round(drag.fx0 - (e.clientX - drag.x0) / r.width * 140)));
+      const fy = Math.max(0, Math.min(100, Math.round(drag.fy0 - (e.clientY - drag.y0) / r.height * 140)));
+      drag.focus = [fx, fy];
+      const i = drag.el.querySelector('i');
+      if (i) { i.style.backgroundPosition = `${fx}% ${fy}%`; i.style.transformOrigin = `${fx}% ${fy}%`; }
     } else if (drag.kind === 'rows') {
       const r = screen.getBoundingClientRect();
       const pct = Math.max(30, Math.min(80, Math.round(((e.clientY - r.top) / r.height) * 100)));
@@ -480,6 +559,7 @@ export async function tvApp(main, kit) {
       if (d.el.dataset.drag === 'lib') openLib = +d.el.dataset.lib;
     }
     if (d.kind === 'rows' && d.pct) form.tvApp.hero.height = d.pct;
+    if (d.kind === 'backdrop' && d.focus) Object.assign(d.el.dataset.bd === 'details' ? form.tvApp.details : form.tvApp.hero, { focusX: d.focus[0], focusY: d.focus[1] });
     if (d.kind === 'corner' && d.size) [form.tvApp.tiles.width, form.tvApp.tiles.height] = d.size;
     touched(true);
   };
@@ -496,11 +576,48 @@ export async function tvApp(main, kit) {
     if (ct) { libTarget(ct.dataset.tveCount).count = ct.checked ? 'yes' : 'no'; openLib = +ct.dataset.tveCount; touched(true); }
     if (e.target.matches('[data-path$="logoFrom"],[data-path$="tilePos"]')) controls();
   });
-  box.addEventListener('click', (e) => {
+  box.addEventListener('click', async (e) => {
+    const st = e.target.closest('[data-step]');
+    if (st) { step(+st.dataset.step); return; }
+    if (e.target.closest('[data-copy]')) {
+      const text = JSON.stringify({ format: 'hallflix-tv-design', version: 1, tvApp: form.tvApp }, null, 2);
+      try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into a note to keep it, or send it to someone.'); }
+      catch { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: 'hallflix-tv-design.json' }); a.click(); toast('Saved as hallflix-tv-design.json'); }
+      return;
+    }
+    if (e.target.closest('[data-paste]')) {
+      const box2 = document.createElement('div');
+      box2.className = 'tvp-paste';
+      box2.innerHTML = '<div class="card"><h2>Paste a Fire TV design</h2><p class="muted small">Paste what “Copy this design” made. It replaces the settings on this page; nothing is saved until you press Save.</p><textarea rows="10" spellcheck="false"></textarea><div class="row-btns"><button class="btn primary" data-ok>Use it</button><button class="btn" data-no>Cancel</button></div></div>';
+      document.body.append(box2);
+      const ta = box2.querySelector('textarea'); ta.focus();
+      box2.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-no]') || ev.target === box2) box2.remove();
+        if (ev.target.closest('[data-ok]')) {
+          try {
+            const o = JSON.parse(ta.value);
+            const t = o.tvApp || o;
+            if (!t || typeof t !== 'object' || !(t.hero || t.rows || t.tiles || t.cards)) throw new Error('not a design');
+            form.tvApp = merge(clone(D), t); box2.remove(); touched(true); toast('Design pasted. Press Save to keep it.');
+          } catch { toast('That isn’t a Fire TV design (it should start with { and mention "tvApp").', 5000); }
+        }
+      });
+      return;
+    }
     const rs = e.target.closest('[data-tve-reset]');
     if (rs) { delete form.libs[rs.dataset.tveReset].tvTileLogo; openLib = +rs.dataset.tveReset; touched(true); }
   });
   box.addEventListener('toggle', (e) => { const d = e.target.closest?.('details[data-lib]'); if (d?.open) openLib = +d.dataset.lib; }, true);
+  // Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) undo and redo, unless typing in a box.
+  const keys = (e) => {
+    if (!document.body.contains(main)) { removeEventListener('keydown', keys); return; }
+    if (!(e.ctrlKey || e.metaKey) || e.target.matches('input[type=text], textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); step(-1); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); step(1); }
+  };
+  addEventListener('keydown', keys);
+  remember();
   controls();
   preview();
 }
