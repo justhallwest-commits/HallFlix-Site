@@ -212,9 +212,20 @@ export function routes(r) {
   });
   r.get('/api/playlists/:id', async ({ profile, params }) => {
     const p = await mine(profile, params.id);
-    const tracks = await q(`select ${SEL}, al.title as album_title, al.poster as album_poster ${FROM} join playlist_items pi on pi.item_id = i.id and pi.playlist_id = $2
+    const tracks = await q(`select ${SEL}, al.title as album_title, al.poster as album_poster, pi.added_at as pl_added ${FROM} join playlist_items pi on pi.item_id = i.id and pi.playlist_id = $2
       join items al on al.id = i.parent_id order by pi.position, pi.added_at`, [profile.id, p.id]);
-    return { id: p.id, name: p.name, tracks: tracks.map((t) => ({ ...card(t), album: t.album_title, albumId: t.parent_id, artistId: t.show_id || undefined, poster: img(t.album_poster, 'w342'), codec: t.extra?.codec, container: t.container })) };
+    return { id: p.id, name: p.name, tracks: tracks.map((t) => ({ ...card(t), album: t.album_title, albumId: t.parent_id, artistId: t.show_id || undefined, poster: img(t.album_poster, 'w342'), codec: t.extra?.codec, container: t.container, addedAt: t.pl_added })) };
+  });
+  // Rearrange: the playlist's songs in their new order. Songs left out keep their place after the ones given.
+  r.post('/api/playlists/:id/order', async ({ profile, req, params }) => {
+    const p = await mine(profile, params.id);
+    const ids = ((await readJson(req)).ids || []).map(Number).filter(Number.isFinite);
+    if (!ids.length) throw new HttpError(400, 'No songs to order');
+    await q(`with given as (select x.id, x.ord from unnest($2::bigint[]) with ordinality as x(id, ord)),
+             ranked as (select pi.item_id, row_number() over (order by g.ord nulls last, pi.position, pi.added_at) as pos
+                        from playlist_items pi left join given g on g.id = pi.item_id where pi.playlist_id = $1)
+             update playlist_items pi set position = ranked.pos from ranked where pi.playlist_id = $1 and pi.item_id = ranked.item_id`, [p.id, ids]);
+    return { ok: true };
   });
   r.post('/api/playlists/:id/tracks', async ({ profile, req, params }) => {
     const p = await mine(profile, params.id);

@@ -57,6 +57,7 @@ function draw() {
       <button class="btn small" data-b="next" ${n ? '' : 'disabled'}>Play next</button>
       <button class="btn small" data-b="queue" ${n ? '' : 'disabled'}>Add to queue</button>
       <button class="btn small" data-b="like" ${n ? '' : 'disabled'}>Like</button>
+      ${list.classList.contains('reorder') ? html`<button class="btn small" data-b="top" ${n ? '' : 'disabled'}>Move to top</button><button class="btn small" data-b="bottom" ${n ? '' : 'disabled'}>Move to bottom</button>` : ''}
       ${unlist ? html`<button class="btn small" data-b="remove" ${n ? '' : 'disabled'}>Remove</button>` : ''}
     </span>
     <button class="tk-bulk-x" data-b="done" aria-label="Stop selecting" title="Done">${icons.x}</button>`);
@@ -80,6 +81,12 @@ async function act(e) {
       dispatchEvent(new Event('hallflix-playlists'));
     } catch (err) { toast(err.message); }
     return stop();
+  }
+  if (v === 'top' || v === 'bottom') {
+    // The playlist page knows the order and saves it.
+    const ol = list; stop();
+    ol.dispatchEvent(new CustomEvent('hallflix-move', { bubbles: true, detail: { ids: chosen, where: v } }));
+    return;
   }
   if (v === 'remove') {
     // The playlist page does the removing (it knows whether this is a playlist or Liked songs) and redraws.
