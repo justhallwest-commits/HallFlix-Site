@@ -7,6 +7,7 @@ import { cardHtml, syncArrows } from './views.js';
 import { musicHome } from './musichome.js';
 import * as music from './music.js';
 import * as comics from './comics.js';
+import { remember } from './songselect.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const bg = (u) => (u ? `background-image:url("${String(u).replace(/"/g, '%22')}")` : '');
@@ -20,13 +21,13 @@ const MORE = raw('<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" 
 const RADIO = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>');
 const HEART = raw('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.3 7.3 4 4 7.4 4c2 0 3.4 1.1 4.6 2.7C13.2 5.1 14.6 4 16.6 4 20 4 22.7 7.3 21.3 11.1 19.5 15.9 12 20.5 12 20.5z"/></svg>');
 /** A list of songs: number (or an equaliser while it plays), title, artist, length, and a ⋯ menu. */
-const trackList = (tracks, { showAlbum = false, discs = 1, unlist = false } = {}) => html`<ol class="tracks">${tracks.map((t, i) => html`
+const trackList = (tracks, { showAlbum = false, discs = 1, unlist = false } = {}) => (remember(tracks), html`${tracks.length > 1 ? html`<div class="tk-tools"><button class="linkbtn" data-tsel title="Pick several songs to add to a playlist or the queue (or long-press a song)">Select</button></div>` : ''}<ol class="tracks">${tracks.map((t, i) => html`
   ${discs > 1 && (i === 0 || tracks[i - 1].disc !== t.disc) ? html`<li class="disc">Disc ${t.disc}</li>` : ''}
   <li data-tid="${t.id}"><button data-track="${i}"><span class="tn"><span class="tnum">${showAlbum ? i + 1 : t.track || i + 1}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
     ${showAlbum && t.poster ? html`<img src="${t.poster}" alt="" loading="lazy">` : ''}
     <span class="tt"><b>${t.title}</b>${showAlbum || (t.author && t.author !== tracks.artist) ? html`<small>${[t.author, showAlbum ? t.album : ''].filter(Boolean).join(' · ')}</small>` : ''}</span>
     <span class="td">${fmtTime(t.runtime)}</span></button>${unlist ? html`<button class="t-more" data-unlist="${t.id}" aria-label="Remove ${t.title} from this list" title="Remove from this list">${icons.x}</button>` : ''}
-    <button class="t-more" data-tmenu="${i}" aria-label="More for ${t.title}" title="Play next, add to queue, radio…">${MORE}</button></li>`)}</ol>`;
+    <button class="t-more" data-tmenu="${i}" aria-label="More for ${t.title}" title="Play next, add to queue, radio…">${MORE}</button></li>`)}</ol>`);
 
 /** One playlist (or Liked songs): its songs in order, with play, shuffle and delete. */
 export async function playlist(view, id) {
@@ -38,6 +39,15 @@ export async function playlist(view, id) {
       <div><p class="m-kind">${liked ? 'Your favourites' : 'Playlist'}</p><h1>${d.name}</h1><p class="count">${plural(d.tracks.length, 'song')}${total ? ` · ${fmtRuntime(total)}` : ''}</p>
         <div class="actions">${d.tracks.length ? html`<button class="btn primary" data-playall>${icons.play} Play</button><button class="btn" data-shuffle>${icons.shuffle} Shuffle</button>` : ''}${liked ? '' : html`<button class="btn" data-delpl>Delete playlist</button>`}</div></div></header>
     ${d.tracks.length ? trackList(d.tracks, { showAlbum: true, unlist: true }) : html`<div class="empty"><p>${liked ? 'Tap the heart on any song and it will be waiting here.' : 'No songs yet. Use ⋯ next to any song, or in Now Playing, to add it here.'}</p></div>`}</div>`);
+  $('.pl-page', view).addEventListener('hallflix-unlist', async (e) => {
+    const gone = e.detail.ids;
+    try {
+      if (liked) for (const x of gone) await api('POST', '/api/mylist', { itemId: x, on: false });
+      else await api('POST', `/api/playlists/${id}/tracks`, { remove: gone });
+      toast(`Removed ${plural(gone.length, 'song')}`, 1600);
+    } catch (err) { toast(err.message); }
+    playlist(view, id);
+  });
   $('.pl-page', view).addEventListener('click', async (e) => {
     const t = e.target;
     const un = t.closest('[data-unlist]');
