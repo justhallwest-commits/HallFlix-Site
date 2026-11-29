@@ -21,25 +21,102 @@ const MORE = raw('<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" 
 const RADIO = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>');
 const HEART = raw('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.3 7.3 4 4 7.4 4c2 0 3.4 1.1 4.6 2.7C13.2 5.1 14.6 4 16.6 4 20 4 22.7 7.3 21.3 11.1 19.5 15.9 12 20.5 12 20.5z"/></svg>');
 /** A list of songs: number (or an equaliser while it plays), title, artist, length, and a ⋯ menu. */
-const trackList = (tracks, { showAlbum = false, discs = 1, unlist = false } = {}) => (remember(tracks), html`${tracks.length > 1 ? html`<div class="tk-tools"><button class="linkbtn" data-tsel title="Pick several songs to add to a playlist or the queue (or long-press a song)">Select</button></div>` : ''}<ol class="tracks">${tracks.map((t, i) => html`
+const GRIP = raw('<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>');
+const trackList = (tracks, { showAlbum = false, discs = 1, unlist = false, reorder = false } = {}) => (remember(tracks), html`${tracks.length > 1 ? html`<div class="tk-tools"><button class="linkbtn" data-tsel title="Pick several songs to add to a playlist or the queue (or long-press a song)">Select</button></div>` : ''}<ol class="tracks${reorder ? ' reorder' : ''}">${tracks.map((t, i) => html`
   ${discs > 1 && (i === 0 || tracks[i - 1].disc !== t.disc) ? html`<li class="disc">Disc ${t.disc}</li>` : ''}
-  <li data-tid="${t.id}"><button data-track="${i}"><span class="tn"><span class="tnum">${showAlbum ? i + 1 : t.track || i + 1}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
+  <li data-tid="${t.id}">${reorder ? html`<button class="t-drag" data-drag="${i}" aria-label="Move ${t.title}: drag, or Alt + arrow keys" title="Drag to move (Alt + ↑/↓ on a keyboard)">${GRIP}</button>` : ''}<button data-track="${i}"><span class="tn"><span class="tnum">${showAlbum ? i + 1 : t.track || i + 1}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
     ${showAlbum && t.poster ? html`<img src="${t.poster}" alt="" loading="lazy">` : ''}
     <span class="tt"><b>${t.title}</b>${showAlbum || (t.author && t.author !== tracks.artist) ? html`<small>${[t.author, showAlbum ? t.album : ''].filter(Boolean).join(' · ')}</small>` : ''}</span>
     <span class="td">${fmtTime(t.runtime)}</span></button>${unlist ? html`<button class="t-more" data-unlist="${t.id}" aria-label="Remove ${t.title} from this list" title="Remove from this list">${icons.x}</button>` : ''}
     <button class="t-more" data-tmenu="${i}" aria-label="More for ${t.title}" title="Play next, add to queue, radio…">${MORE}</button></li>`)}</ol>`);
 
-/** One playlist (or Liked songs): its songs in order, with play, shuffle and delete. */
+/** One playlist (or Liked songs): its songs in order, with play, shuffle and delete. Playlists can be rearranged. */
 export async function playlist(view, id) {
   const liked = id === 'liked';
   const d = liked ? { name: 'Liked songs', ...(await api('GET', '/api/music/liked/songs')) } : await api('GET', `/api/playlists/${id}`);
+  const can = !liked && d.tracks.length > 1;
   const total = d.tracks.reduce((a, t) => a + (t.runtime || 0), 0);
   const art = [...new Set(d.tracks.map((t) => t.poster).filter(Boolean))].slice(0, 4);
   view.innerHTML = String(html`<div class="page pl-page ${liked ? 'liked' : ''}"><header class="pl-head">${liked ? html`<div class="pl-art liked-art"><span>${HEART}</span></div>` : html`<div class="pl-art n${art.length}">${art.length ? art.map((a) => html`<img src="${a}" alt="">`) : html`<span>♪</span>`}</div>`}
       <div><p class="m-kind">${liked ? 'Your favourites' : 'Playlist'}</p><h1>${d.name}</h1><p class="count">${plural(d.tracks.length, 'song')}${total ? ` · ${fmtRuntime(total)}` : ''}</p>
-        <div class="actions">${d.tracks.length ? html`<button class="btn primary" data-playall>${icons.play} Play</button><button class="btn" data-shuffle>${icons.shuffle} Shuffle</button>` : ''}${liked ? '' : html`<button class="btn" data-delpl>Delete playlist</button>`}</div></div></header>
-    ${d.tracks.length ? trackList(d.tracks, { showAlbum: true, unlist: true }) : html`<div class="empty"><p>${liked ? 'Tap the heart on any song and it will be waiting here.' : 'No songs yet. Use ⋯ next to any song, or in Now Playing, to add it here.'}</p></div>`}</div>`);
-  $('.pl-page', view).addEventListener('hallflix-unlist', async (e) => {
+        <div class="actions">${d.tracks.length ? html`<button class="btn primary" data-playall>${icons.play} Play</button><button class="btn" data-shuffle>${icons.shuffle} Shuffle</button>` : ''}
+          ${can ? html`<select class="pl-sort" data-plsort aria-label="Sort this playlist" title="Sort the songs (changes the playlist's order)"><option value="">Sort…</option><option value="title">Title A–Z</option><option value="artist">Artist</option><option value="album">Album</option><option value="new">Recently added first</option><option value="old">Oldest added first</option><option value="reverse">Reverse the order</option></select>` : ''}
+          ${liked ? '' : html`<button class="btn" data-delpl>Delete playlist</button>`}</div>
+        ${can ? html`<p class="muted small pl-hint">Drag ${raw('<span class="pl-grip-ico" aria-hidden="true">⠿</span>')} to move a song, or use ⋯ → Move. Changes save as you go.</p>` : ''}</div></header>
+    <div class="pl-list">${d.tracks.length ? trackList(d.tracks, { showAlbum: true, unlist: true, reorder: can }) : html`<div class="empty"><p>${liked ? 'Tap the heart on any song and it will be waiting here.' : 'No songs yet. Use ⋯ next to any song, or in Now Playing, to add it here.'}</p></div>`}</div></div>`);
+  const page = $('.pl-page', view);
+  const drawList = (focusId) => {
+    $('.pl-list', view).innerHTML = String(trackList(d.tracks, { showAlbum: true, unlist: true, reorder: can }));
+    if (focusId) $(`.pl-list li[data-tid="${focusId}"] [data-track]`, view)?.focus({ preventScroll: false });
+  };
+  /** Put the songs in a new order: draw it straight away, then save it. */
+  const reorder = async (tracks, focusId) => {
+    const before = d.tracks.map((t) => t.id).join();
+    d.tracks = tracks;
+    if (tracks.map((t) => t.id).join() === before) return;
+    drawList(focusId);
+    try { await api('POST', `/api/playlists/${id}/order`, { ids: tracks.map((t) => t.id) }); } catch (err) { toast(`Couldn’t save the new order: ${err.message}`); playlist(view, id); }
+  };
+  const moveIds = (ids, where) => {
+    const set = new Set(ids.map(Number)), moving = d.tracks.filter((t) => set.has(+t.id)), rest = d.tracks.filter((t) => !set.has(+t.id));
+    if (where === 'top' || where === 'bottom') return reorder(where === 'top' ? [...moving, ...rest] : [...rest, ...moving], ids.length === 1 ? ids[0] : null);
+    const list = [...d.tracks];
+    const k = list.findIndex((t) => +t.id === +ids[0]), to = k + (where === 'up' ? -1 : 1);
+    if (k < 0 || to < 0 || to >= list.length) return;
+    list.splice(to, 0, ...list.splice(k, 1));
+    return reorder(list, ids[0]);
+  };
+  page.addEventListener('hallflix-move', (e) => moveIds(e.detail.ids, e.detail.where));
+  page.addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-plsort]');
+    if (!sel || !sel.value) return;
+    const by = sel.value; sel.value = '';
+    const cmp = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { sensitivity: 'base', numeric: true });
+    const list = [...d.tracks];
+    if (by === 'title') list.sort((a, b) => cmp(a.title, b.title));
+    else if (by === 'artist') list.sort((a, b) => cmp(a.author, b.author) || cmp(a.album, b.album) || (a.track || 0) - (b.track || 0));
+    else if (by === 'album') list.sort((a, b) => cmp(a.album, b.album) || (a.disc || 1) - (b.disc || 1) || (a.track || 0) - (b.track || 0));
+    else if (by === 'new' || by === 'old') list.sort((a, b) => (by === 'new' ? -1 : 1) * (new Date(a.addedAt) - new Date(b.addedAt)));
+    else if (by === 'reverse') list.reverse();
+    reorder(list).then(() => toast('Playlist sorted', 1400));
+  });
+  // Alt + ↑/↓ on a song moves it (keyboards); the ⋯ menu has Move for remotes and touch.
+  page.addEventListener('keydown', (e) => {
+    if (!can || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    const li = e.target.closest('ol.tracks li[data-tid]');
+    if (!li) return;
+    e.preventDefault(); moveIds([+li.dataset.tid], e.key === 'ArrowUp' ? 'up' : 'down');
+  });
+  // Drag a song by its grip (mouse, pen or finger).
+  page.addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('.t-drag');
+    if (!grip || e.button > 0) return;
+    e.preventDefault();
+    const li = grip.closest('li'), ol = li.parentElement;
+    // Moving the row in the page drops pointer capture, so follow the pointer on the window instead.
+    let y = e.clientY;
+    const startY = y, top0 = li.offsetTop;
+    li.classList.add('dragging'); ol.classList.add('dragging');
+    const place = () => {
+      const sibs = [...ol.querySelectorAll('li[data-tid]')];
+      const k = sibs.indexOf(li), prev = sibs[k - 1], next = sibs[k + 1];
+      if (prev) { const r = prev.getBoundingClientRect(); if (y < r.top + r.height / 2) ol.insertBefore(li, prev); }
+      if (next) { const r = next.getBoundingClientRect(); if (y > r.top + r.height / 2) ol.insertBefore(li, next.nextSibling); }
+      li.style.transform = `translateY(${y - startY - (li.offsetTop - top0)}px)`;
+    };
+    const roll = setInterval(() => { const edge = 70; if (y < edge) { scrollBy(0, -14); place(); } else if (y > innerHeight - edge) { scrollBy(0, 14); place(); } }, 30);
+    const move = (ev) => { if (ev.pointerId !== e.pointerId) return; ev.preventDefault(); y = ev.clientY; place(); };
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      clearInterval(roll);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      li.style.transform = ''; li.classList.remove('dragging'); ol.classList.remove('dragging');
+      const byId = new Map(d.tracks.map((t) => [+t.id, t]));
+      reorder([...ol.querySelectorAll('li[data-tid]')].map((x) => byId.get(+x.dataset.tid)).filter(Boolean), +li.dataset.tid);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  page.addEventListener('hallflix-unlist', async (e) => {
     const gone = e.detail.ids;
     try {
       if (liked) for (const x of gone) await api('POST', '/api/mylist', { itemId: x, on: false });
@@ -48,8 +125,9 @@ export async function playlist(view, id) {
     } catch (err) { toast(err.message); }
     playlist(view, id);
   });
-  $('.pl-page', view).addEventListener('click', async (e) => {
+  page.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.closest('.t-drag')) return;
     const un = t.closest('[data-unlist]');
     if (un) {
       if (liked) await api('POST', '/api/mylist', { itemId: +un.dataset.unlist, on: false }).catch((err) => toast(err.message));
@@ -57,7 +135,7 @@ export async function playlist(view, id) {
       return playlist(view, id);
     }
     const tm = t.closest('[data-tmenu]');
-    if (tm) { e.stopPropagation(); music.trackMenu(tm, d.tracks[+tm.dataset.tmenu], { list: d.tracks }); return; }
+    if (tm) { e.stopPropagation(); const song = d.tracks[+tm.dataset.tmenu]; music.trackMenu(tm, song, { list: d.tracks, move: can ? (where) => moveIds([song.id], where) : null }); return; }
     const tr = t.closest('[data-track]');
     if (tr) return music.play(d.tracks, +tr.dataset.track, { source: d.name });
     if (t.closest('[data-playall]')) return music.play(d.tracks, 0, { shuffle: false, source: d.name });

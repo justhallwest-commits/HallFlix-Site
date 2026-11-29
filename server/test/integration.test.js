@@ -1303,6 +1303,13 @@ test('books, comics and music: scanning, reading and listening', async () => {
   const pl = await hf.api('POST', '/api/playlists', { name: 'Late drive' });
   assert.equal((await hf.api('POST', `/api/playlists/${pl.id}/tracks`, { add: [nova.tracks[1].id, neon.id, sea.id] })).count, 2, 'only songs go in');
   assert.deepEqual((await hf.api('GET', `/api/playlists/${pl.id}`)).tracks.map((t) => t.title), ['Afterglow', 'Neon Rain']);
+  await hf.api('POST', `/api/playlists/${pl.id}/order`, { ids: [neon.id] });
+  const moved = await hf.api('GET', `/api/playlists/${pl.id}`);
+  assert.deepEqual(moved.tracks.map((t) => t.title), ['Neon Rain', 'Afterglow'], 'rearranged, and songs left out keep their place after');
+  assert.ok(moved.tracks[0].addedAt);
+  await hf.api('POST', `/api/playlists/${pl.id}/tracks`, { remove: [neon.id] });
+  await hf.api('POST', `/api/playlists/${pl.id}/tracks`, { add: [neon.id] });
+  assert.deepEqual((await hf.api('GET', `/api/playlists/${pl.id}`)).tracks.map((t) => t.title), ['Afterglow', 'Neon Rain'], 'songs added later go to the bottom');
   await hf.api('POST', `/api/playlists/${pl.id}/tracks`, { remove: [neon.id] });
   assert.deepEqual((await hf.api('GET', '/api/playlists')).map((p) => [p.name, p.count]), [['Late drive', 1]]);
   await hf.api('POST', '/api/progress', { itemId: neon.id });

@@ -2098,3 +2098,20 @@ body.has-nowbar .tk-bulk { bottom: calc(86px + env(safe-area-inset-bottom)); }
 .tk-bulk-x { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.08); color: inherit; display: grid; place-items: center; cursor: pointer; }
 .tk-bulk-x svg { width: 16px; height: 16px; }
 @media (max-width: 640px) { .tk-bulk { left: 10px; right: 10px; transform: none; width: auto; } .tk-bulk-go { order: 3; width: 100%; } .tk-bulk-go .btn { flex: 1 1 auto; } }
+
+/* Rearranging a playlist (media.js) */
+.tracks .t-drag { flex: none !important; width: 34px !important; min-width: 34px; height: 44px; display: grid !important; place-items: center; grid-template-columns: none !important; padding: 0 !important; margin-right: -6px;
+  color: var(--muted); cursor: grab; touch-action: none; box-shadow: none !important; border-radius: 8px; }
+.tracks .t-drag svg { width: 18px; height: 18px; }
+.tracks .t-drag:hover, .tracks .t-drag:focus-visible { color: var(--text, #fff); }
+.tracks li.dragging { position: relative; z-index: 3; background: color-mix(in srgb, var(--bg, #111) 80%, white 20%); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+.tracks li.dragging .t-drag { cursor: grabbing; color: var(--accent); }
+.tracks.dragging, .tracks.dragging * { user-select: none; -webkit-user-select: none; }
+.tracks.dragging li:not(.dragging) { transition: transform 0.12s; }
+.tracks.selecting .t-drag { visibility: hidden; }
+.pl-sort { height: 44px; border-radius: 10px; padding: 0 12px; background: rgba(255, 255, 255, 0.06); color: inherit; border: 1px solid rgba(255, 255, 255, 0.14); font: inherit; }
+.pl-hint { margin: 10px 0 0; }
+.tk-menu .tk-moves { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; padding: 6px 10px 4px; border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 4px; }
+.tk-menu .tk-moves span { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.tk-menu .tk-moves button { width: auto; flex: none; white-space: nowrap; padding: 6px 6px; font-size: 13px; border-radius: 8px; }
+.tracks li > .t-drag + button { flex: 1; min-width: 0; }

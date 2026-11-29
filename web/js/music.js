@@ -437,7 +437,7 @@ function popMenu(btn, body, onPick) {
   $('button, a', m)?.focus();
 }
 /** The ⋯ menu for a song anywhere in HallFlix. */
-export async function trackMenu(btn, t, { list } = {}) {
+export async function trackMenu(btn, t, { list, move } = {}) {
   await likedSet();
   const liked = isLiked(t.id);
   popMenu(btn, html`<div class="who">${t.title}<small>${[t.author, t.album].filter(Boolean).join(' · ')}</small></div>
@@ -445,7 +445,9 @@ export async function trackMenu(btn, t, { list } = {}) {
     <button data-m="radio">${I.radio} Start song radio</button><button data-m="like">${liked ? I.heartOn : I.heart} ${liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</button>
     <button data-m="playlist">${icons.plus} Add to a playlist</button>${canDownload() ? html`<button data-m="download">${raw(DL_ICON)} Download</button>` : ''}
     ${t.albumId ? html`<a href="#/title/${t.albumId}" data-m="album">${I.album} Go to the album</a>` : ''}${t.artistId ? html`<a href="#/title/${t.artistId}" data-m="artist">${I.artist} Go to the artist</a>` : ''}
-    ${list?.length > 1 ? html`<button data-m="allnext">${I.next} Play all ${list.length} next</button>` : ''}`, (v) => {
+    ${list?.length > 1 ? html`<button data-m="allnext">${I.next} Play all ${list.length} next</button>` : ''}
+    ${move ? html`<div class="tk-moves"><span>Move</span><button data-m="mv:top" title="Move to the top">⤒ Top</button><button data-m="mv:up" title="Move up one">↑ Up</button><button data-m="mv:down" title="Move down one">↓ Down</button><button data-m="mv:bottom" title="Move to the bottom">⤓ Bottom</button></div>` : ''}`, (v) => {
+    if (v.startsWith('mv:')) return move(v.slice(3));
     if (v === 'next') playNext([t]);
     else if (v === 'queue') addToQueue([t]);
     else if (v === 'radio') startRadio(`track:${t.id}`, { keep: false });
