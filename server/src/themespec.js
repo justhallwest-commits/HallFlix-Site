@@ -67,6 +67,10 @@ const RULES = {
   screensaver: { enum: OPTIONS.screensavers },
   'ident.order': { enum: ['shuffle', 'order'] },
   'ident.when': { enum: ['first', 'last'] },
+  'ident.freq': { enum: ['always', 'nth', 'hours', 'chance'] },
+  'ident.every': { min: 2, max: 50 },
+  'ident.hours': { min: 1, max: 72 },
+  'ident.chance': { min: 5, max: 100 },
   'night.from': { pattern: /^\d\d:\d\d$/ },
   'night.to': { pattern: /^\d\d:\d\d$/ },
   'rows.items': { min: 0, max: 200 },
@@ -158,7 +162,7 @@ const RULES = {
   siteName: { maxLength: 60 },
 };
 // Keys whose value is free-form: a map Studio fills in, or a list of uploads.
-const FREE = new Set(['soundFx.events', 'login.music.tracks', 'ident.videos']);
+const FREE = new Set(['soundFx.events', 'login.music.tracks', 'ident.videos', 'ident.libraries']);
 // The evening look and each device's look are themselves (partial) themes.
 const NESTED_THEMES = new Set(['night.theme', 'devices.phone', 'devices.tv']);
 

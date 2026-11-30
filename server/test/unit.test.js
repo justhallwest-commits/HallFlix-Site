@@ -455,3 +455,27 @@ test('Fire TV app: backdrop, focus colour, clock and row title settings are chec
   assert.equal(r.problems.length, 1);
   assert.equal(checkTheme({ tvApp: { hero: { tint: 'purple' } } }).problems.length, 1);
 });
+
+test('idents: by library, and how often', async () => {
+  const { identFor, identDue } = await import('../src/playback.js');
+  const ident = { enabled: true, videos: [{ url: '/uploads/main.mp4' }], order: 'shuffle', freq: 'nth', every: 3,
+    libraries: { 7: { use: 'own', videos: [{ url: '/uploads/kids.mp4' }, { url: 'javascript:alert(1)' }] }, 8: { use: 'both', videos: [{ url: '/uploads/anime.webm' }], freq: 'hours', hours: 6 }, 9: { use: 'none' }, 10: { use: 'own', videos: [] } } };
+  assert.deepEqual(identFor(ident, 1).videos, ['/uploads/main.mp4'], 'a library left alone uses the main idents');
+  assert.deepEqual(identFor(ident, 7).videos, ['/uploads/kids.mp4'], 'its own, and only real uploads');
+  assert.equal(identFor(ident, 7).scope, 'all', 'no frequency of its own: counts with everywhere else');
+  assert.deepEqual(identFor(ident, 8).videos, ['/uploads/anime.webm', '/uploads/main.mp4']);
+  assert.equal(identFor(ident, 8).freq, 'hours'); assert.equal(identFor(ident, 8).scope, 'lib8');
+  assert.ok(identFor(ident, 9).off);
+  assert.deepEqual(identFor(ident, 10).videos, ['/uploads/main.mp4'], '"its own" with none uploaded falls back to the main ones');
+  // every 3rd title: the first plays, then titles 4, 7…
+  let st = {}; const seq = [];
+  for (let i = 0; i < 7; i++) { const r = identDue({ freq: 'nth', every: 3 }, st); seq.push(r.due); st = r.state; }
+  assert.deepEqual(seq, [true, false, false, true, false, false, true]);
+  const h = { freq: 'hours', hours: 4 };
+  const a = identDue(h, {}, 1e9); assert.ok(a.due);
+  assert.ok(!identDue(h, a.state, 1e9 + 3 * 3600e3).due);
+  assert.ok(identDue(h, a.state, 1e9 + 4 * 3600e3).due);
+  assert.ok(identDue({ freq: 'chance', chance: 30 }, {}, 0, () => 0.2).due);
+  assert.ok(!identDue({ freq: 'chance', chance: 30 }, {}, 0, () => 0.5).due);
+  assert.ok(identDue({ freq: 'always' }, {}).due);
+});

@@ -645,8 +645,26 @@ const musicCard = (theme) => {
 };
 const studioSong = { a: null, i: -1 };
 /** Idents before a feature: several uploads, shuffled or in turn, with the built-in animation in the mix if wanted. */
-const identCard = (theme) => {
+const IDENT_FREQ = [['always', 'Every time'], ['nth', 'Every few titles'], ['hours', 'At most once every few hours'], ['chance', 'Some of the time (a chance each time)']];
+const identFreqNote = (f, o) => (f === 'nth' ? `On the first title, then every ${o.every || 3}${(o.every || 3) === 2 ? 'nd' : (o.every || 3) === 3 ? 'rd' : 'th'} title each profile starts` : f === 'hours' ? `At most once every ${o.hours || 4} hour${(o.hours || 4) === 1 ? '' : 's'} for each profile` : f === 'chance' ? `About ${o.chance || 50}% of the time` : 'Before every movie or episode started from the beginning');
+/** One library's ident settings: which idents, and how often. */
+const identLibRow = (theme, l) => {
+  const c = theme.ident.libraries?.[l.id] || {}, use = c.use || 'main', freq = c.freq || '', vids = Array.isArray(c.videos) ? c.videos : [];
+  const n = freq === 'nth' ? ['every', 'Every', 2, 50, c.every || 3, 'titles'] : freq === 'hours' ? ['hours', 'Every', 1, 72, c.hours || 4, 'hours'] : freq === 'chance' ? ['chance', 'Chance', 5, 100, c.chance || 50, '%'] : null;
+  return html`<div class="idlib ${use !== 'main' || freq ? 'own' : ''}" data-idlib="${l.id}">
+    <div class="idlib-head"><b>${l.name}</b>
+      <select data-idl="use" aria-label="Idents in ${l.name}">${[['main', 'Same idents as everywhere'], ['own', 'Its own idents'], ['both', 'Its own plus the main idents'], ['none', 'No ident']].map(([v, t]) => html`<option value="${v}" ${use === v ? 'selected' : ''}>${t}</option>`)}</select>
+      ${use === 'none' ? '' : html`<select data-idl="freq" aria-label="How often in ${l.name}"><option value="">As often as everywhere</option>${IDENT_FREQ.map(([v, t]) => html`<option value="${v}" ${freq === v ? 'selected' : ''}>${t}</option>`)}</select>
+        ${n ? html`<label class="idlib-n">${n[1]} <input type="number" data-idl="${n[0]}" min="${n[2]}" max="${n[3]}" value="${n[4]}"> ${n[5]}</label>` : ''}`}</div>
+    ${use === 'own' || use === 'both' ? html`<div class="idlib-vids">${vids.map((v, i) => html`<div class="idlib-vid"><video src="${v.url}#t=0.5" muted preload="metadata" playsinline data-idv title="Point at it to watch"></video><input type="text" data-idl-name="${i}" value="${v.name || fileName(v.url)}" aria-label="Ident name"><button class="btn sm danger" data-idl-del="${i}" title="Remove">✕</button></div>`)}
+      <button class="btn sm" data-idl-add>Upload ${vids.length ? 'more' : 'idents'} for ${l.name}</button>
+      ${use === 'own' && !vids.length ? html`<span class="muted small">Until you upload some, the main idents play here.</span>` : ''}</div>` : ''}
+    ${use !== 'none' && freq ? html`<p class="muted small">${identFreqNote(freq, c)}, counted separately for this library.</p>` : ''}</div>`;
+};
+const identCard = (theme, libs = []) => {
   const id = theme.ident || {}, list = identList(theme);
+  id.libraries ||= {};
+  const videoLibs = libs.filter((l) => !['music', 'books', 'comics'].includes(l.kind));
   return html`<div class="card" data-idents><h2>Ident before a feature</h2>${check(theme, 'ident.enabled', 'Play an ident before a movie or episode')}
     <div class="tracks">${list.length ? list.map((v, i) => html`<div class="row track ident-row">
         <video src="${v.url}#t=0.5" muted preload="metadata" playsinline data-idv="${i}" title="Point at it to watch"></video>
@@ -658,6 +676,12 @@ const identCard = (theme) => {
     ${choose(theme, 'ident.when', 'When it plays', [['first', 'First, before any pre-rolls'], ['last', 'Last, after the pre-rolls and right before the movie or episode']])}
     ${choose(theme, 'ident.order', 'Which one plays', [['shuffle', 'Shuffle (never the same one twice in a row)'], ['order', 'Take turns, in this order']])}
     ${check(theme, 'ident.builtIn', 'Include the built-in HallFlix animation in the mix (website only)')}
+    <h3 class="idsub">How often</h3>
+    ${choose(theme, 'ident.freq', 'Play it', IDENT_FREQ)}
+    ${id.freq === 'nth' ? range(theme, 'ident.every', 'Every how many titles', 2, 20, 1, 3) : id.freq === 'hours' ? range(theme, 'ident.hours', 'Hours between idents', 1, 24, 1, 4) : id.freq === 'chance' ? range(theme, 'ident.chance', 'Chance it plays (%)', 5, 100, 5, 50) : ''}
+    <p class="muted small">${identFreqNote(id.freq || 'always', id)}. Never when resuming part-way.</p>
+    ${videoLibs.length ? html`<h3 class="idsub">By library</h3><p class="muted small">Give a library its own idents (they play for every movie or show in it), add some to the main ones, switch idents off there, or change how often they play.</p>
+      ${videoLibs.map((l) => identLibRow(theme, l))}` : ''}
     <p class="muted small">MP4 (H.264) or WebM. Uploaded idents also play in the Fire TV, phone and Roku apps. A season can carry its own set.</p></div>`;
 };
 /** The ident videos in a look, including the older single "video" setting. */
@@ -864,7 +888,7 @@ pages.look = async (main) => {
           ${check(theme, 'tv.stills', 'Show background videos and GIFs (sign-in page included) as still pictures (fastest)')}
           <p class="muted small">Banner clips on TVs are under Motion (“Play clips on TVs too”). The TV picks up changes the next time HallFlix opens on it.</p></div>`}
         ${dev ? '' : html`${soundsCard(theme)}
-        ${identCard(theme)}
+        ${identCard(theme, L.libraries)}
         <div class="card"><h2>Evening look</h2>${check(theme, 'night.enabled', 'Switch to a second look in the evening')}
           <label class="f"><span>From</span><input type="time" data-path="night.from" value="${theme.night?.from || '20:00'}"></label>
           <label class="f"><span>Until</span><input type="time" data-path="night.to" value="${theme.night?.to || '06:00'}"></label>
@@ -979,7 +1003,35 @@ pages.look = async (main) => {
     const n = e.target.closest('[data-idname]');
     if (n) { identList(theme)[+n.dataset.idname].name = n.value; touched(false); }
   });
-  box.addEventListener('change', (e) => { if (e.target.matches('[data-path="ident.order"]')) draw(); });
+  box.addEventListener('change', (e) => { if (e.target.matches('[data-path="ident.order"],[data-path="ident.freq"]')) draw(); });
+  // Idents by library: stored in ident.libraries[id]; an entry left at "same as everywhere" is removed.
+  const identLib = (el) => { const row = el.closest('[data-idlib]'); if (!row) return null; const libsOf = (theme.ident ||= {}).libraries ||= {}; return { id: row.dataset.idlib, c: (libsOf[row.dataset.idlib] ||= {}), all: libsOf }; };
+  const tidyLib = (x) => { const c = x.c; if ((c.use || 'main') === 'main' && !c.freq && !(c.videos || []).length) delete x.all[x.id]; };
+  box.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-idl]'); const x = el && identLib(el);
+    if (!x) return;
+    const k = el.dataset.idl;
+    if (k === 'use' || k === 'freq') { x.c[k] = el.value; if (!el.value) delete x.c[k]; }
+    else x.c[k] = Math.max(+el.min, Math.min(+el.max, Math.round(+el.value || +el.min)));
+    tidyLib(x); touched(); draw();
+  });
+  box.addEventListener('input', (e) => { const el = e.target.closest('[data-idl-name]'); const x = el && identLib(el); if (x?.c.videos?.[+el.dataset.idlName]) { x.c.videos[+el.dataset.idlName].name = el.value; touched(false); } });
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-idl-add],[data-idl-del]'); const x = b && identLib(b);
+    if (!x) return;
+    e.preventDefault();
+    try {
+      x.c.videos ||= [];
+      if ('idlAdd' in b.dataset) {
+        const files = await uploadFiles('video/mp4,video/webm', true);
+        if (!files.length) return;
+        x.c.videos.push(...files); if ((x.c.use || 'main') === 'main') x.c.use = 'own';
+        theme.ident.enabled = true;
+        toast(files.length > 1 ? `${files.length} idents added` : 'Ident added');
+      } else x.c.videos.splice(+b.dataset.idlDel, 1);
+      tidyLib(x); touched(); draw();
+    } catch (err) { fail(err); }
+  });
   // Export / import a look as a small JSON file.
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-export],[data-import]');

@@ -32,17 +32,78 @@ const IDENT_FILE = /^\/uploads\/[\w.-]+\.(mp4|webm)$/;
  * Which ident plays this time: one of the uploaded idents, shuffled (never the same one twice in a row) or in turn.
  * With the built-in animation in the mix, an empty answer means "the built-in one" (the website draws it).
  */
-export async function pickIdent(ident) {
-  const list = [...new Set([...(Array.isArray(ident?.videos) ? ident.videos.map((v) => (typeof v === 'string' ? v : v?.url)) : []), ident?.video])]
-    .filter((u) => typeof u === 'string' && IDENT_FILE.test(u));
-  const choices = ident?.builtIn ? [...list, ''] : list;
+const identUrls = (videos) => (Array.isArray(videos) ? videos.map((v) => (typeof v === 'string' ? v : v?.url)) : []).filter((u) => typeof u === 'string' && IDENT_FILE.test(u));
+const FREQS = ['always', 'nth', 'hours', 'chance'];
+const clampN = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
+
+/**
+ * The ident set-up for a title in a library: which videos can play and how often. A library can use the main idents,
+ * its own, its own plus the main ones, or none; and can keep the main frequency or have its own. `scope` keeps each
+ * library with its own frequency counting on its own. Pure, so it can be tested without a database.
+ */
+export function identFor(ident, libraryId) {
+  const main = { videos: [...new Set([...identUrls(ident?.videos), ...identUrls([ident?.video])])], builtIn: !!ident?.builtIn };
+  const lib = ident?.libraries?.[libraryId] || ident?.libraries?.[String(libraryId)] || null;
+  const use = ['own', 'both', 'none'].includes(lib?.use) ? lib.use : 'main';
+  const own = identUrls(lib?.videos);
+  let videos = main.videos, builtIn = main.builtIn;
+  if (use === 'none') return { off: true, why: 'this library plays no ident' };
+  if (use === 'own' && own.length) { videos = own; builtIn = false; }
+  if (use === 'both') videos = [...new Set([...own, ...main.videos])];
+  const ownFreq = FREQS.includes(lib?.freq) ? lib : null;
+  const f = ownFreq || ident || {};
+  return {
+    videos, builtIn, order: ident?.order === 'order' ? 'order' : 'shuffle',
+    freq: FREQS.includes(f.freq) ? f.freq : 'always',
+    every: clampN(f.every, 2, 50, 3), hours: clampN(f.hours, 1, 72, 4), chance: clampN(f.chance, 5, 100, 50),
+    scope: ownFreq ? `lib${libraryId}` : 'all', set: use !== 'main' && own.length ? `lib${libraryId}` : 'all',
+  };
+}
+
+/**
+ * Is an ident due for this profile? `state` is { n: titles started since the last ident, at: when the last one played }.
+ * Pure: returns the answer and the state to store.
+ */
+export function identDue(plan, state = {}, now = Date.now(), rnd = Math.random) {
+  const n = (+state.n || 0) + 1, at = +state.at || 0;
+  let due = true;
+  if (plan.freq === 'nth') due = !state.seen || n >= plan.every;
+  else if (plan.freq === 'hours') due = !at || now - at >= plan.hours * 3600e3;
+  else if (plan.freq === 'chance') due = rnd() * 100 < plan.chance;
+  return { due, state: due ? { n: 0, at: now, seen: true } : { ...state, n, seen: state.seen || false } };
+}
+
+/** Which ident video plays next (shuffled or in turn, per set). '' means the website's built-in animation. */
+export async function pickIdent(plan) {
+  const choices = plan.builtIn ? [...plan.videos, ''] : plan.videos;
   if (choices.length <= 1) return choices[0] || '';
-  const last = await getSetting('identLast', null);
+  const lastBy = (await getSetting('identLast', null)) || {};
+  const last = typeof lastBy === 'string' ? lastBy : lastBy[plan.set || 'all'];
   let at;
-  if (ident.order === 'order') at = (Math.max(-1, choices.indexOf(last)) + 1) % choices.length;
+  if (plan.order === 'order') at = (Math.max(-1, choices.indexOf(last)) + 1) % choices.length;
   else { const others = choices.map((_, i) => i).filter((i) => choices[i] !== last); at = others[Math.floor(Math.random() * others.length)]; }
-  await setSetting('identLast', choices[at]);
+  await setSetting('identLast', { ...(typeof lastBy === 'string' ? {} : lastBy), [plan.set || 'all']: choices[at] });
   return choices[at];
+}
+
+/**
+ * The ident for this play: { url } for a video, { builtIn: true } for the website's animation, or { none: true }.
+ * Counts towards the profile's frequency only when it's asked for real (not by the tester).
+ */
+export async function identForPlay(ident, item, profile, { record = true, now = Date.now() } = {}) {
+  if (!ident?.enabled) return { none: true, why: 'idents are switched off' };
+  const plan = identFor(ident, item.library_id);
+  if (plan.off) return { none: true, why: plan.why };
+  if (!plan.videos.length) plan.builtIn = true; // no uploads: the website's built-in animation (other apps play nothing)
+  if (plan.freq !== 'always') {
+    const all = (await getSetting('identSeen', {})) || {};
+    const key = `${profile?.id || 0}:${plan.scope}`;
+    const { due, state } = identDue(plan, all[key], now);
+    if (record) await setSetting('identSeen', { ...all, [key]: state });
+    if (!due) return { none: true, why: 'not due yet' };
+  }
+  const url = await pickIdent(plan);
+  return url ? { url } : { builtIn: true };
 }
 
 export function defaultAudio(audios) {
@@ -152,7 +213,8 @@ export function routes(r) {
     // The HallFlix ident (a logo card) opens the line-up, before any pre-rolls, or (if set) plays last, right before the
     // feature. An uploaded video reaches every app; without one, the web app draws its own animation.
     const ident = (await currentLook()).theme.ident;
-    const identUrl = item.kind !== 'clip' && body.prerolls !== false && resumeAt < 60 && ident?.enabled ? await pickIdent(ident) : '';
+    const pick = item.kind !== 'clip' && body.prerolls !== false && resumeAt < 60 ? await identForPlay(ident, item, profile) : { none: true };
+    const identUrl = pick.url || '';
     if (identUrl) {
       const gain = await prerolls.volumeFor(path.join(cfg.dataDir, 'uploads', identUrl.slice(9)), item);
       const entry = { kind: 'ident', itemId: 0, title: '', duration: 0, container: 'mp4', mode: 'direct', url: identUrl, audio: [], subs: [], ...(gain != null ? { gain } : {}) };
@@ -176,7 +238,8 @@ export function routes(r) {
       if (next) main.next = card(next);
     }
     queue.push(main);
-    return { queue };
+    // Tells the website whether to draw its own animation: only when the built-in one was chosen.
+    return { queue, ident: pick.url ? 'video' : pick.builtIn ? 'builtin' : 'none' };
   });
 
   // Start (or restart at a new time) a streamed session for a title that cannot be played as-is.

@@ -741,14 +741,15 @@ export async function openPlayer(itemId, opts = {}) {
   }, 1000);
 
   try {
-    const { queue } = await api('POST', '/api/play', { itemId, caps: caps(), start: opts.start, cinema: opts.cinema || undefined, prerolls: opts.party ? false : undefined });
+    const { queue, ident: plan } = await api('POST', '/api/play', { itemId, caps: caps(), start: opts.start, cinema: opts.cinema || undefined, prerolls: opts.party ? false : undefined });
     if (p.closed) return;
     p.queue = queue;
     if (opts.cinema) await marquee(p, queue[queue.length - 1]);
     if (p.closed) return;
     if (opts.party) partyJoin(p, opts.party);
     const main = queue[queue.length - 1];
-    const wantIdent = opts.cinema ? !queue.some((q) => q.kind === 'ident') : themeNow()?.ident?.enabled !== false && !opts.party && opts.start == null && !(main.resumeAt > 60) && !queue.some((q) => q.kind === 'ident') && !state.preview;
+    // The server decides whether an ident is due (per library, and how often); 'builtin' means draw the HallFlix animation.
+    const wantIdent = opts.cinema ? !queue.some((q) => q.kind === 'ident') : (plan ? plan === 'builtin' : themeNow()?.ident?.enabled !== false) && !opts.party && opts.start == null && !(main.resumeAt > 60) && !queue.some((q) => q.kind === 'ident') && !state.preview;
     p.wantIdent = wantIdent;
     p.identFirst = themeNow()?.ident?.when !== 'last';
     await startEntry(p, 0);
