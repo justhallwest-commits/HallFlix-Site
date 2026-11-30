@@ -927,6 +927,20 @@ test('skip marks, scrub previews, the ident, evening look, year in review and wa
   const mixed = [await identOf(), await identOf(), await identOf(), await identOf()];
   assert.deepEqual([...new Set(mixed)].sort(), ['built-in', up.url].sort());
   assert.ok(mixed.every((u, i) => i === 0 || u !== mixed[i - 1]), 'the uploaded ident and the built-in one take turns');
+
+  // By library and how often: the movie's library gets its own ident every 2nd title; switched off there, nothing plays
+  // (and the website is told not to draw its own animation).
+  const libIds = (await hf.api('GET', '/api/studio/look')).libraries.map((l) => l.id);
+  const forAll = (c) => Object.fromEntries(libIds.map((id) => [id, c]));
+  const playRaw = async () => hf.api('POST', '/api/play', { itemId: signal.id, caps: { video: ['h264'], audio: ['aac'], containers: ['mp4'] } });
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, ident: { enabled: true, videos: idents.slice(0, 1), libraries: forAll({ use: 'own', videos: [{ url: up3.url, name: 'own' }], freq: 'nth', every: 2 }) } } });
+  const seen = []; for (let i = 0; i < 4; i++) seen.push(await identOf());
+  assert.deepEqual(seen, [up3.url, 'built-in', up3.url, 'built-in'], 'its own ident, on every 2nd title');
+  assert.equal((await playRaw()).ident, 'video');
+  assert.equal((await playRaw()).ident, 'none', 'not due: the website draws nothing either');
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, ident: { enabled: true, videos: idents.slice(0, 1), libraries: forAll({ use: 'none' }) } } });
+  const off = await playRaw();
+  assert.ok(!off.queue.some((x) => x.kind === 'ident')); assert.equal(off.ident, 'none');
   await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, ident: { enabled: true, video: up.url }, night: { enabled: true, from: '00:00', to: '23:59', theme: { colors: { accent: '#e8b84a' } } } } });
 
   // The evening look rides along for each device to apply by its own clock; a season switches it off.

@@ -580,3 +580,18 @@ textarea.code { width: 100%; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo,
 .tvp-paste { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 50; }
 .tvp-paste .card { width: min(620px, 92vw); }
 .tvp-paste textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; }
+
+/* Idents: how often, and by library */
+.idsub { margin: 18px 0 6px; font-size: 14px; letter-spacing: 0.02em; }
+.idlib { border: 1px solid var(--line, rgba(255, 255, 255, 0.1)); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.idlib.own { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.idlib-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.idlib-head b { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idlib-head select { width: auto; max-width: 100%; }
+.idlib-n { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.idlib-n input { width: 64px; }
+.idlib-vids { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.idlib-vid { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.idlib-vid video { width: 72px; height: 40px; object-fit: cover; border-radius: 6px; background: #000; }
+.idlib-vid input { width: 130px; }
+.idlib p { margin: 8px 0 0; }

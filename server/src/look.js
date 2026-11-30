@@ -54,7 +54,10 @@ export const DEFAULT_THEME = {
   profileColors: true, // each profile's colour tints its own session
   // The ident before a feature. `videos` are uploaded idents ({ url, name }), played shuffled or in turn; `builtIn` keeps the
   // built-in animation in the mix (website only). `video` is the older single-video setting, still honoured.
-  ident: { enabled: true, video: '', videos: [], order: 'shuffle', builtIn: false, when: 'first' }, // when: 'first' (before any pre-rolls) or 'last' (right before the feature)
+  // when: 'first' (before any pre-rolls) or 'last' (right before the feature).
+  // How often, per profile: 'always', every Nth title ('nth', every), at most once in so many hours ('hours'), or a chance ('chance', percent).
+  // libraries: { [libraryId]: { use: 'main' | 'own' | 'both' | 'none', videos: [{ url, name }], freq: '' (same as everywhere) | …, every, hours, chance } }
+  ident: { enabled: true, video: '', videos: [], order: 'shuffle', builtIn: false, when: 'first', freq: 'always', every: 3, hours: 4, chance: 50, libraries: {} },
   night: { enabled: false, from: '20:00', to: '06:00', theme: {} }, // a second look for the evening, by the viewer's clock
   // Looks for one kind of device, laid over the everyday look: `phone` for the HallFlix app on Android phones and
   // tablets (and phone web browsers when `phoneBrowsers` is on), `tv` for the Fire TV / Android TV apps, Roku and TV
