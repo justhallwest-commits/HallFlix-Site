@@ -603,3 +603,11 @@ textarea.code { width: 100%; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo,
 .hist-row .grow b { font-size: 14px; }
 .hist-dots { display: inline-flex; flex: none; border-radius: 7px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.15); }
 .hist-dots i { width: 12px; height: 26px; }
+/* Look and feel → Sign-in page → Characters: one fold-out per profile. */
+details.cast { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; margin: 8px 0; }
+details.cast[open] { padding-bottom: 12px; border-color: rgba(var(--accent-rgb, 53,208,208), 0.5); }
+details.cast > summary { display: flex; align-items: center; gap: 10px; padding: 11px 0; cursor: pointer; list-style: none; }
+details.cast > summary::-webkit-details-marker { display: none; }
+details.cast > summary::before { content: '▸'; transition: transform 0.2s; opacity: 0.7; }
+details.cast[open] > summary::before { transform: rotate(90deg); }
+details.cast > summary .muted { margin-left: auto; }

@@ -199,6 +199,8 @@ async function boot() {
         else if (state.signinPreview) { location.hash = e.data.hash; location.reload(); } // back to the signed-in app
         else if (location.hash !== e.data.hash) location.hash = e.data.hash;
       }
+      // Studio → Sign-in page → Characters: show the profile being edited on the character select screen.
+      if (e.data.type === 'hallflix-arena') dispatchEvent(new CustomEvent('hf-arena-show', { detail: +e.data.profileId }));
       if (e.data.type === 'hallflix-show' && typeof e.data.selector === 'string') document.querySelector(e.data.selector)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     parent?.postMessage({ type: 'hallflix-ready' }, location.origin);

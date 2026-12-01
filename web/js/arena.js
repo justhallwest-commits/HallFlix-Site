@@ -1,0 +1,264 @@
+// The character select sign-in screen (Studio → Look and feel → Sign-in page → Style: Character select).
+// Laid out like a fighting game's select screen: a title bar, the chosen profile's full-length art on one side, a framed
+// close-up with a name plate on the other, a honeycomb of profile tiles, and Back / Confirm along the bottom.
+// Every picture comes from the look (login.arena.cast[profileId]), so each profile's art is set in the Studio:
+//   full      the full-length character (a transparent PNG or WebP looks best), with fullX / fullY / fullSize and flip
+//   portrait  the close-up in the gold frame, with portraitX / portraitY (which part shows) and portraitZoom
+//   tile      the picture in the grid, with tileX / tileY and tileZoom
+//   name      the name on the plate (empty = the profile's name); accent: this profile's own frame colour
+// Anything missing falls back: a tile uses the portrait, then the profile picture; the portrait uses the full art, then
+// the profile picture; the full art shows a large initial until one is added.
+import { $, $$, html, raw, themeNow, logoUrl, toast, avatarStyle } from './core.js';
+import * as feel from './feel.js';
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.max(lo, Math.min(hi, n)) : d; };
+const LAST = 'hf_arena_last';
+let live = null; // the screen on show now: listeners from an earlier one (the Studio preview redraws) step aside
+
+/** This look's character select settings, with the defaults filled in. */
+export function arenaLook(t = themeNow()) {
+  const A = t?.login?.arena || {};
+  return { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', figureSize: 100, figureSide: 'left', tileWidth: 150, layout: 'versus', columns: 4, badge: 'P1',
+    grey: true, header: true, bar: true, nameplate: true, ...A, cast: A.cast && typeof A.cast === 'object' ? A.cast : {} };
+}
+export const arenaOn = (t = themeNow()) => t?.login?.style === 'arena';
+
+/** One profile's art, with every fallback worked out. */
+function artOf(p, A) {
+  const c = A.cast[p.id] || A.cast[String(p.id)] || {};
+  const full = c.full || '';
+  const portrait = c.portrait || full || p.avatar || '';
+  // A portrait cut from the full art leans toward the face (the top of the picture) unless told otherwise.
+  const fromFull = !c.portrait && !!full;
+  return {
+    name: (c.name || p.name || '').trim(),
+    accent: HEX.test(c.accent || '') ? c.accent : '',
+    full, flip: !!c.flip,
+    fullX: num(c.fullX, 0, -60, 60), fullY: num(c.fullY, 0, -60, 60), fullSize: num(c.fullSize, 100, 30, 200),
+    portrait, portraitX: num(c.portraitX, 50, 0, 100), portraitY: num(c.portraitY, fromFull ? 8 : 30, 0, 100), portraitZoom: num(c.portraitZoom, fromFull ? 240 : 100, 100, 400),
+    tile: c.tile || c.portrait || p.avatar || full || '',
+    tileX: num(c.tileX, 50, 0, 100), tileY: num(c.tileY, c.tile ? 40 : !c.portrait && !p.avatar && full ? 6 : 35, 0, 100),
+    tileZoom: num(c.tileZoom, c.tile || c.portrait || p.avatar ? 100 : 260, 100, 400),
+  };
+}
+
+/** A picture filling its frame, showing the chosen part at the chosen zoom. */
+const fillPic = (src, x, y, zoom, cls = '') => (src
+  ? html`<img class="${cls}" src="${src}" alt="" draggable="false" style="object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${zoom / 100})">`
+  : '');
+
+// The crosshair star in the chosen tile and the middle of the bottom bar (replaced by the look's emblem picture).
+const STAR = raw(`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2">
+  <circle cx="50" cy="50" r="19"/><circle cx="50" cy="50" r="11" stroke-dasharray="4 3"/></g>
+  <path fill="currentColor" d="M50 0 L54 44 L100 50 L54 56 L50 100 L46 56 L0 50 L46 44Z" opacity=".95"/>
+  <path fill="currentColor" d="M50 26 L52 48 L74 50 L52 52 L50 74 L48 52 L26 50 L48 48Z" opacity=".5" transform="rotate(45 50 50)"/></svg>`);
+const emblem = (A) => (A.emblem ? html`<img src="${A.emblem}" alt="" draggable="false">` : STAR);
+
+/**
+ * Draw the screen into #app. `signIn({ profileId, name, password })` signs in (and throws with a message when it can't);
+ * `others` lists the other ways to sign in: [{ label, run(box, back) }].
+ */
+export function mountArena({ profiles, preview, signIn, others }) {
+  const app = $('#app');
+  const me = {}; live = me;
+  const gone = () => live !== me || !$('.login.arena');
+  let A = arenaLook();
+  let cur = 0, mode = 'pick', pinFor = null;
+  try { const last = +localStorage.getItem(LAST); const i = profiles.findIndex((p) => p.id === last); if (i >= 0) cur = i; } catch { /* private mode */ }
+
+  const shell = () => {
+    app.innerHTML = String(html`<div class="login arena" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${A.layout === 'roster' ? 'roster' : 'versus'}">
+      ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${themeNow()?.login?.logo || logoUrl()}" alt="">` : ''}
+      <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${A.headerImage}" alt="">` : html`<i class="ar-plate"></i>`}
+        <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${A.titleImage}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
+      <div class="ar-figure" aria-hidden="true"></div>
+      <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div>${A.portraitFrame ? html`<img class="ar-pframe" src="${A.portraitFrame}" alt="">` : ''}</div>
+        <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div></section>
+      <div class="ar-grid" role="listbox" aria-label="Profiles">${profiles.map((p, i) => {
+        const a = artOf(p, A);
+        return html`<button class="ar-tile" role="option" data-i="${i}" aria-label="${a.name}" style="${a.accent ? `--ar-own:${a.accent}` : ''}">
+          <span class="ar-tile-in">${a.tile ? fillPic(a.tile, a.tileX, a.tileY, a.tileZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`}</span>
+          <span class="ar-reticle">${emblem(A)}</span>${A.badge ? html`<span class="ar-badge">${A.badge}</span>` : ''}</button>`;
+      })}</div>
+      <form class="ar-pin" hidden autocomplete="on"><h2></h2><p class="ar-hi"></p>
+        <label class="ar-field" data-namefield hidden><span>Name</span><input name="name" autocomplete="username"></label>
+        <label class="ar-field"><span>Password or PIN</span><input name="password" type="password" autocomplete="current-password"></label>
+        <div class="err" role="alert"></div><button type="submit" hidden></button></form>
+      <div class="ar-more" hidden><div class="box"></div></div>
+      ${A.bar === false ? html`<button class="ar-link" data-more>Other ways to sign in</button>` : ''}
+      <footer class="ar-bar" ${A.bar === false ? raw('hidden') : ''}>${A.barImage ? html`<img class="ar-skin" src="${A.barImage}" alt="">` : html`<i class="ar-plate"></i>`}
+        <button class="ar-btn back" data-back><i>«</i><span></span></button><span class="ar-emblem">${emblem(A)}</span>
+        <button class="ar-btn go" data-go><span></span><i>»</i></button></footer>
+    </div>`);
+    paintChrome();
+    select(cur, { quiet: true, first: true });
+    wire();
+  };
+
+  // Colours, sizes and words from the look: cheap to redo while the Studio's preview changes them.
+  const paintChrome = () => {
+    const el = $('.login.arena'); if (!el) return;
+    const s = el.style, t = themeNow() || {};
+    s.setProperty('--ar-frame', HEX.test(A.frame || '') ? A.frame : '#ff2bd6');
+    s.setProperty('--ar-edge', HEX.test(A.edge || '') ? A.edge : '#22d3ee');
+    s.setProperty('--ar-gold', HEX.test(A.gold || '') ? A.gold : '#f0a531');
+    s.setProperty('--ar-plate', HEX.test(A.plate || '') ? A.plate : '#120c1c');
+    s.setProperty('--ar-font', A.font ? `'${A.font === 'System' ? 'system-ui' : A.font}', var(--font-display)` : 'var(--font-display)');
+    s.setProperty('--ar-tile-w', `${num(A.tileWidth, 150, 90, 240)}px`);
+    s.setProperty('--ar-fig', String(num(A.figureSize, 100, 40, 160) / 100));
+    s.setProperty('--ar-cols', String(Math.round(num(A.columns, 4, 2, 8))));
+    // Roster: like a fighting game's roster, a short row goes at the top, against the outer edge.
+    const cols = Math.round(num(A.columns, 4, 2, 8)), extra = profiles.length % cols, first = $('.ar-tile', el);
+    s.setProperty('--ar-rows', String(Math.max(1, Math.ceil(profiles.length / cols))));
+    if (first) first.style.gridColumnStart = A.layout === 'roster' && extra && A.figureSide !== 'right' ? String(cols - extra + 1) : '';
+    el.classList.toggle('ar-grey', A.grey !== false);
+    el.classList.toggle('ar-still', t.login?.tileMotion === false);
+    $('.ar-head h1', el).textContent = A.title || '';
+    $('.ar-head', el).hidden = A.header === false;
+    $('.ar-bar', el).hidden = A.bar === false;
+    $('.ar-name', el).hidden = A.nameplate === false;
+    labels();
+  };
+  const labels = () => {
+    const el = $('.login.arena'); if (!el) return;
+    $('[data-back] span', el).textContent = A.back || 'BACK';
+    $('[data-go] span', el).textContent = A.confirm || 'CONFIRM';
+  };
+
+  /** Show profile i: its full art, its close-up and its name, and mark its tile. */
+  const select = (i, { quiet = false, first = false } = {}) => {
+    if (!profiles.length) return;
+    i = (i + profiles.length) % profiles.length;
+    const changed = i !== cur || first;
+    cur = i;
+    const p = profiles[i], a = artOf(p, A), el = $('.login.arena');
+    if (!el) return;
+    el.style.setProperty('--ar-own', a.accent || 'var(--ar-frame)');
+    for (const t of $$('.ar-tile', el)) { const on = +t.dataset.i === i; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); }
+    if (!changed) return;
+    const fig = $('.ar-figure', el);
+    fig.innerHTML = String(a.full
+      ? html`<img src="${a.full}" alt="" draggable="false" style="--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}">`
+      : html`<b class="ar-ghost">${(a.name[0] || '?').toUpperCase()}</b>${preview ? html`<small class="ar-hint">Add ${a.name}’s full-length art in the Studio</small>` : ''}`);
+    $('.ar-portrait-in', el).innerHTML = String(a.portrait ? fillPic(a.portrait, a.portraitX, a.portraitY, a.portraitZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`);
+    $('.ar-name span', el).textContent = a.name;
+    // Fit long names on the plate.
+    $('.ar-name', el).style.setProperty('--ar-len', String(Math.max(8, a.name.length)));
+    if (!first) { for (const n of [fig, $('.ar-card', el)]) { n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); } }
+    if (!quiet) feel.sound('move');
+  };
+
+  const confirm = () => {
+    if (!profiles.length) return;
+    feel.sound('select');
+    try { localStorage.setItem(LAST, String(profiles[cur].id)); } catch { /* private mode */ }
+    showPin(profiles[cur]);
+  };
+  /** The password step, drawn in place of the grid: the chosen character stays on screen. */
+  const showPin = (p) => {
+    const el = $('.login.arena'); if (!el) return;
+    mode = 'pin'; pinFor = p;
+    el.classList.add('ar-pinning'); $('.ar-more', el).hidden = true;
+    const form = $('.ar-pin', el);
+    form.hidden = false; $('.ar-grid', el).hidden = true;
+    $('h2', form).textContent = p ? A.pinTitle || 'ENTER YOUR PIN' : 'SIGN IN';
+    $('.ar-hi', form).textContent = p ? `Hi, ${artOf(p, A).name}` : 'Type your name and password';
+    $('[data-namefield]', form).hidden = !!p;
+    $('.err', form).textContent = '';
+    form.password.value = '';
+    labels();
+    if (!preview) (p ? form.password : form.name).focus();
+  };
+  const backToGrid = () => {
+    const el = $('.login.arena'); if (!el) return;
+    mode = 'pick'; pinFor = null;
+    el.classList.remove('ar-pinning');
+    $('.ar-pin', el).hidden = true; $('.ar-more', el).hidden = true; $('.ar-grid', el).hidden = false;
+    labels();
+    $(`.ar-tile[data-i="${cur}"]`, el)?.focus({ preventScroll: true });
+  };
+  /** Back on the grid: the other ways to sign in (name and password, a phone, another server). */
+  const showMore = () => {
+    const el = $('.login.arena'); if (!el) return;
+    mode = 'more';
+    const more = $('.ar-more', el), box = $('.box', more);
+    const draw = () => {
+      box.innerHTML = String(html`<h2>Other ways to sign in</h2><div class="ar-opts">
+        <button class="ar-opt" data-o="manual">Sign in with name and password</button>
+        ${others.map((o, i) => html`<button class="ar-opt" data-o="${i}">${o.label}</button>`)}
+        <button class="ar-opt quiet" data-o="close">Back to the profiles</button></div>`);
+      for (const b of $$('[data-o]', box)) {
+        b.onclick = () => {
+          const o = b.dataset.o;
+          if (o === 'close') return backToGrid();
+          if (o === 'manual') return showPin(null);
+          others[+o].run(box, draw);
+        };
+      }
+      $('[data-o]', box)?.focus();
+    };
+    more.hidden = false; $('.ar-grid', el).hidden = true; $('.ar-pin', el).hidden = true;
+    draw();
+  };
+
+  const submit = async () => {
+    const form = $('.login.arena .ar-pin');
+    if (preview) { toast('This is a preview: signing in is switched off here'); return; }
+    try { await signIn({ profileId: pinFor?.id, name: pinFor ? undefined : form.name.value, password: form.password.value }); }
+    catch (err) { $('.err', form).textContent = err.message; form.password.select(); }
+  };
+
+  const wire = () => {
+    const el = $('.login.arena');
+    const grid = $('.ar-grid', el);
+    let wasOn = false;
+    grid.addEventListener('pointerdown', (e) => { const t = e.target.closest('.ar-tile'); wasOn = !!t && +t.dataset.i === cur; });
+    // A mouse previews a profile by pointing at it, like a fighting game's cursor; a click picks it.
+    grid.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const t = e.target.closest('.ar-tile'); if (t) select(+t.dataset.i); });
+    grid.addEventListener('focusin', (e) => { const t = e.target.closest('.ar-tile'); if (t) select(+t.dataset.i); });
+    grid.addEventListener('click', (e) => {
+      const t = e.target.closest('.ar-tile'); if (!t) return;
+      const i = +t.dataset.i;
+      // Keyboard and remote (detail 0) and mouse pick straight away; a tap picks a profile already showing, else shows it.
+      if (e.detail === 0 || e.pointerType === 'mouse' || wasOn || matchMedia('(hover: hover) and (pointer: fine)').matches) { select(i, { quiet: true }); confirm(); }
+      else select(i);
+    });
+    grid.addEventListener('dblclick', (e) => { if (e.target.closest('.ar-tile')) confirm(); });
+    $('[data-go]', el).onclick = () => (mode === 'pin' ? submit() : mode === 'more' ? backToGrid() : confirm());
+    $('[data-back]', el).onclick = () => { feel.sound('back'); if (mode === 'pick') showMore(); else backToGrid(); };
+    $('.ar-pin', el).onsubmit = (e) => { e.preventDefault(); submit(); };
+    // With the bottom bar hidden, a small link keeps the other ways to sign in in reach.
+    const link = $('[data-more]', el); if (link) link.onclick = () => (mode === 'pick' ? showMore() : backToGrid());
+    if (!preview) $(`.ar-tile[data-i="${cur}"]`, el)?.focus({ preventScroll: true });
+  };
+
+  // Escape / the remote's Back from the password step returns to the grid.
+  const onKey = (e) => {
+    if (gone()) { removeEventListener('keydown', onKey, true); return; }
+    if ((e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') && mode !== 'pick') { e.preventDefault(); e.stopImmediatePropagation(); feel.sound('back'); backToGrid(); }
+  };
+  addEventListener('keydown', onKey, true);
+  // In the Studio's preview: show the profile whose art is being edited.
+  const onShow = (e) => {
+    if (gone()) { removeEventListener('hf-arena-show', onShow); return; }
+    const i = profiles.findIndex((p) => p.id === e.detail);
+    if (i < 0) return;
+    if (mode !== 'pick') backToGrid();
+    select(i, { quiet: true });
+  };
+  if (preview) addEventListener('hf-arena-show', onShow);
+
+  shell();
+  return {
+    /** The look changed (the Studio's live preview): redraw with the new art and colours, keeping the chosen profile. */
+    refresh() {
+      A = arenaLook();
+      const keep = mode, p = pinFor;
+      shell();
+      if (keep === 'pin') showPin(p); else if (keep === 'more') showMore();
+    },
+    get profile() { return profiles[cur]; },
+  };
+}
+

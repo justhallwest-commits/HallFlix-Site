@@ -30,7 +30,16 @@ export const DEFAULT_THEME = {
     // Profile tiles, the other ways to sign in, and a note at the bottom.
     // Music on the sign-in page: uploaded songs, played in order or shuffled, faded in, with a button to pause.
     music: { enabled: false, tracks: [], volume: 0.5, shuffle: false, fade: 3, button: 'corner', showTitle: true },
-    tileShape: 'theme', tileMotion: true, tileSize: 132, tileColumns: 0, buttons: 'links', manualButton: true, manualLabel: '', phoneLabel: '', footer: '', footerLink: '' },
+    tileShape: 'theme', tileMotion: true, tileSize: 132, tileColumns: 0, buttons: 'links', manualButton: true, manualLabel: '', phoneLabel: '', footer: '', footerLink: '',
+    // How profiles are chosen: the usual row of pictures, or "arena", a fighting-game character select screen.
+    style: 'classic',
+    // The character select screen. `cast` holds each profile's art, keyed by profile id: { name, full, fullX, fullY,
+    // fullSize, flip, portrait, portraitX, portraitY, portraitZoom, tile, tileX, tileY, tileZoom, accent }.
+    arena: { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', font: '', frame: '#ff2bd6', edge: '#22d3ee',
+      gold: '#f0a531', plate: '#120c1c', figureSize: 100, figureSide: 'left', tileWidth: 150, grey: true, header: true, bar: true, nameplate: true,
+      emblem: '', headerImage: '', barImage: '', portraitFrame: '',
+      // layout: 'versus' (art and framed close-up over a honeycomb) or 'roster' (art on one side, a grid of portrait tiles on the other).
+      layout: 'versus', columns: 4, badge: 'P1', titleImage: '', cast: {} } },
   logo: { image: '', height: 46, favicon: '' },
   effect: 'none', // none | snow | snowflakes | embers | hearts | leaves | petals | clovers | eggs | fireflies | fireworks | confetti | stars | bats
   effectDensity: 'normal', // light | normal | heavy
