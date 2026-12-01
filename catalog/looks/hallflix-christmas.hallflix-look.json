@@ -1,0 +1,117 @@
+{
+  "format": "hallflix-look",
+  "version": 1,
+  "name": "HallFlix Christmas",
+  "description": "Pine green, cranberry and gold with falling snow and a warm glow of light; twinkling lights along the top bar, candy-cane progress bars, a cap of snow on the poster in focus and gold-leaf titles. After 8 pm it settles into a fireside look with drifting embers. Lighter snow on TVs and phones, and a gold focus ring in the Fire TV app.",
+  "theme": {
+    "interface": "classic",
+    "colors": {
+      "bg": "#0b1410",
+      "surface": "#15241c",
+      "text": "#fbf6ec",
+      "muted": "#b4c0b1",
+      "accent": "#d6283f",
+      "accent2": "#e8b84a"
+    },
+    "fonts": {
+      "display": "Georgia",
+      "body": "Inter"
+    },
+    "radius": 12,
+    "glow": 0.55,
+    "glowStyle": "natural",
+    "focusRing": "glow",
+    "atmosphere": "leak",
+    "pointerLight": true,
+    "texture": "vignette",
+    "effect": "snow",
+    "effectDensity": "normal",
+    "artColor": false,
+    "sounds": "glass",
+    "background": {
+      "dim": 0.68,
+      "blur": 0
+    },
+    "splash": {
+      "motion": "glow"
+    },
+    "ranked": {
+      "style": "glow",
+      "color": "gradient"
+    },
+    "tileCovers": {
+      "style": "angled"
+    },
+    "css": "/* ── HallFlix Christmas ─────────────────────────────────────────────── */\n/* A string of twinkling lights along the bottom of the top bar */\n.nav::after { content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 16px; pointer-events: none; z-index: 1;\n  background:\n    radial-gradient(ellipse 4px 5.5px at 12px 10px, #ff4d5e 92%, transparent) 0 0 / 96px 16px repeat-x,\n    radial-gradient(ellipse 4px 5.5px at 36px 12px, #ffd36a 92%, transparent) 0 0 / 96px 16px repeat-x,\n    radial-gradient(ellipse 4px 5.5px at 60px 10px, #4fd18b 92%, transparent) 0 0 / 96px 16px repeat-x,\n    radial-gradient(ellipse 4px 5.5px at 84px 12px, #6cb8ff 92%, transparent) 0 0 / 96px 16px repeat-x,\n    radial-gradient(ellipse 60px 7px at 48px 2px, transparent 92%, rgba(30, 50, 35, 0.9) 93% 100%, transparent) 0 0 / 48px 16px repeat-x;\n  filter: drop-shadow(0 0 5px rgba(255, 214, 140, 0.75)); animation: hfx-twinkle 2.6s ease-in-out infinite alternate; }\n@keyframes hfx-twinkle { 0% { opacity: 0.6; filter: drop-shadow(0 0 2px rgba(255, 214, 140, 0.4)); } 55% { opacity: 1; } 100% { opacity: 0.85; filter: drop-shadow(0 0 7px rgba(255, 214, 140, 0.95)); } }\n\n/* Candy-cane progress bars */\n.art .bar i, .still .bar i, #nowbar .nb-progress i, .cx-progress .bar i {\n  background: repeating-linear-gradient(-45deg, #e0283f 0 6px, #fff6ea 6px 12px) !important; box-shadow: 0 0 8px rgba(224, 40, 63, 0.55); }\n\n/* A cap of snow on the poster in focus */\n.card::before { content: ''; position: absolute; z-index: 5; left: -3px; right: -3px; top: -8px; height: 14px; pointer-events: none; opacity: 0; transform: translateY(-4px);\n  background: radial-gradient(circle at 7px 10px, #fffdf7 6.5px, transparent 7px) 0 0 / 15px 14px repeat-x, linear-gradient(#fffdf7, #fffdf7) 0 9px / 100% 5px no-repeat;\n  border-radius: 8px 8px 3px 3px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); transition: opacity 0.25s, transform 0.25s; }\n.card:hover::before, .card:focus-visible::before, body.tv .card:focus::before { opacity: 1; transform: none; }\n.card:hover, .card:focus-visible { box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 0 2px #e8b84a, 0 0 26px rgba(232, 184, 74, 0.35); }\n\n/* Gold-leaf titles and a little star by each row's name */\n.hero h1 { background: linear-gradient(100deg, #fff7e2 0%, #f6d98e 28%, #fffdf6 46%, #f0c665 64%, #fff5d8 100%); background-size: 220% 100%;\n  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(232, 184, 74, 0.25));\n  animation: hfx-gilt 9s ease-in-out infinite; }\n@keyframes hfx-gilt { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }\n.row h2::before { content: '✦'; color: #e8b84a; font-size: 0.7em; margin-right: -4px; text-shadow: 0 0 10px rgba(232, 184, 74, 0.8); }\n\n/* A cranberry Play button with a fine gold edge */\n.btn.primary { background: linear-gradient(180deg, #e63a50, #b71c33) !important; border-color: #e8b84a !important; color: #fff8ee !important;\n  box-shadow: inset 0 0 0 1px rgba(255, 236, 190, 0.35), 0 6px 22px rgba(214, 40, 63, 0.35) !important; }\n.btn.primary:hover { filter: brightness(1.12); }\n\n/* Quieter for anyone who prefers less motion, and on TVs */\n@media (prefers-reduced-motion: reduce) { .nav::after, .hero h1 { animation: none; } }\nbody.tv .nav::after { animation: none; }",
+    "night": {
+      "enabled": true,
+      "from": "20:00",
+      "to": "06:00",
+      "theme": {
+        "colors": {
+          "bg": "#120b07",
+          "surface": "#22150d",
+          "text": "#fdf1e2",
+          "muted": "#c7ad93",
+          "accent": "#e0692f",
+          "accent2": "#e8b84a"
+        },
+        "glow": 0.4,
+        "glowStyle": "ambient",
+        "atmosphere": "leak",
+        "texture": "grain",
+        "effect": "embers",
+        "effectDensity": "light"
+      }
+    },
+    "tv": {
+      "effects": true,
+      "textures": false,
+      "glow": true,
+      "wash": true
+    },
+    "devices": {
+      "tv": {
+        "effectDensity": "light",
+        "atmosphere": "none",
+        "pointerLight": false
+      },
+      "phone": {
+        "effectDensity": "light",
+        "pointerLight": false
+      }
+    },
+    "tvApp": {
+      "hero": {
+        "tint": "#0b1410",
+        "tintStrength": 22,
+        "brightness": 95,
+        "fadeLeft": 66,
+        "fadeBottom": 50,
+        "drift": true
+      },
+      "nav": {
+        "clock": true
+      },
+      "tiles": {
+        "title": "Merry Christmas",
+        "shade": 50
+      },
+      "rows": {
+        "titleColor": "text"
+      },
+      "cards": {
+        "radius": 10,
+        "focus": "custom",
+        "focusColor": "#e8b84a",
+        "ring": 3,
+        "glow": true,
+        "scale": 110
+      },
+      "background": {
+        "use": "color",
+        "dim": 70
+      }
+    }
+  }
+}
