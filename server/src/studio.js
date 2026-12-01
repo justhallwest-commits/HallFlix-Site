@@ -14,6 +14,7 @@ import * as tmdb from './tmdb.js';
 import * as look from './look.js';
 import * as plugins from './plugins.js';
 import { checkTheme } from './themespec.js';
+import * as lookHistory from './lookhistory.js';
 import { MOBILE_QUALITIES } from './playback.js';
 import { IMAGE_EXT, isVideo } from './names.js';
 
@@ -164,17 +165,27 @@ export function routes(r) {
       from libraries l where l.kind <> 'prerolls' order by l.position, l.id`)).map(({ art, ...l }) => ({ ...l, art: img(art, 'w780') })),
     active: (await look.currentLook()).season,
   }), admin);
-  r.put('/api/studio/theme', async ({ req }) => {
+  // Every save keeps the look it replaces (Studio → Look and feel → History), so any earlier look can be put back.
+  async function saveTheme(input, label, imported = null) {
     // Checked against the theme contract before it is saved: what the apps read is always something they can draw.
-    const { theme, problems } = checkTheme((await readJson(req)).theme || {}, { unknown: 'keep' });
-    const before = (await getSetting('theme', {})).heroClips || {};
+    const { theme, problems } = checkTheme(input || {}, { unknown: 'keep' });
+    const previous = (await getSetting('theme', {})) || {};
+    const before = previous.heroClips || {};
+    await lookHistory.remember(previous, label);
+    if (imported) await lookHistory.noteImport({ ...imported, before: previous });
     await setSetting('theme', theme);
     // New clip window or length: the old clips no longer fit, so they are made again as the banner asks for them.
     const after = theme.heroClips || {};
     if (['start', 'end', 'length'].some((k) => (before[k] ?? null) !== (after[k] ?? null))) clearClips();
     ident.tvCopies(theme); // a new welcome ident: start its TV-safe copy now, so it's ready by the next sign-in
     return { ok: true, theme, problems };
+  }
+  r.put('/api/studio/theme', async ({ req }) => {
+    const b = await readJson(req);
+    const imported = b.imported && typeof b.imported === 'object' ? { name: b.imported.name, theme: b.imported.theme, where: b.imported.where } : null;
+    return saveTheme(b.theme, b.label, imported);
   }, admin);
+  lookHistory.routes(r, { admin, readJson, HttpError, saveTheme });
   r.post('/api/studio/look/preview', async ({ req }) => {
     const b = await readJson(req);
     const libraries = (await q('select id, look from libraries')).map((l) => (b.libraries?.[l.id] ? { id: l.id, look: b.libraries[l.id] } : l));

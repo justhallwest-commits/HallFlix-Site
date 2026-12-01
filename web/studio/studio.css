@@ -595,3 +595,11 @@ textarea.code { width: 100%; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo,
 .idlib-vid video { width: 72px; height: 40px; object-fit: cover; border-radius: 6px; background: #000; }
 .idlib-vid input { width: 130px; }
 .idlib p { margin: 8px 0 0; }
+
+/* History and look files */
+.hist-list { max-height: 340px; overflow: auto; margin-right: -6px; padding-right: 6px; }
+.hist-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08)); }
+.hist-row .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hist-row .grow b { font-size: 14px; }
+.hist-dots { display: inline-flex; flex: none; border-radius: 7px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.15); }
+.hist-dots i { width: 12px; height: 26px; }

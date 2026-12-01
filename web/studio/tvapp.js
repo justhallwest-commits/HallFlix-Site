@@ -461,7 +461,7 @@ export async function tvApp(main, kit) {
     if (e.target.closest('[data-undo]')) { form.tvApp = merge(clone(D), theme.tvApp || {}); form.libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look || {})])); dirty = false; controls(); preview(); return; }
     if (e.target.closest('[data-save]')) {
       try {
-        const saved = await api('PUT', '/api/studio/theme', { theme: { ...theme, tvApp: form.tvApp } });
+        const saved = await api('PUT', '/api/studio/theme', { theme: { ...theme, tvApp: form.tvApp }, label: 'Fire TV app change' });
         if (saved?.theme) theme = saved.theme;
         form.tvApp = merge(clone(D), theme.tvApp || {});
         for (const l of L.libraries) {
