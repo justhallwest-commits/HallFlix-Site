@@ -305,6 +305,23 @@ test('theme contract: bad values are fixed or left out, and every built-in look 
     { background: { image: '/plugins/neon/assets/bg.jpg' }, logo: { image: '/plugins/neon/logo.png' }, login: { image: 'https://x.test/a.jpg' }, splash: { image: '/uploads/s.png' }, css: 'a{background:url(assets/x.png)}' });
 });
 
+test('theme contract: character select art keeps only safe, known fields', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const { theme, problems } = checkTheme({ login: { style: 'arena', arena: { tileWidth: 999, cast: {
+    3: { name: 'Sol'.repeat(20), full: '/uploads/a.png', portrait: 'https://x.test/p.jpg', tile: 'javascript:alert(1)', fullSize: 999, portraitZoom: '150', flip: true, accent: '#FF7A3D', extra: 1 },
+    nope: { full: '/uploads/b.png' },
+    4: { tile: '/uploads/t.png" onerror="x' },
+  } } } });
+  assert.equal(theme.login.style, 'arena');
+  assert.equal(theme.login.arena.tileWidth, 240);
+  assert.deepEqual(theme.login.arena.cast, {
+    3: { name: 'SolSolSolSolSolSolSolSolSolSolSolSolSolS', full: '/uploads/a.png', portrait: 'https://x.test/p.jpg', fullSize: 200, portraitZoom: 150, flip: true, accent: '#ff7a3d' },
+    4: {},
+  });
+  assert.ok(problems.some((p) => p.includes('cast.3.tile')) && problems.some((p) => p.includes('cast.nope')) && problems.some((p) => p.includes('cast.4.tile')));
+  assert.deepEqual(checkTheme({ login: { style: 'boxing' } }).theme, { login: {} });
+});
+
 test('theme contract: docs/theme.schema.json is up to date (regenerate with `node src/main.js theme-schema`)', async () => {
   const { themeFileSchema } = await import('../src/themespec.js');
   const fsm = await import('node:fs');

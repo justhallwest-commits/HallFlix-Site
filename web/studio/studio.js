@@ -736,11 +736,78 @@ const rowsCard = (o, lib, wholePanel = false, wholeHeight = 60) => {
 };
 
 
-function signinCards(theme) {
+// The character select screen (login.style "arena"): its words, colours and sizes, then each profile's art.
+const castOpen = new Set(); // which profiles' art sections are open, kept across redraws
+function arenaCards(theme, people) {
+  const A = theme.login?.arena || {};
+  const c = (id) => `login.arena.cast.${id}`;
+  const has = (id) => { const x = A.cast?.[id] || {}; return ['full', 'portrait', 'tile'].filter((k) => x[k]).length; };
+  return html`<div class="card"><h2>Character select screen</h2>
+      <p class="muted small">Profiles are picked like characters in a fighting game. Pointing at a tile (or moving to it with the remote) shows that profile; clicking it or pressing OK asks for the PIN.
+        Back on the grid opens the other ways to sign in.</p>
+      ${choose(theme, 'login.arena.layout', 'Layout', [['versus', 'Versus: the art, a framed close-up and name, and a honeycomb of tiles below'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other']])}
+      ${text(theme, 'login.arena.title', 'Title at the top', 'CHOOSE YOUR PROFILE')}${image(theme, 'login.arena.titleImage', 'A picture instead of the title (a logo, for example)')}${text(theme, 'login.arena.pinTitle', 'Heading when asking for the PIN', 'ENTER YOUR PIN')}
+      ${text(theme, 'login.arena.back', 'Left button', 'BACK')}${text(theme, 'login.arena.confirm', 'Right button', 'CONFIRM')}
+      ${choose(theme, 'login.arena.font', 'Font', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
+      ${check(theme, 'login.arena.header', 'Show the title bar')}${check(theme, 'login.arena.bar', 'Show the bottom bar')}${check(theme, 'login.arena.nameplate', 'Show the name plate under the close-up')}
+      ${check(theme, 'login.arena.grey', 'Grey out the profiles not chosen')}${check(theme, 'login.tileMotion', 'Motion (the art breathes, the crosshair turns, things slide in)')}</div>
+    <div class="card"><h2>Colours and sizes</h2>
+      ${color(theme, 'login.arena.frame', 'Neon (the chosen tile, title bar, crosshair)')}${color(theme, 'login.arena.edge', 'Edges (tiles and buttons)')}
+      ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
+      ${choose(theme, 'login.arena.figureSide', 'Full-length art on the', [['left', 'Left (close-up on the right)'], ['right', 'Right (close-up on the left)']])}
+      ${range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
+      ${A.layout === 'roster' ? html`${range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4)}${text(theme, 'login.arena.badge', 'Badge on the chosen tile (empty = none)', 'P1')}
+        <p class="muted small">In the roster layout the close-up is not shown: each tile shows the close-up (or the tile picture), so tall pictures fit best. On phones it lays out like Versus.</p>` : ''}</div>
+    <div class="card"><h2>Your own graphics (optional)</h2>
+      <p class="muted small">Replace any built-in piece with your own picture. PNGs with see-through areas work best; each is stretched to fit its spot.</p>
+      ${image(theme, 'login.arena.emblem', 'Emblem: the crosshair on the chosen tile and the star in the bottom bar')}
+      ${image(theme, 'login.arena.headerImage', 'Title bar plate')}${image(theme, 'login.arena.barImage', 'Bottom bar plate')}
+      ${image(theme, 'login.arena.portraitFrame', 'Frame laid over the close-up (leave the middle see-through)')}</div>
+    <div class="card"><h2>Characters</h2>
+      <p class="muted small">Each profile’s art. Open one to edit it; the preview jumps to that profile. Anything left empty falls back: the tile uses the close-up, then the profile picture; the close-up uses the full-length art, then the profile picture.</p>
+      ${people.length ? people.map((p) => html`<details class="cast" data-cast="${p.id}" ${castOpen.has(String(p.id)) ? raw('open') : ''}><summary><b>${p.name}</b><span class="muted small">${has(p.id) ? `${has(p.id)} of 3 pictures` : 'No art yet'}</span></summary>
+        ${text(theme, `${c(p.id)}.name`, 'Name on the plate', p.name)}${color(theme, `${c(p.id)}.accent`, 'Own neon colour (empty = the screen’s)')}
+        <h3 class="sub">Full-length art</h3>
+        ${image(theme, `${c(p.id)}.full`, 'The whole character, standing (a transparent PNG cut-out looks best)')}
+        ${range(theme, `${c(p.id)}.fullSize`, 'Size (%)', 30, 200, 1, 100)}${range(theme, `${c(p.id)}.fullX`, 'Move left or right', -60, 60, 1, 0)}${range(theme, `${c(p.id)}.fullY`, 'Move up or down', -60, 60, 1, 0)}
+        ${check(theme, `${c(p.id)}.flip`, 'Mirror it (face the other way)')}
+        <h3 class="sub">Close-up</h3>
+        ${image(theme, `${c(p.id)}.portrait`, 'The face in the gold frame (wide pictures fit best)')}
+        ${range(theme, `${c(p.id)}.portraitZoom`, 'Zoom (%)', 100, 400, 5, A.cast?.[p.id]?.portrait ? 100 : 240)}${range(theme, `${c(p.id)}.portraitX`, 'Which part: left to right', 0, 100, 1, 50)}${range(theme, `${c(p.id)}.portraitY`, 'Which part: top to bottom', 0, 100, 1, A.cast?.[p.id]?.portrait ? 30 : 8)}
+        <h3 class="sub">Tile</h3>
+        ${image(theme, `${c(p.id)}.tile`, 'The small picture in the grid')}
+        ${range(theme, `${c(p.id)}.tileZoom`, 'Zoom (%)', 100, 400, 5, 100)}${range(theme, `${c(p.id)}.tileX`, 'Which part: left to right', 0, 100, 1, 50)}${range(theme, `${c(p.id)}.tileY`, 'Which part: top to bottom', 0, 100, 1, 40)}
+        <div class="tools"><button class="btn sm danger" data-cast-reset="${p.id}">Remove ${p.name}’s art</button></div></details>`)
+      : html`<p class="muted small">No profiles yet.</p>`}</div>`;
+}
+
+const afterCard = (theme) => html`<div class="card"><h2>After signing in</h2>
+      <p class="muted small">The loading screen shows for a moment while HallFlix opens, including right after someone signs in. Each device picks up a change the next time it opens HallFlix.</p>
+      ${image(theme, 'splash.image', 'Loading screen picture (empty = your HallFlix logo from Logo above)')}
+      ${range(theme, 'splash.size', 'Size (% of the usual size)', 30, 250, 5, 100)}
+      ${choose(theme, 'splash.motion', 'Motion', [['pulse', 'Pulse (the usual)'], ['breathe', 'Breathe slowly'], ['glow', 'Glow on and off'], ['still', 'Still']])}
+      ${color(theme, 'splash.background', 'Background colour (empty = the theme’s)')}
+      <h3 class="sub">Welcome ident</h3>
+      ${image(theme, 'splash.video', 'A short video that plays after signing in (MP4 or WebM; a GIF works as the loading picture instead)')}
+      ${choose(theme, 'splash.when', 'When it plays', [['signin', 'Right after someone signs in'], ['open', 'Each time HallFlix opens (once per visit)'], ['never', 'Never (keep it for later)']])}
+      ${choose(theme, 'splash.audio', 'Sound while it plays', [['own', 'Its own sound'], ['music', 'Keep the sign-in music playing (the video is silent)'], ['silent', 'Silent']])}
+      <p class="muted small">It plays without any player controls, on TVs too. A browser that blocks sound plays it silently.</p>
+      <p class="muted small">Anyone can skip it with any key, a tap, or the Skip button. It never runs longer than 30 seconds.</p></div>`;
+
+function signinCards(theme, people = []) {
   const L = theme.login || {};
   const x = L.x || 'center', y = L.y || 'middle';
   const split = L.layout === 'split';
-  return html`<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
+  const arena = L.style === 'arena';
+  const styleCard = html`<div class="card"><h2>Style</h2>${choose(theme, 'login.style', 'How profiles are chosen', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}</div>`;
+  if (arena) return html`${styleCard}${arenaCards(theme, people)}
+    <div class="card"><h2>Background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
+      ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
+    ${musicCard(theme)}
+    ${afterCard(theme)}
+    <div class="card"><h2>Logo</h2>${choose(theme, 'login.logoPlace', 'Logo', [['hidden', 'Hidden'], ['corner', 'Top-left corner']])}
+      ${range(theme, 'login.logoSize', 'Size (pixels tall)', 40, 340, 5)}${image(theme, 'login.logo', 'A different logo for this page (empty uses the site logo)')}</div>`;
+  return html`${styleCard}<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
       ${split ? html`${choose(theme, 'login.side', 'Panel side', [['left', 'Left'], ['right', 'Right']])}${range(theme, 'login.sideWidth', 'Panel width (% of the screen)', 20, 70, 1, 33)}
         ${choose(theme, 'login.sidePicture', 'Picture', [['beside', 'Beside the panel'], ['behind', 'Full screen, behind the panel']])}
         ${color(theme, 'login.sideColor', 'Panel colour (empty uses the theme background)')}${range(theme, 'login.sideOpacity', 'Panel shade (0 = see-through, 1 = solid)', 0, 1, 0.02, 0.96)}
@@ -753,18 +820,7 @@ function signinCards(theme) {
     <div class="card"><h2>Background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
       ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
     ${musicCard(theme)}
-    <div class="card"><h2>After signing in</h2>
-      <p class="muted small">The loading screen shows for a moment while HallFlix opens, including right after someone signs in. Each device picks up a change the next time it opens HallFlix.</p>
-      ${image(theme, 'splash.image', 'Loading screen picture (empty = your HallFlix logo from Logo above)')}
-      ${range(theme, 'splash.size', 'Size (% of the usual size)', 30, 250, 5, 100)}
-      ${choose(theme, 'splash.motion', 'Motion', [['pulse', 'Pulse (the usual)'], ['breathe', 'Breathe slowly'], ['glow', 'Glow on and off'], ['still', 'Still']])}
-      ${color(theme, 'splash.background', 'Background colour (empty = the theme’s)')}
-      <h3 class="sub">Welcome ident</h3>
-      ${image(theme, 'splash.video', 'A short video that plays after signing in (MP4 or WebM; a GIF works as the loading picture instead)')}
-      ${choose(theme, 'splash.when', 'When it plays', [['signin', 'Right after someone signs in'], ['open', 'Each time HallFlix opens (once per visit)'], ['never', 'Never (keep it for later)']])}
-      ${choose(theme, 'splash.audio', 'Sound while it plays', [['own', 'Its own sound'], ['music', 'Keep the sign-in music playing (the video is silent)'], ['silent', 'Silent']])}
-      <p class="muted small">It plays without any player controls, on TVs too. A browser that blocks sound plays it silently.</p>
-      <p class="muted small">Anyone can skip it with any key, a tap, or the Skip button. It never runs longer than 30 seconds.</p></div>
+    ${afterCard(theme)}
     <div class="card"><h2>Logo</h2>${choose(theme, 'login.logoPlace', 'Where', LOGO_PLACES)}${range(theme, 'login.logoSize', 'Size (pixels tall)', 40, 340, 5)}
       ${image(theme, 'login.logo', 'A different logo for this page (empty uses the site logo)')}
       ${text(theme, 'login.title', 'Heading over the profiles', 'Who’s watching?')}</div>
@@ -790,6 +846,7 @@ function signinCards(theme) {
 pages.look = async (main) => {
   main.className = 'split';
   const L = await api('GET', '/api/studio/look');
+  const people = await api('GET', '/api/studio/profiles').catch(() => []); // for the character select screen's art
   let theme = merge(clone(L.defaults), L.theme);
   const libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look)]));
   let tab = 'theme', dirty = false;
@@ -841,7 +898,7 @@ pages.look = async (main) => {
           <span class="muted small">${fastOn() ? 'On. ' : ''}Turns off what slows a Fire TV Stick most: see-through glass panels, blur, glow, the 3D tile movement, atmosphere, banner clips and motion, pop-up previews and moving backgrounds. Each one is marked below and can be put back on its own.</span></div>` : ''}
         <div class="tools"><span class="muted small" data-own-count>No settings set for ${DEV_NAMES[dev]} yet</span><button class="btn sm danger" data-dev-reset>Reset the ${dev === 'phone' ? 'phone' : 'TV'} look</button></div></div>` : ''}
       <div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>
-      ${tab === 'signin' ? signinCards(theme) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
+      ${tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
           ${image(libs[lib.id], 'background', 'Library page background (picture or video). The Home tile has its own setting below.')}${range(libs[lib.id], 'dim', 'Darken background', 0, 0.95, 0.05, theme.background.dim)}
           ${range(libs[lib.id], 'blur', 'Blur background', 0, 30, 1, theme.background.blur || 0)}${choose(libs[lib.id], 'shade', 'Shade', BG_SHADES, 'Same as whole app')}${choose(libs[lib.id], 'position', 'Keep in view', BG_PLACES, 'Same as whole app')}
           <p class="muted small">You can also change this on the ${lib.name} page itself: admins see a picture button next to the library name.</p>
@@ -1010,6 +1067,21 @@ pages.look = async (main) => {
   });
   // On the Sign-in page tab, some choices show or hide others (panel strength, how dark, where to blur).
   box.addEventListener('change', (e) => { if (tab === 'signin' && e.target.matches('select[data-path^="login."], [data-path="login.focusBlur"]')) draw(); });
+  // Characters: opening a profile's art shows that profile in the preview (switching the preview to the sign-in page).
+  box.addEventListener('toggle', (e) => {
+    const d = e.target.closest?.('details[data-cast]'); if (!d) return;
+    if (!d.open) { castOpen.delete(d.dataset.cast); return; }
+    castOpen.add(d.dataset.cast);
+    const go = $('[data-pv-go]', main), frame = $('.preview iframe', main);
+    const show = () => frame?.contentWindow?.postMessage({ type: 'hallflix-arena', profileId: +d.dataset.cast }, location.origin);
+    if (go && go.value !== '#/signin') { go.value = '#/signin'; go.dispatchEvent(new Event('change', { bubbles: true })); setTimeout(show, 900); } else show();
+  }, true);
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cast-reset]'); if (!b) return;
+    const cast = editing().login?.arena?.cast;
+    if (cast) delete cast[b.dataset.castReset];
+    dirty = true; draw(); send();
+  });
   // Choices that show or hide others on the Whole app tab.
   box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
   // Sounds and sign-in music: test, upload, reorder and remove.

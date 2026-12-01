@@ -494,6 +494,150 @@
             "footerLink": {
               "type": "string",
               "default": ""
+            },
+            "style": {
+              "enum": [
+                "classic",
+                "arena",
+                ""
+              ],
+              "default": "classic"
+            },
+            "arena": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "default": "CHOOSE YOUR PROFILE"
+                },
+                "back": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "default": "BACK"
+                },
+                "confirm": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "default": "CONFIRM"
+                },
+                "pinTitle": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "default": "ENTER YOUR PIN"
+                },
+                "font": {
+                  "enum": [
+                    "",
+                    "Outfit",
+                    "Inter",
+                    "Bebas Neue",
+                    "Audiowide",
+                    "Georgia",
+                    "System"
+                  ],
+                  "default": ""
+                },
+                "frame": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$",
+                  "default": "#ff2bd6"
+                },
+                "edge": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$",
+                  "default": "#22d3ee"
+                },
+                "gold": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$",
+                  "default": "#f0a531"
+                },
+                "plate": {
+                  "type": "string",
+                  "pattern": "^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$",
+                  "default": "#120c1c"
+                },
+                "figureSize": {
+                  "type": "number",
+                  "minimum": 40,
+                  "maximum": 160,
+                  "default": 100
+                },
+                "figureSide": {
+                  "enum": [
+                    "left",
+                    "right",
+                    ""
+                  ],
+                  "default": "left"
+                },
+                "tileWidth": {
+                  "type": "number",
+                  "minimum": 90,
+                  "maximum": 240,
+                  "default": 150
+                },
+                "grey": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "header": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "bar": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "nameplate": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "emblem": {
+                  "type": "string",
+                  "default": ""
+                },
+                "headerImage": {
+                  "type": "string",
+                  "default": ""
+                },
+                "barImage": {
+                  "type": "string",
+                  "default": ""
+                },
+                "portraitFrame": {
+                  "type": "string",
+                  "default": ""
+                },
+                "layout": {
+                  "enum": [
+                    "versus",
+                    "roster",
+                    ""
+                  ],
+                  "default": "versus"
+                },
+                "columns": {
+                  "type": "number",
+                  "minimum": 2,
+                  "maximum": 8,
+                  "default": 4
+                },
+                "badge": {
+                  "type": "string",
+                  "maxLength": 6,
+                  "default": "P1"
+                },
+                "titleImage": {
+                  "type": "string",
+                  "default": ""
+                },
+                "cast": {
+                  "type": "object"
+                }
+              }
             }
           }
         },

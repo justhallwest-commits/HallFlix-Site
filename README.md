@@ -49,6 +49,10 @@ A self-hosted media service with its own server, web app and design Studio. It r
     messages and the ident) can be tested, replaced with an upload, given its own volume or switched off.
   - **Sign-in music:** songs uploaded or picked from the music library play on the sign-in page, fade in, shuffle if you like, show their name on a
     small pause button, and fade out as someone signs in.
+- **Character select sign-in** (Studio → Look and feel → Sign-in page → Style): profiles are picked like fighters in a fighting game: a title bar,
+  the chosen profile's full-length art, a gold-framed close-up with a name plate, a honeycomb of tiles and Back / Confirm. Each profile gets its own
+  full-length art, close-up, tile picture, name and neon colour (each picture sized and framed with sliders), and the emblem, bars and frame can be
+  swapped for your own graphics. Works with a mouse, touch, keyboard and TV remotes, and the PIN is asked for on the same screen.
 - **Tile backgrounds:** each library's Home tile can have its own picture or video, separate from the library page's background, or always
   show the library's newest artwork; you choose which part of the picture shows.
 - **Home page sizes** (Studio → Look and feel → Home page): library tile width and height, the brightness of the tile pictures (each library can

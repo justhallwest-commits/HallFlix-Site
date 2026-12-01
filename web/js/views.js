@@ -11,6 +11,7 @@ import * as profileEdit from './profile.js';
 import * as ratings from './ratings.js';
 import * as backdrop from './backdrop.js';
 import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
+import { mountArena, arenaOn } from './arena.js';
 /** How the welcome ident sounds: its own audio, silent with the sign-in music carrying on, or silent. */
 export const splashAudio = (S = {}) => (['own', 'music', 'silent'].includes(S.audio) ? S.audio : S.sound === false ? 'silent' : 'own');
 import { initRows } from './rows.js';
@@ -732,11 +733,44 @@ function serverChooser(box, back) {
   box.querySelector(`[data-mode="${s.mode}"]`)?.focus();
 }
 
+let arenaWatch = null; // the Studio preview's look listener for the sign-in page
 export function login(boot) {
   applyLook(boot.look, null);
   const tiles = boot.profiles?.length;
   const preview = !!state.signinPreview; // drawn inside the Studio's live preview: nothing signs in
   const box = () => $('.login .box');
+  /** Sign in, then reload into the app. Throws with a message the page can show. */
+  const signIn = async (body) => {
+    await api('POST', '/api/login', body);
+    feel.sound('signin');
+    try { sessionStorage.setItem('hf_welcome', 'signin'); } catch { /* private mode */ }
+    // The welcome ident can keep the sign-in music going (it picks up where it was after the page reloads);
+    // otherwise the music bows out before the app loads.
+    const S = themeNow()?.splash || {}, carry = S.video && S.when !== 'never' && S.when !== 'open' && splashAudio(S) === 'music' ? musicNow() : null;
+    if (carry) { try { sessionStorage.setItem('hf_music_carry', JSON.stringify(carry)); } catch { /* private mode */ } }
+    else await fadeOutLoginMusic();
+    if (!/^#\/(party|pair)\//.test(location.hash)) location.hash = '#/';
+    location.reload();
+  };
+  // In the Studio's preview the look changes live: redraw, switching between the two styles when that changes.
+  arenaWatch?.();
+  arenaWatch = on('look', () => {
+    if (!$('.login')) { arenaWatch?.(); arenaWatch = null; return; }
+    const want = !!tiles && arenaOn();
+    if (want !== !!$('.login.arena')) { arenaWatch(); arenaWatch = null; login(boot); return; }
+    if (want) arena?.refresh();
+  });
+  let arena = null;
+  if (tiles && arenaOn()) {
+    document.documentElement.classList.remove('signin-split-left', 'signin-split-right');
+    const others = [
+      { label: themeNow()?.login?.phoneLabel || 'Sign in with your phone', run: (b, back) => (preview ? toast('This is a preview') : more.pairScreen(b, back)) },
+      ...(serverInfo() && !preview ? [{ label: 'Change the server', run: (b, back) => serverChooser(b, back) }] : []),
+    ];
+    arena = mountArena({ profiles: boot.profiles, preview, signIn, others });
+    startLoginMusic(themeNow(), { preview });
+    return;
+  }
   const formFor = (p) => {
     box().innerHTML = String(html`<form class="form">${p ? html`<h1 style="text-align:center;margin-bottom:6px">Hi, ${p.name}</h1>` : html`<label>Name<input name="name" autocomplete="username" required></label>`}
       <label>Password or PIN<input name="password" type="password" autocomplete="current-password" ${preview ? '' : raw('required')}></label>
@@ -751,18 +785,7 @@ export function login(boot) {
       e.preventDefault();
       if (preview) { toast('This is a preview: signing in is switched off here'); return; }
       const f = new FormData(form);
-      try {
-        await api('POST', '/api/login', { profileId: p?.id, name: f.get('name'), password: f.get('password') });
-        feel.sound('signin');
-        try { sessionStorage.setItem('hf_welcome', 'signin'); } catch { /* private mode */ }
-        // The welcome ident can keep the sign-in music going (it picks up where it was after the page reloads);
-        // otherwise the music bows out before the app loads.
-        const S = themeNow()?.splash || {}, carry = S.video && S.when !== 'never' && S.when !== 'open' && splashAudio(S) === 'music' ? musicNow() : null;
-        if (carry) { try { sessionStorage.setItem('hf_music_carry', JSON.stringify(carry)); } catch { /* private mode */ } }
-        else await fadeOutLoginMusic();
-        if (!/^#\/(party|pair)\//.test(location.hash)) location.hash = '#/';
-        location.reload();
-      }
+      try { await signIn({ profileId: p?.id, name: f.get('name'), password: f.get('password') }); }
       catch (err) { $('.err', form).textContent = err.message; $('[name=password]', form).select(); }
     };
     $('[data-back]')?.addEventListener('click', picker);

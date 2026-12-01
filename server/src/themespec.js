@@ -51,6 +51,22 @@ const RULES = {
   'login.tileSize': { min: 56, max: 220 },
   'login.tileColumns': { min: 0, max: 8 },
   'login.buttons': { enum: ['links', 'outlined', 'filled'] },
+  'login.style': { enum: ['classic', 'arena'] },
+  'login.arena.font': { enum: ['', 'Outfit', 'Inter', 'Bebas Neue', 'Audiowide', 'Georgia', 'System'] },
+  'login.arena.frame': { color: true },
+  'login.arena.edge': { color: true },
+  'login.arena.gold': { color: true },
+  'login.arena.plate': { color: true },
+  'login.arena.figureSize': { min: 40, max: 160 },
+  'login.arena.figureSide': { enum: ['left', 'right'] },
+  'login.arena.tileWidth': { min: 90, max: 240 },
+  'login.arena.title': { maxLength: 60 },
+  'login.arena.back': { maxLength: 24 },
+  'login.arena.confirm': { maxLength: 24 },
+  'login.arena.pinTitle': { maxLength: 40 },
+  'login.arena.layout': { enum: ['versus', 'roster'] },
+  'login.arena.columns': { min: 2, max: 8 },
+  'login.arena.badge': { maxLength: 6 },
   'logo.height': { min: 20, max: 120 },
   effect: { pattern: EFFECT_ID, enum: OPTIONS.effects, open: true },
   effectDensity: { enum: OPTIONS.densities },
@@ -162,7 +178,7 @@ const RULES = {
   siteName: { maxLength: 60 },
 };
 // Keys whose value is free-form: a map Studio fills in, or a list of uploads.
-const FREE = new Set(['soundFx.events', 'login.music.tracks', 'ident.videos', 'ident.libraries']);
+const FREE = new Set(['soundFx.events', 'login.music.tracks', 'login.arena.cast', 'ident.videos', 'ident.libraries']);
 // The evening look and each device's look are themselves (partial) themes.
 const NESTED_THEMES = new Set(['night.theme', 'devices.phone', 'devices.tv']);
 
@@ -181,6 +197,33 @@ function kindOf(path, def) {
 }
 
 const fail = (problems, path, why) => problems.push(`${path}: ${why}`);
+
+// The character select screen's art for each profile (login.arena.cast[profileId]). Only these fields are kept;
+// pictures are links (uploads, the NAS or the web), numbers are clamped, and the name is cut to 40 characters.
+const CAST_PICS = ['full', 'portrait', 'tile'];
+const CAST_NUMS = { fullX: [-60, 60], fullY: [-60, 60], fullSize: [30, 200], portraitX: [0, 100], portraitY: [0, 100], portraitZoom: [100, 400],
+  tileX: [0, 100], tileY: [0, 100], tileZoom: [100, 400] };
+const PIC_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
+function cleanCast(cast, problems) {
+  const out = {};
+  for (const [id, c] of Object.entries(cast)) {
+    if (!/^\d{1,9}$/.test(id) || !c || typeof c !== 'object' || Array.isArray(c)) { fail(problems, `login.arena.cast.${id}`, 'not a profile, ignored'); continue; }
+    const o = {};
+    if (typeof c.name === 'string') o.name = c.name.slice(0, 40);
+    for (const k of CAST_PICS) {
+      if (typeof c[k] !== 'string' || !c[k]) continue;
+      if (PIC_URL.test(c[k].trim())) o[k] = c[k].trim(); else fail(problems, `login.arena.cast.${id}.${k}`, 'not a picture link, ignored');
+    }
+    for (const [k, [lo, hi]] of Object.entries(CAST_NUMS)) {
+      const n = c[k] === '' || c[k] == null ? NaN : Number(c[k]);
+      if (Number.isFinite(n)) o[k] = Math.max(lo, Math.min(hi, n));
+    }
+    if (typeof c.flip === 'boolean') o.flip = c.flip;
+    if (typeof c.accent === 'string' && HEX.test(c.accent.trim())) o.accent = c.accent.trim().toLowerCase();
+    out[id] = o;
+  }
+  return out;
+}
 
 function checkValue(path, value, def, problems, opts) {
   const rule = RULES[path] || {};
@@ -222,6 +265,7 @@ function checkValue(path, value, def, problems, opts) {
       return { ok: true, value: value.slice(0, 500) };
     case 'map':
       if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(problems, path, 'expected an object'), { ok: false };
+      if (path === 'login.arena.cast') return { ok: true, value: cleanCast(value, problems) };
       return { ok: true, value };
     case 'theme': {
       if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(problems, path, 'expected a theme object'), { ok: false };
