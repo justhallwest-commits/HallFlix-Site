@@ -59,10 +59,10 @@ export async function galleryPage(main, { html, api, toast, fail, merge, clone }
       const keep = { siteName: current.siteName, logo: current.logo, background: current.background, login: current.login, devices: current.devices, tvApp: current.tvApp, splash: current.splash, ident: current.ident };
       theme = { ...merge(clone(L.defaults), clone(t)), ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v !== undefined)), ...(presetId ? { preset: presetId } : {}) };
     }
-    await save(name + (where ? ` (${where === 'tv' ? 'TVs' : 'phones'})` : ''), current, theme);
+    await save(name + (where ? ` (${where === 'tv' ? 'TVs' : 'phones'})` : ''), current, theme, { name, theme: clone(t), where: where || '' });
   }
-  async function save(name, previous, theme) {
-    const r = await api('PUT', '/api/studio/theme', { theme });
+  async function save(name, previous, theme, imported) {
+    const r = await api('PUT', '/api/studio/theme', { theme, label: `Installed ${name} from the gallery`, imported });
     before = previous; beforeName = name;
     toast(r?.problems?.length ? `Using ${name}, with fixes: ${r.problems.slice(0, 2).join('; ')}` : `Using ${name}. Every device picks it up the next time it opens.`);
     draw();
@@ -73,7 +73,7 @@ export async function galleryPage(main, { html, api, toast, fail, merge, clone }
     if (!t) return;
     try {
       if (t.dataset.tab) { tab = t.dataset.tab; draw(); return; }
-      if ('undo' in t.dataset) { await api('PUT', '/api/studio/theme', { theme: before }); toast('Back to the look you had before'); before = null; draw(); return; }
+      if ('undo' in t.dataset) { await api('PUT', '/api/studio/theme', { theme: before, label: `Undid ${beforeName}` }); toast('Back to the look you had before'); before = null; draw(); return; }
       if ('refresh' in t.dataset) { await load(true); return; }
       if ('url' in t.dataset) { await api('PUT', '/api/studio/gallery', { catalogUrl: main.querySelector('.gal-url').value }); await load(true); return; }
       if (t.dataset.look) { const p = data.looks.find((x) => x.id === t.dataset.look); await applyLook(p.name, p.theme, t.dataset.where, p.id); return; }

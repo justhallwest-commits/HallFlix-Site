@@ -264,6 +264,34 @@ test('theme gallery: looks and Fire TV layouts listed, and an unreachable online
   await hf.api('PUT', '/api/studio/gallery', { catalogUrl: '' });
 });
 
+test('look history: every save is kept and can be put back; a look file can be taken out', async () => {
+  const L0 = await hf.api('GET', '/api/studio/look'), start = L0.theme || {};
+  const mine = { ...start, colors: { ...L0.defaults.colors, ...(start.colors || {}), accent: '#123456' }, css: '.mine { color: blue; }', logo: { ...(start.logo || {}), image: '/uploads/mylogo.png' } };
+  await hf.api('PUT', '/api/studio/theme', { theme: mine, label: 'Studio change' });
+  const file = { colors: { accent: '#d6283f', bg: '#0b1410' }, effect: 'snow', css: '.xmas { color: red; }' };
+  const withFile = { ...mine, colors: { ...mine.colors, ...file.colors }, effect: 'snow', css: '.mine { color: blue; }\n\n.xmas { color: red; }' };
+  await hf.api('PUT', '/api/studio/theme', { theme: withFile, label: 'Imported Christmas', imported: { name: 'Christmas', theme: file, where: '' } });
+  let h = await hf.api('GET', '/api/studio/look/history');
+  assert.equal(h.history[0].label, 'Imported Christmas'); assert.equal(h.history[0].colors.accent, '#123456');
+  assert.equal(h.imports[0].name, 'Christmas'); assert.equal(h.imports[0].settings, 4);
+  // A change after the import stays when the file is taken out.
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...withFile, siteName: 'HallFlix Later' } });
+  await hf.api('POST', '/api/studio/look/remove', { id: h.imports[0].id });
+  let t = (await hf.api('GET', '/api/studio/look')).theme;
+  assert.deepEqual([t.colors.accent, t.colors.bg, t.effect, t.css, t.siteName, t.logo.image], ['#123456', mine.colors.bg, mine.effect ?? 'none', '.mine { color: blue; }', 'HallFlix Later', '/uploads/mylogo.png']);
+  assert.equal((await hf.api('GET', '/api/studio/look/history')).imports.length, 0);
+  // Put back the look with the file in it, from the history.
+  h = await hf.api('GET', '/api/studio/look/history');
+  const withIt = h.history.find((x) => x.colors.accent === '#d6283f');
+  await hf.api('POST', `/api/studio/look/history/${withIt.id}/restore`);
+  assert.equal((await hf.api('GET', '/api/studio/look')).theme.colors.accent, '#d6283f');
+  // A file chosen now (imported before history existed): its settings go back to HallFlix's defaults, its CSS goes.
+  await hf.api('POST', '/api/studio/look/remove', { theme: { format: 'hallflix-look', name: 'Other', theme: { colors: { accent: '#d6283f' }, effect: 'snow', css: '.xmas { color: red; }' } } });
+  t = (await hf.api('GET', '/api/studio/look')).theme;
+  assert.notEqual(t.colors.accent, '#d6283f'); assert.equal(t.effect, 'none'); assert.ok(!t.css.includes('.xmas'));
+  await hf.api('PUT', '/api/studio/theme', { theme: start });
+});
+
 test('welcome ident: due once after each new sign-in, decided by the server', async () => {
   const login = async () => {
     const r = await fetch(`${hf.base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Jus', password: 'reel-2026' }) });

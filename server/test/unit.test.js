@@ -479,3 +479,22 @@ test('idents: by library, and how often', async () => {
   assert.ok(!identDue({ freq: 'chance', chance: 30 }, {}, 0, () => 0.5).due);
   assert.ok(identDue({ freq: 'always' }, {}).due);
 });
+
+test('look files: taking one out puts back what it changed and keeps everything else', async () => {
+  const { removeLook, leafPaths } = await import('../src/lookhistory.js');
+  const { DEFAULT_THEME } = await import('../src/look.js');
+  const file = { colors: { accent: '#d6283f', bg: '#0b1410' }, effect: 'snow', night: { enabled: true, from: '20:00' }, css: '.xmas { color: red; }' };
+  assert.deepEqual(leafPaths(file).sort(), ['colors.accent', 'colors.bg', 'css', 'effect', 'night.enabled', 'night.from'].sort());
+  const before = { colors: { accent: '#35d0d0', bg: '#000000', text: '#ffffff' }, effect: 'none', night: { enabled: false, from: '21:00' }, css: '.mine { x: 1 }', logo: { image: '/uploads/logo.png' } };
+  const now = { ...before, colors: { ...before.colors, accent: '#d6283f', bg: '#0b1410', text: '#eeeeee' }, effect: 'snow', night: { enabled: true, from: '20:00' }, css: '.mine { x: 1 }\n\n.xmas { color: red; }', siteName: 'Changed later' };
+  const out = removeLook(now, file, before);
+  assert.equal(out.colors.accent, '#35d0d0'); assert.equal(out.colors.bg, '#000000');
+  assert.equal(out.colors.text, '#eeeeee', 'a change made after the file stays');
+  assert.equal(out.siteName, 'Changed later'); assert.equal(out.logo.image, '/uploads/logo.png');
+  assert.equal(out.effect, 'none'); assert.equal(out.night.enabled, false); assert.equal(out.night.from, '21:00');
+  assert.equal(out.css, '.mine { x: 1 }', 'only its CSS is cut out');
+  // Not seen coming in: its settings go to HallFlix's defaults.
+  const d = removeLook(now, file, null);
+  assert.equal(d.colors.accent, DEFAULT_THEME.colors.accent); assert.equal(d.effect, 'none'); assert.equal(d.night.enabled, false);
+  assert.equal(d.css, '.mine { x: 1 }');
+});

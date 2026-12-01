@@ -644,6 +644,18 @@ const musicCard = (theme) => {
     <p class="muted small">The music fades out as someone signs in, and each device remembers if it was paused there. Web browsers may wait for the first tap or key press before playing sound; the Fire TV and phone apps play it straight away. The preview on the right doesn't start music on its own; press the button on it to try.</p></div>`;
 };
 const studioSong = { a: null, i: -1 };
+/** History: imported look files (take their settings out) and every earlier saved look (put it back). */
+const when = (at) => new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dots = (c = {}) => html`<span class="hist-dots">${['bg', 'surface', 'accent', 'accent2'].map((k) => html`<i style="background:${/^#[0-9a-f]{3,8}$/i.test(c[k] || '') ? c[k] : 'transparent'}"></i>`)}</span>`;
+const histCard = (h) => {
+  const imports = h?.imports || [], list = h?.history || [];
+  return html`<div class="card" data-lookhist><h2>History and look files</h2>
+    <p class="muted small">Every save is kept, so you can go back. A look file you imported can have just its settings taken out: each one goes back to what it was before the file, and your later changes stay.</p>
+    ${imports.length ? html`<h3 class="idsub">Look files you added</h3>${imports.map((i) => html`<div class="hist-row">${dots(i.colors)}<div class="grow"><b>${i.name}</b><span class="muted small">${i.where ? `${i.where === 'tv' ? 'TVs' : 'Phones'} · ` : ''}${when(i.at)} · ${i.settings} settings${i.hasCss ? ' + custom CSS' : ''}</span></div>
+        <button class="btn sm" data-unimport="${i.id}" title="Put each setting this file changed back to what it was before">Take out its settings</button></div>`)}` : ''}
+    <div class="row-btns"><button class="btn sm" data-unfile title="For a look imported before History existed: choose the same .json file">Take out a look file…</button></div>
+    ${list.length ? html`<h3 class="idsub">Earlier looks</h3><div class="hist-list">${list.map((x) => html`<div class="hist-row">${dots(x.colors)}<div class="grow"><b>${when(x.at)}</b><span class="muted small">Before: ${x.label}</span></div><button class="btn sm" data-histback="${x.id}">Put back</button></div>`)}</div>` : html`<p class="muted small">Earlier looks show here once you save a change.</p>`}</div>`;
+};
 /** Idents before a feature: several uploads, shuffled or in turn, with the built-in animation in the mix if wanted. */
 const IDENT_FREQ = [['always', 'Every time'], ['nth', 'Every few titles'], ['hours', 'At most once every few hours'], ['chance', 'Some of the time (a chance each time)']];
 const identFreqNote = (f, o) => (f === 'nth' ? `On the first title, then every ${o.every || 3}${(o.every || 3) === 2 ? 'nd' : (o.every || 3) === 3 ? 'rd' : 'th'} title each profile starts` : f === 'hours' ? `At most once every ${o.hours || 4} hour${(o.hours || 4) === 1 ? '' : 's'} for each profile` : f === 'chance' ? `About ${o.chance || 50}% of the time` : 'Before every movie or episode started from the beginning');
@@ -784,6 +796,10 @@ pages.look = async (main) => {
   // Which device the form edits: '' is everywhere; 'phone' and 'tv' edit theme.devices[dev], which holds only what
   // differs on that device. The form shows that device's look (everyday + its own settings) and writes its changes there.
   let dev = '';
+  let pendingImport = null; // a look file loaded but not saved yet
+  let hist = null; // saved looks and imported look files (History card)
+  const loadHist = async () => { try { hist = await api('GET', '/api/studio/look/history'); } catch { hist = { history: [], imports: [] }; } };
+  await loadHist();
   const over = () => { theme.devices ||= {}; return (theme.devices[dev] ||= {}); };
   const view = () => (dev ? merge(theme, over()) : theme);
   const editing = () => (dev ? over() : theme);
@@ -844,6 +860,7 @@ pages.look = async (main) => {
     : html`<div class="card"><h2>Start from a preset</h2>
         <div class="tools" style="margin:-4px 0 10px"><button class="btn sm" data-export>Export this look</button><button class="btn sm" data-import>Import a look</button><span class="muted small">A look saves as a small .json file you can keep, share or load on another HallFlix.</span></div>
         <div class="presets">${L.presets.map((p) => html`<button class="preset ${theme.preset === p.id ? 'on' : ''}" data-preset="${p.id}" title="${p.description}">${swatch(p.theme, L.defaults)}<b>${p.name}</b></button>`)}</div></div>
+        ${dev ? '' : histCard(hist)}
         <div data-form="theme">
         <div class="card"><h2>Colours</h2>${color(theme, 'colors.bg', 'Background')}${color(theme, 'colors.surface', 'Panels')}${color(theme, 'colors.text', 'Text')}${color(theme, 'colors.muted', 'Quiet text')}${color(theme, 'colors.accent', 'Accent')}${color(theme, 'colors.accent2', 'Second accent')}</div>
         <div class="card"><h2>Type and shape</h2>${select(theme, 'interface', 'Interface style', L.options.interfaces)}${select(theme, 'fonts.display', 'Title font', L.options.fonts)}${select(theme, 'fonts.body', 'Reading font', L.options.fonts)}
@@ -1032,6 +1049,35 @@ pages.look = async (main) => {
       tidyLib(x); touched(); draw();
     } catch (err) { fail(err); }
   });
+  // History: put back an earlier look, or take a look file's settings out.
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-histback],[data-unimport],[data-unfile]');
+    if (!b) return;
+    e.preventDefault();
+    if (dirty && !confirm('You have changes that aren’t saved. Throw them away and continue?')) return;
+    try {
+      if (b.dataset.histback) {
+        if (!confirm('Put this earlier look back? The look you have now is kept in the history too.')) return;
+        await api('POST', `/api/studio/look/history/${b.dataset.histback}/restore`);
+        toast('The earlier look is back, on every device.');
+      } else if (b.dataset.unimport) {
+        const i = hist.imports.find((x) => x.id === b.dataset.unimport);
+        if (!confirm(`Take out ${i?.name || 'this look file'}? Each setting it changed goes back to what it was before it was added.`)) return;
+        await api('POST', '/api/studio/look/remove', { id: b.dataset.unimport });
+        toast(`${i?.name || 'The look file'} is out.`);
+      } else {
+        const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
+        const file = await new Promise((ok) => { input.onchange = () => ok(input.files[0]); input.click(); });
+        if (!file) return;
+        const data = JSON.parse(await file.text());
+        const name = data.name || file.name.replace(/\.hallflix-look\.json$|\.json$/i, '');
+        if (!confirm(`Take out ${name}? Every setting the file sets goes back to how it was before (or to HallFlix's default if HallFlix didn't see it come in), and its custom CSS is removed. Your other settings stay.`)) return;
+        const r = await api('POST', '/api/studio/look/remove', { theme: data, name });
+        toast(r.knewBefore ? `${name} is out.` : `${name} is out. Its settings are back to HallFlix defaults; set your own colours and fonts again if you had them.`, 8000);
+      }
+      route();
+    } catch (err) { fail(err); }
+  });
   // Export / import a look as a small JSON file.
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-export],[data-import]');
@@ -1049,10 +1095,19 @@ pages.look = async (main) => {
         const data = JSON.parse(await input.files[0].text());
         const t = data?.format === 'hallflix-look' ? data.theme : data?.theme || data;
         if (!t || typeof t !== 'object' || !t.colors) throw new Error('That file isn’t a HallFlix look');
-        // On a device, the imported look becomes that device's look; everywhere, the device looks are kept.
+        // On a device, the imported look becomes that device's look. Everywhere, it replaces the style but keeps your own
+        // pieces (name, logo, background, sign-in page, welcome and feature idents, Fire TV design, device looks), and its
+        // CSS is added after yours. History → "Take out its settings" removes it again.
+        const name = data.name || input.files[0].name.replace(/\.hallflix-look\.json$|\.json$/i, '') || 'the look';
         if (dev) theme.devices[dev] = { ...clone(t), devices: undefined };
-        else theme = { ...merge(clone(L.defaults), t), devices: theme.devices };
-        touched(); toast(`Loaded ${data.name || 'the look'}${dev ? ` for ${DEV_NAMES[dev]}` : ''}. Save to keep it.`);
+        else {
+          const keep = Object.fromEntries(['siteName', 'logo', 'background', 'login', 'splash', 'ident', 'tvApp', 'devices'].filter((k) => theme[k] !== undefined && t[k] === undefined).map((k) => [k, clone(theme[k])]));
+          const mine = typeof theme.css === 'string' ? theme.css.trim() : '', theirs = typeof t.css === 'string' ? t.css.trim() : '';
+          const css = theirs && !mine.includes(theirs) ? [mine, theirs].filter(Boolean).join('\n\n') : mine;
+          theme = { ...merge(clone(L.defaults), clone(t)), ...keep, devices: theme.devices, css };
+        }
+        pendingImport = { name, theme: clone(t), where: dev || '' };
+        touched(); toast(`Loaded ${name}${dev ? ` for ${DEV_NAMES[dev]}` : ''}. Save to keep it; you can take it out again under History.`);
       } catch (err) { fail(err); }
     };
     input.click();
@@ -1232,10 +1287,11 @@ pages.look = async (main) => {
     else if (t.hasAttribute('data-save')) {
       try {
         if (theme.night) theme.night.theme = clone(L.presets.find((x) => x.id === theme.night.preset)?.theme || {});
-        const saved = await api('PUT', '/api/studio/theme', { theme });
+        const saved = await api('PUT', '/api/studio/theme', { theme, label: pendingImport ? `Imported ${pendingImport.name}` : 'Studio change', imported: pendingImport || undefined });
+        pendingImport = null;
         if (saved?.theme) theme = saved.theme; // the server's checked copy: what every device now shows
         for (const l of L.libraries) if (JSON.stringify(libs[l.id]) !== JSON.stringify(l.look)) { await api('PUT', `/api/studio/libraries/${l.id}`, { look: libs[l.id] }); l.look = clone(libs[l.id]); }
-        dirty = false; draw();
+        dirty = false; await loadHist(); draw();
         toast(saved?.problems?.length ? `Saved, with ${saved.problems.length} fix${saved.problems.length > 1 ? 'es' : ''}: ${saved.problems.slice(0, 3).join('; ')}${saved.problems.length > 3 ? '…' : ''}` : 'Saved. The new look is live on every device.', saved?.problems?.length ? 8000 : undefined);
       } catch (err) { fail(err); }
     }
