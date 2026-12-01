@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "hallflix-christmas",
+      "kind": "look",
+      "name": "HallFlix Christmas",
+      "author": "HallFlix",
+      "description": "Pine, cranberry and gold with falling snow, twinkling lights on the top bar, candy-cane progress bars and snow-capped posters; a fireside look with embers after 8 pm.",
+      "url": "looks/hallflix-christmas.hallflix-look.json",
+      "colors": {
+        "bg": "#0b1410",
+        "surface": "#15241c",
+        "text": "#fbf6ec",
+        "muted": "#b4c0b1",
+        "accent": "#d6283f",
+        "accent2": "#e8b84a"
+      }
+    },
+    {
       "id": "cinema-gold",
       "kind": "look",
       "name": "Cinema Gold",
