@@ -10,6 +10,7 @@ import { initFeel } from './feel.js';
 import { openReader, closeReader, readerOpen } from './reader.js';
 import { initMusic, lyricsProviders } from './music.js';
 import { initMore } from './more.js';
+import { resetTitle } from './titlescreen.js';
 
 // What plugins can use. See docs/PLUGINS.md.
 window.HallFlix = {
@@ -79,6 +80,7 @@ function loadPlugins(list) {
 /** In the Studio's preview: draw the sign-in page as visitors see it, with this server's profiles. Nothing can sign in. */
 async function signinPreview() {
   state.signinPreview = true;
+  resetTitle();
   let profiles = [];
   try {
     const [st, list] = await Promise.all([api('GET', '/api/studio/settings'), api('GET', '/api/studio/profiles')]);

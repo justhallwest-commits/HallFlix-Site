@@ -12,6 +12,7 @@ import * as ratings from './ratings.js';
 import * as backdrop from './backdrop.js';
 import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
 import { mountArena, arenaOn } from './arena.js';
+import { titleDue, showTitle } from './titlescreen.js';
 /** How the welcome ident sounds: its own audio, silent with the sign-in music carrying on, or silent. */
 export const splashAudio = (S = {}) => (['own', 'music', 'silent'].includes(S.audio) ? S.audio : S.sound === false ? 'silent' : 'own');
 import { initRows } from './rows.js';
@@ -736,6 +737,8 @@ function serverChooser(box, back) {
 let arenaWatch = null; // the Studio preview's look listener for the sign-in page
 export function login(boot) {
   applyLook(boot.look, null);
+  // A game-style title screen first (Studio → Sign-in page → Title screen); START leads here again, past it.
+  if (titleDue()) { arenaWatch?.(); arenaWatch = null; showTitle({ done: () => login(boot) }); return; }
   const tiles = boot.profiles?.length;
   const preview = !!state.signinPreview; // drawn inside the Studio's live preview: nothing signs in
   const box = () => $('.login .box');

@@ -5,10 +5,10 @@
 import { $, esc, on, state, themeNow } from './core.js';
 
 const KEY = 'hf_login_music';
-let audio = null, order = [], at = 0, conf = null, ramp = 0, waiting = null, playlistKey = '';
+let audio = null, order = [], at = 0, conf = null, ramp = 0, waiting = null, playlistKey = '', level = 1;
 const paused = () => { try { return localStorage.getItem(KEY) === '0'; } catch { return false; } };
 const remember = (on) => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private mode */ } };
-const target = () => Math.max(0, Math.min(1, conf?.volume ?? 0.5));
+const target = () => Math.max(0, Math.min(1, conf?.volume ?? 0.5)) * level;
 
 /** The track list from a look: [{ url, name }]. Plain links are accepted too. */
 export function tracksOf(music) {
@@ -38,7 +38,7 @@ function fade(to, ms, done) {
 }
 
 function button() {
-  const page = $('.login.signin');
+  const page = $('.login.signin') || $('.titlescreen');
   if (!page || conf?.button === 'hidden') return null;
   let b = $('.music-btn', page);
   if (!b) {
@@ -146,6 +146,15 @@ export function musicNow() {
   return { url: audio.currentSrc, time: audio.currentTime || 0, volume: target() };
 }
 
+/**
+ * Turn the music down (0 = silent) or back up (1 = its usual volume) for a while, without stopping the song: the title
+ * screen's cinematic video uses it when the video plays its own sound.
+ */
+export function setMusicLevel(k, ms = 500) {
+  level = Math.max(0, Math.min(1, k));
+  if (audio && !audio.paused) fade(target(), ms);
+}
+
 export function fadeOutLoginMusic(ms = 700) {
   return new Promise((resolve) => {
     if (!audio || audio.paused) { resolve(); return; }
@@ -158,9 +167,9 @@ export function stopLoginMusic(keepButton = false) {
   cancelAnimationFrame(ramp);
   document.removeEventListener('visibilitychange', onHidden);
   if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
-  audio = null; playlistKey = ''; order = [];
-  if (!keepButton) $('.login.signin .music-btn')?.remove();
+  audio = null; playlistKey = ''; order = []; level = 1;
+  if (!keepButton) $('.login.signin .music-btn, .titlescreen .music-btn')?.remove();
 }
 
 // A new look (the Studio's live preview, or a season starting) can change the songs or switch the music off.
-on('look', () => { if ($('.login.signin')) startLoginMusic(themeNow(), { preview: !!state.signinPreview }); });
+on('look', () => { if ($('.login.signin') || $('.titlescreen')) startLoginMusic(themeNow(), { preview: !!state.signinPreview }); });
