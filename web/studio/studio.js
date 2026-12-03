@@ -563,7 +563,7 @@ pages.collections = async (main) => {
 // ---------- live preview shared by Look and Seasons ----------
 function previewPane(libraries) {
   return html`<section class="preview"><div class="bar"><h3 style="margin-right:auto">Live preview</h3>
-    <select data-pv-go style="width:auto"><option value="#/">Home</option>${libraries.map((l) => html`<option value="#/library/${l.id}" data-lib="${l.id}">${l.name}</option>`)}<option value="#/signin">Sign-in page</option></select>
+    <select data-pv-go style="width:auto"><option value="#/">Home</option>${libraries.map((l) => html`<option value="#/library/${l.id}" data-lib="${l.id}">${l.name}</option>`)}<option value="#/title">Title screen</option><option value="#/signin">Sign-in page</option></select>
     <div class="tabs" style="margin:0"><button class="on" data-pv-size="tv">TV / computer</button><button data-pv-size="phone">Phone</button></div></div>
     <div class="stage"><iframe src="/?preview=1" title="Preview of HallFlix"></iframe></div></section>`;
 }
@@ -804,11 +804,20 @@ const titleCard = (theme) => {
       ${image(theme, 'login.start.image', 'Background picture or looping video (empty uses the sign-in background)')}
       ${range(theme, 'login.start.dim', 'Darken the background', 0, 0.95, 0.05, 0.25)}${check(theme, 'login.start.still', 'Keep the background still (no slow drift)')}
       ${check(theme, 'login.start.hideLogo', 'Hide the logo')}${image(theme, 'login.start.logo', 'A different logo or title art here (empty uses the site logo)')}
+      <h3 class="sub">Where things sit</h3>
+      <p class="muted small">Drag the logo, START and the extra words straight on the preview (it switches to “Title screen”), or use the sliders.
+        Places are the centre of each piece, in % across and down the screen, so they land in the same spot on a TV, a computer and a phone.
+        <button class="btn small" type="button" data-ts-reset>Put everything back</button></p>
+      ${range(theme, 'login.start.logoX', 'Logo: across (%)', 0, 100, 0.5, 50)}${range(theme, 'login.start.logoY', 'Logo: down (%)', 0, 100, 0.5, 38)}
       ${range(theme, 'login.start.logoSize', 'Logo size (%)', 30, 250, 5, 100)}
       ${text(theme, 'login.start.button', 'Button words', 'PRESS START')}
-      ${choose(theme, 'login.start.font', 'Font', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
-      ${color(theme, 'login.start.color', 'Button colour (empty = white with the accent glow)')}
-      ${range(theme, 'login.start.buttonY', 'Button height on the screen (% from the top)', 30, 95, 1, 78)}${check(theme, 'login.start.steady', 'Keep the button steady (no blinking)')}
+      ${range(theme, 'login.start.buttonX', 'START: across (%)', 0, 100, 0.5, 50)}${range(theme, 'login.start.buttonY', 'START: down (%)', 0, 100, 0.5, 78)}
+      ${range(theme, 'login.start.buttonSize', 'START size (%)', 40, 250, 5, 100)}
+      ${choose(theme, 'login.start.font', 'Font (START and the extra words)', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
+      ${color(theme, 'login.start.color', 'START colour (empty = white with the accent glow)')}${check(theme, 'login.start.steady', 'Keep START steady (no blinking)')}
+      ${text(theme, 'login.start.line', 'Extra words (optional: a tagline, “© 2026 HallFlix”, a version number)', '')}
+      ${range(theme, 'login.start.lineX', 'Extra words: across (%)', 0, 100, 0.5, 50)}${range(theme, 'login.start.lineY', 'Extra words: down (%)', 0, 100, 0.5, 94)}
+      ${range(theme, 'login.start.lineSize', 'Extra words size (%)', 40, 300, 5, 100)}${color(theme, 'login.start.lineColor', 'Extra words colour (empty = soft white)')}
       <h3 class="sub">Cinematic after START</h3>
       ${image(theme, 'login.start.video', 'A short video that plays after START (MP4 or WebM; empty goes straight to sign-in)')}
       ${choose(theme, 'login.start.videoSound', 'Sound during the video', [['music', 'Keep the sign-in music playing (the video is silent)'], ['own', 'The video’s own sound (the music dips, then comes back)']])}
@@ -817,7 +826,7 @@ const titleCard = (theme) => {
         The sign-in music from the Music card starts here and carries on, without restarting, through the video and the sign-in page.
         A web browser may wait for the first tap before playing sound, so there the music begins when START is pressed; the Fire TV and phone apps play it straight away.
         For Fire TV, an H.264 MP4 at 1080p plays most smoothly.</p>
-      <p class="muted small">The preview on the right shows the title screen each time you pick “Sign-in page” in it.</p>` : ''}</div>`;
+      <p class="muted small">In the preview, “Title screen” shows it on its own (START plays the flash and the video, then comes back); “Sign-in page” shows it as visitors meet it, leading into sign-in.</p>` : ''}</div>`;
 };
 
 function signinCards(theme, people = []) {
@@ -1093,6 +1102,27 @@ pages.look = async (main) => {
   });
   // On the Sign-in page tab, some choices show or hide others (panel strength, how dark, where to blur).
   box.addEventListener('change', (e) => { if (tab === 'signin' && e.target.matches('select[data-path^="login."], [data-path="login.focusBlur"]')) draw(); });
+  // Title screen: while it is being changed, the preview shows the "Title screen" page; pieces dragged there are saved here.
+  const showTitlePage = () => {
+    const sel = $('[data-pv-go]', main);
+    if (sel && sel.value !== '#/title') { sel.value = '#/title'; sel.onchange({ target: sel }); }
+  };
+  box.addEventListener('input', (e) => { if (e.target.closest('[data-titlescreen]') && !e.target.matches('[data-path="login.start.enabled"]')) showTitlePage(); });
+  box.addEventListener('focusin', (e) => { if (e.target.closest('[data-titlescreen] [data-path^="login.start."]') && !e.target.matches('[data-path="login.start.enabled"]')) showTitlePage(); });
+  box.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-ts-reset]')) return;
+    const S = editing().login?.start;
+    if (S) for (const k of ['logoX', 'logoY', 'logoSize', 'buttonX', 'buttonY', 'buttonSize', 'lineX', 'lineY', 'lineSize']) delete S[k];
+    dirty = true; draw(); send(); showTitlePage();
+  });
+  const onTitleMove = (e) => {
+    if (!box.isConnected) { removeEventListener('message', onTitleMove); return; }
+    const frame = $('.preview iframe', main);
+    if (e.origin !== location.origin || e.source !== frame?.contentWindow || e.data?.type !== 'hallflix-title-move') return;
+    for (const [k, v] of Object.entries(e.data.set || {})) if (/^(logo|button|line)[XY]$/.test(k) && Number.isFinite(+v)) set(editing(), `login.start.${k}`, Math.max(0, Math.min(100, +v)));
+    dirty = true; draw(); send();
+  };
+  addEventListener('message', onTitleMove);
   // Characters: opening a profile's art shows that profile in the preview (switching the preview to the sign-in page).
   box.addEventListener('toggle', (e) => {
     const d = e.target.closest?.('details[data-cast]'); if (!d) return;
