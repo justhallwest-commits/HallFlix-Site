@@ -750,7 +750,8 @@ function arenaCards(theme, people) {
       ${text(theme, 'login.arena.back', 'Left button', 'BACK')}${text(theme, 'login.arena.confirm', 'Right button', 'CONFIRM')}
       ${choose(theme, 'login.arena.font', 'Font', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
       ${check(theme, 'login.arena.header', 'Show the title bar')}${check(theme, 'login.arena.bar', 'Show the bottom bar')}${check(theme, 'login.arena.nameplate', 'Show the name plate under the close-up')}
-      ${check(theme, 'login.arena.grey', 'Grey out the profiles not chosen')}${check(theme, 'login.tileMotion', 'Motion (the art breathes, the crosshair turns, things slide in)')}</div>
+      ${check(theme, 'login.arena.grey', 'Grey out the profiles not chosen')}${check(theme, 'login.tileMotion', 'Motion (the art breathes, the crosshair turns, things slide in)')}
+      ${choose(theme, 'login.arena.switchFx', 'Switching between profiles', [['glitch', 'Glitch: colour split and torn slices'], ['slide', 'Slide in'], ['cut', 'Instant']])}</div>
     <div class="card"><h2>Colours and sizes</h2>
       ${color(theme, 'login.arena.frame', 'Neon (the chosen tile, title bar, crosshair)')}${color(theme, 'login.arena.edge', 'Edges (tiles and buttons)')}
       ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
@@ -794,20 +795,45 @@ const afterCard = (theme) => html`<div class="card"><h2>After signing in</h2>
       <p class="muted small">It plays without any player controls, on TVs too. A browser that blocks sound plays it silently.</p>
       <p class="muted small">Anyone can skip it with any key, a tap, or the Skip button. It never runs longer than 30 seconds.</p></div>`;
 
+/** The game-style title screen before the sign-in page: a background, the logo, START, then a cinematic video. */
+const titleCard = (theme) => {
+  const S = theme.login?.start || {};
+  return html`<div class="card" data-titlescreen><h2>Title screen</h2>
+    ${check(theme, 'login.start.enabled', 'Show a title screen before the sign-in page, like a video game’s opening screen')}
+    ${S.enabled ? html`
+      ${image(theme, 'login.start.image', 'Background picture or looping video (empty uses the sign-in background)')}
+      ${range(theme, 'login.start.dim', 'Darken the background', 0, 0.95, 0.05, 0.25)}${check(theme, 'login.start.still', 'Keep the background still (no slow drift)')}
+      ${check(theme, 'login.start.hideLogo', 'Hide the logo')}${image(theme, 'login.start.logo', 'A different logo or title art here (empty uses the site logo)')}
+      ${range(theme, 'login.start.logoSize', 'Logo size (%)', 30, 250, 5, 100)}
+      ${text(theme, 'login.start.button', 'Button words', 'PRESS START')}
+      ${choose(theme, 'login.start.font', 'Font', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
+      ${color(theme, 'login.start.color', 'Button colour (empty = white with the accent glow)')}
+      ${range(theme, 'login.start.buttonY', 'Button height on the screen (% from the top)', 30, 95, 1, 78)}${check(theme, 'login.start.steady', 'Keep the button steady (no blinking)')}
+      <h3 class="sub">Cinematic after START</h3>
+      ${image(theme, 'login.start.video', 'A short video that plays after START (MP4 or WebM; empty goes straight to sign-in)')}
+      ${choose(theme, 'login.start.videoSound', 'Sound during the video', [['music', 'Keep the sign-in music playing (the video is silent)'], ['own', 'The video’s own sound (the music dips, then comes back)']])}
+      ${choose(theme, 'login.start.when', 'When it shows', [['visit', 'Once each visit'], ['always', 'Every time the sign-in page opens']])}
+      <p class="muted small">START works with a click, a tap, or any button on a keyboard or TV remote (except Back). The video can be skipped with any button, a tap, or Skip.
+        The sign-in music from the Music card starts here and carries on, without restarting, through the video and the sign-in page.
+        A web browser may wait for the first tap before playing sound, so there the music begins when START is pressed; the Fire TV and phone apps play it straight away.
+        For Fire TV, an H.264 MP4 at 1080p plays most smoothly.</p>
+      <p class="muted small">The preview on the right shows the title screen each time you pick “Sign-in page” in it.</p>` : ''}</div>`;
+};
+
 function signinCards(theme, people = []) {
   const L = theme.login || {};
   const x = L.x || 'center', y = L.y || 'middle';
   const split = L.layout === 'split';
   const arena = L.style === 'arena';
   const styleCard = html`<div class="card"><h2>Style</h2>${choose(theme, 'login.style', 'How profiles are chosen', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}</div>`;
-  if (arena) return html`${styleCard}${arenaCards(theme, people)}
+  if (arena) return html`${styleCard}${titleCard(theme)}${arenaCards(theme, people)}
     <div class="card"><h2>Background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
       ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
     ${musicCard(theme)}
     ${afterCard(theme)}
     <div class="card"><h2>Logo</h2>${choose(theme, 'login.logoPlace', 'Logo', [['hidden', 'Hidden'], ['corner', 'Top-left corner']])}
       ${range(theme, 'login.logoSize', 'Size (pixels tall)', 40, 340, 5)}${image(theme, 'login.logo', 'A different logo for this page (empty uses the site logo)')}</div>`;
-  return html`${styleCard}<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
+  return html`${styleCard}${titleCard(theme)}<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
       ${split ? html`${choose(theme, 'login.side', 'Panel side', [['left', 'Left'], ['right', 'Right']])}${range(theme, 'login.sideWidth', 'Panel width (% of the screen)', 20, 70, 1, 33)}
         ${choose(theme, 'login.sidePicture', 'Picture', [['beside', 'Beside the panel'], ['behind', 'Full screen, behind the panel']])}
         ${color(theme, 'login.sideColor', 'Panel colour (empty uses the theme background)')}${range(theme, 'login.sideOpacity', 'Panel shade (0 = see-through, 1 = solid)', 0, 1, 0.02, 0.96)}
@@ -1083,7 +1109,7 @@ pages.look = async (main) => {
     dirty = true; draw(); send();
   });
   // Choices that show or hide others on the Whole app tab.
-  box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
+  box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="login.start.enabled"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
   // Sounds and sign-in music: test, upload, reorder and remove.
   const touched = (redraw = true) => { dirty = true; if (redraw) draw(); else for (const b of $$('.savebar button', box)) b.disabled = false; send(); };
   const music = () => { const o = editing(); o.login ||= {}; o.login.music ||= {}; if (!Array.isArray(o.login.music.tracks)) o.login.music.tracks = clone(view().login?.music?.tracks || []); return o.login.music; };

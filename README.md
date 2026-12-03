@@ -53,6 +53,11 @@ A self-hosted media service with its own server, web app and design Studio. It r
   the chosen profile's full-length art, a gold-framed close-up with a name plate, a honeycomb of tiles and Back / Confirm. Each profile gets its own
   full-length art, close-up, tile picture, name and neon colour (each picture sized and framed with sliders), and the emblem, bars and frame can be
   swapped for your own graphics. Works with a mouse, touch, keyboard and TV remotes, and the PIN is asked for on the same screen.
+  Switching between profiles glitches (colour split and torn slices), slides, or cuts, as chosen.
+- **Title screen** (Studio → Look and feel → Sign-in page → Title screen): a video game-style opening screen before sign-in, with your own
+  background picture or looping video, the logo or title art, and a blinking START button (click, tap or any remote button). START flashes the
+  screen, plays an optional cinematic video (skippable), then fades into the sign-in page. The sign-in music plays from the title screen through
+  the video and the sign-in page without restarting.
 - **Tile backgrounds:** each library's Home tile can have its own picture or video, separate from the library page's background, or always
   show the library's newest artwork; you choose which part of the picture shows.
 - **Home page sizes** (Studio → Look and feel → Home page): library tile width and height, the brightness of the tile pictures (each library can
