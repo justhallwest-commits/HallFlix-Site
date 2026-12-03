@@ -58,6 +58,8 @@ A self-hosted media service with its own server, web app and design Studio. It r
   background picture or looping video, the logo or title art, and a blinking START button (click, tap or any remote button). START flashes the
   screen, plays an optional cinematic video (skippable), then fades into the sign-in page. The sign-in music plays from the title screen through
   the video and the sign-in page without restarting.
+  The Studio preview has a **Title screen** page: drag the logo, START and an optional extra line of words (tagline, copyright, version) into
+  place, or set them with across/down and size sliders.
 - **Tile backgrounds:** each library's Home tile can have its own picture or video, separate from the library page's background, or always
   show the library's newest artwork; you choose which part of the picture shows.
 - **Home page sizes** (Studio → Look and feel → Home page): library tile width and height, the brightness of the tile pictures (each library can

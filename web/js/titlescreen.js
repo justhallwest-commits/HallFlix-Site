@@ -16,7 +16,8 @@ const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) &
 
 /** This look's title screen settings, with the defaults filled in. */
 export function titleLook(t = themeNow()) {
-  return { button: 'PRESS START', when: 'visit', videoSound: 'music', dim: 0.25, buttonY: 78, logoSize: 100, ...(t?.login?.start || {}) };
+  return { button: 'PRESS START', when: 'visit', videoSound: 'music', dim: 0.25, buttonX: 50, buttonY: 78, buttonSize: 100, logoX: 50, logoY: 38, logoSize: 100,
+    lineX: 50, lineY: 94, lineSize: 100, ...(t?.login?.start || {}) };
 }
 
 /** Show the title screen now? Once per visit (or every time), and only when it is switched on. */
@@ -30,10 +31,15 @@ export function titleDue(t = themeNow()) {
 /** The Studio's preview: show the title screen again the next time the Sign-in page is drawn there. */
 export function resetTitle() { passed = false; }
 
+// Where each piece sits (its centre, in % of the screen) and its size, as settings: the logo, START and the extra line.
+const PIECES = { logo: ['logoX', 'logoY'], button: ['buttonX', 'buttonY'], line: ['lineX', 'lineY'] };
+
 /**
  * Draw the title screen. `done()` draws the sign-in page once START has been pressed and the video (if any) is over.
+ * `hold`: the Studio's "Title screen" preview page. It stays on the title screen (START plays the flash and the video,
+ * then comes back), and the logo, START and the extra line can be dragged to new places, which the Studio saves.
  */
-export function showTitle({ done }) {
+export function showTitle({ done = () => {}, hold = false }) {
   const preview = !!state.signinPreview;
   const app = $('#app');
   let S = titleLook(), started = false;
@@ -45,8 +51,19 @@ export function showTitle({ done }) {
     const el = $('.titlescreen');
     if (!el) return;
     el.style.setProperty('--ts-dim', String(num(S.dim, 0.25, 0, 0.95)));
-    el.style.setProperty('--ts-y', `${num(S.buttonY, 78, 30, 95)}%`);
+    for (const [k, [x, y]] of Object.entries(PIECES)) {
+      el.style.setProperty(`--ts-${k}-x`, `${num(S[x], titleLook({})[x], 0, 100)}%`);
+      el.style.setProperty(`--ts-${k}-y`, `${num(S[y], titleLook({})[y], 0, 100)}%`);
+    }
     el.style.setProperty('--ts-logo', String(num(S.logoSize, 100, 30, 250) / 100));
+    el.style.setProperty('--ts-bsize', String(num(S.buttonSize, 100, 40, 250) / 100));
+    el.style.setProperty('--ts-lsize', String(num(S.lineSize, 100, 40, 300) / 100));
+    if (/^#[0-9a-f]{6}$/i.test(S.lineColor || '')) el.style.setProperty('--ts-lcolor', S.lineColor); else el.style.removeProperty('--ts-lcolor');
+    const line = $('.ts-line', el);
+    line.textContent = S.line || '';
+    line.hidden = !S.line;
+    const off = $('.ts-off', el);
+    if (off) off.hidden = !!S.enabled;
     el.style.setProperty('--ts-font', S.font ? `'${S.font === 'System' ? 'system-ui' : S.font}', var(--font-display)` : 'var(--font-display)');
     if (/^#[0-9a-f]{6}$/i.test(S.color || '')) el.style.setProperty('--ts-color', S.color); else el.style.removeProperty('--ts-color');
     el.classList.toggle('ts-blink', !S.steady);
@@ -69,21 +86,31 @@ export function showTitle({ done }) {
     <div class="ts-bg" aria-hidden="true"></div><div class="ts-shade" aria-hidden="true"></div>
     <img class="ts-logo" alt="" draggable="false">
     <button class="ts-start" type="button"><span></span></button>
+    <div class="ts-line"></div>
+    ${hold ? `<div class="ts-off" hidden>The title screen is switched off: visitors go straight to the sign-in page.</div>
+      <div class="ts-tip">Drag the logo, START or the extra words to move them · click START to try it</div>` : ''}
     <div class="ts-flash" aria-hidden="true"></div></div>`;
+  const el = $('.titlescreen'), btn = $('.ts-start', el);
+  el.classList.toggle('ts-hold', hold);
   paint();
   startLoginMusic(themeNow(), { preview });
-  const el = $('.titlescreen'), btn = $('.ts-start', el);
   if (!preview) btn.focus({ preventScroll: true });
 
   // The Studio's live preview: redraw as the look changes; switching the title screen off goes straight to sign-in.
   unwatch?.();
   unwatch = on('look', () => {
     if (!$('.titlescreen')) { unwatch?.(); unwatch = null; return; }
-    if (!titleLook().enabled) { leave(true); return; }
+    if (!hold && !titleLook().enabled) { leave(true); return; }
     paint();
   });
 
   const leave = (now = false) => {
+    if (hold) { // the preview page: back to the title screen, ready to try again
+      started = false;
+      el.classList.remove('ts-pressed', 'ts-out');
+      fadeIn();
+      return;
+    }
     unwatch?.(); unwatch = null;
     removeEventListener('keydown', onKey, true);
     passed = true;
@@ -91,6 +118,9 @@ export function showTitle({ done }) {
     if (now) { done(); return; }
     // Fade from black into the sign-in page.
     done();
+    fadeIn();
+  };
+  const fadeIn = () => {
     const cover = document.createElement('div');
     cover.className = 'ts-cover';
     document.body.append(cover);
@@ -117,7 +147,45 @@ export function showTitle({ done }) {
     start();
   };
   addEventListener('keydown', onKey, true);
-  el.addEventListener('click', (e) => { if (!e.target.closest('.music-btn')) start(); });
+  let dragged = false;
+  el.addEventListener('click', (e) => {
+    if (dragged) { dragged = false; return; }
+    if (e.target.closest('.music-btn')) return;
+    // On the preview page only START itself starts it, so clicking around to place things doesn't.
+    if (hold && !e.target.closest('.ts-start')) return;
+    start();
+  });
+
+  // The preview page: drag the logo, START and the extra line. A press that doesn't move is still a click.
+  if (hold) {
+    el.addEventListener('pointerdown', (e) => {
+      const piece = e.target.closest('.ts-logo, .ts-start, .ts-line');
+      if (!piece || started || e.button > 0) return;
+      const what = piece.classList.contains('ts-logo') ? 'logo' : piece.classList.contains('ts-start') ? 'button' : 'line';
+      const box = el.getBoundingClientRect(), r = piece.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      let x = 0, y = 0, moving = false;
+      const move = (ev) => {
+        if (!moving && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return;
+        if (!moving) { moving = true; piece.classList.add('ts-dragging'); try { piece.setPointerCapture(e.pointerId); } catch { /* fine */ } }
+        x = Math.round(Math.max(0, Math.min(100, ((ev.clientX - dx - box.left) / box.width) * 100)) * 2) / 2;
+        y = Math.round(Math.max(0, Math.min(100, ((ev.clientY - dy - box.top) / box.height) * 100)) * 2) / 2;
+        el.style.setProperty(`--ts-${what}-x`, `${x}%`);
+        el.style.setProperty(`--ts-${what}-y`, `${y}%`);
+      };
+      const up = () => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        piece.classList.remove('ts-dragging');
+        if (!moving) return;
+        dragged = true;
+        setTimeout(() => { dragged = false; }, 0);
+        const [kx, ky] = PIECES[what];
+        parent.postMessage({ type: 'hallflix-title-move', set: { [kx]: x, [ky]: y } }, location.origin);
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      e.preventDefault();
+    });
+  }
 
   /** The cinematic video after START: full screen, no controls, skippable with any key, a tap or Skip. */
   const cinematic = () => {

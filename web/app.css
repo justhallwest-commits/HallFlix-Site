@@ -2411,10 +2411,10 @@ body.tv .login.arena .ar-figure img.ar-gl.old { animation: arGlOld 0.5s steps(1,
 .ts-bg img, .ts-bg video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: ts-in 1.4s ease both; }
 .titlescreen.ts-zoom .ts-bg img, .titlescreen.ts-zoom .ts-bg video { animation: ts-in 1.4s ease both, ts-drift 28s ease-in-out 1.4s infinite alternate; }
 .ts-shade { background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,0.75) 100%), rgba(0,0,0,var(--ts-dim, 0.25)); }
-.ts-logo { position: absolute; left: 50%; top: 38%; translate: -50% -50%; width: auto; max-width: min(calc(62vw * var(--ts-logo, 1)), 92vw); max-height: calc(36vh * var(--ts-logo, 1));
+.ts-logo { position: absolute; left: var(--ts-logo-x, 50%); top: var(--ts-logo-y, 38%); translate: -50% -50%; width: auto; max-width: min(calc(62vw * var(--ts-logo, 1)), 92vw); max-height: calc(36vh * var(--ts-logo, 1));
   object-fit: contain; filter: var(--glow-drop, drop-shadow(0 0 24px rgba(255,255,255,0.35))) drop-shadow(0 8px 30px rgba(0,0,0,0.6)); animation: ts-logo 1.6s cubic-bezier(.2,.9,.2,1) 0.3s both; pointer-events: none; }
-.ts-start { position: absolute; left: 50%; top: var(--ts-y, 78%); translate: -50% -50%; padding: 0.5em 1.4em; border: 0; background: none; cursor: pointer; outline: none;
-  font-family: var(--ts-font, var(--font-display)); font-weight: 800; font-size: clamp(20px, 3.4vw, 48px); letter-spacing: 0.32em; text-indent: 0.32em; text-transform: uppercase; white-space: nowrap;
+.ts-start { position: absolute; left: var(--ts-button-x, 50%); top: var(--ts-button-y, 78%); translate: -50% -50%; padding: 0.5em 1.4em; border: 0; background: none; cursor: pointer; outline: none;
+  font-family: var(--ts-font, var(--font-display)); font-weight: 800; font-size: calc(clamp(20px, 3.4vw, 48px) * var(--ts-bsize, 1)); letter-spacing: 0.32em; text-indent: 0.32em; text-transform: uppercase; white-space: nowrap;
   color: var(--ts-color, #fff); text-shadow: 0 0 10px var(--ts-color, var(--accent)), 0 0 28px var(--ts-color, var(--accent)), 0 3px 0 rgba(0,0,0,0.7); animation: ts-rise 0.8s ease 1.2s both; }
 .titlescreen .ts-start, .titlescreen .ts-start:hover, .titlescreen .ts-start:focus, .titlescreen .ts-start:focus-visible { background: none; border: 0; border-radius: 0; box-shadow: none; outline: none; }
 .ts-start span { display: inline-block; }
@@ -2423,6 +2423,22 @@ body.tv .login.arena .ar-figure img.ar-gl.old { animation: arGlOld 0.5s steps(1,
 .ts-start::before { left: -0.6em; } .ts-start::after { right: -0.3em; }
 .ts-start:focus-visible::before, .ts-start:hover::before { opacity: 0.9; translate: 0.4em -50%; }
 .ts-start:focus-visible::after, .ts-start:hover::after { opacity: 0.9; translate: -0.4em -50%; }
+/* The extra line of words (a tagline, "© 2026 HallFlix", a version number): anywhere on the screen. */
+.ts-line { position: absolute; left: var(--ts-line-x, 50%); top: var(--ts-line-y, 94%); translate: -50% -50%; max-width: 92vw; white-space: nowrap; pointer-events: none;
+  font-family: var(--ts-font, var(--font-display)); font-size: calc(clamp(12px, 1.3vw, 19px) * var(--ts-lsize, 1)); letter-spacing: 0.12em; text-align: center;
+  color: var(--ts-lcolor, rgba(255,255,255,0.78)); text-shadow: 0 2px 6px rgba(0,0,0,0.8); animation: ts-in 1s ease 1.6s both; }
+.ts-line[hidden] { display: none; }
+/* The Studio's "Title screen" preview page: the pieces can be dragged into place. */
+.titlescreen.ts-hold { cursor: default; }
+.titlescreen.ts-hold .ts-logo, .titlescreen.ts-hold .ts-line { pointer-events: auto; cursor: grab; }
+.titlescreen.ts-hold .ts-start { cursor: grab; }
+.titlescreen.ts-hold :is(.ts-logo, .ts-start, .ts-line):hover { outline: 1px dashed rgba(255,255,255,0.45); outline-offset: 6px; }
+.titlescreen.ts-hold .ts-dragging, .titlescreen.ts-hold .ts-dragging:hover { cursor: grabbing; outline: 1px dashed #fff; outline-offset: 6px; transition: none; }
+.ts-off { position: absolute; left: 50%; top: 18px; translate: -50% 0; z-index: 3; padding: 8px 16px; border-radius: 999px; background: rgba(0,0,0,0.75); color: #fff; font-size: 13px; white-space: nowrap; }
+.ts-off[hidden] { display: none; }
+.ts-tip { position: absolute; left: 18px; bottom: 18px; z-index: 3; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,0.7); color: rgba(255,255,255,0.9); font-size: 12px;
+  pointer-events: none; animation: ts-tip 7s ease both; }
+@keyframes ts-tip { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 /* START pressed: the words flicker fast, the screen flashes white, then everything fades to black. */
 .titlescreen.ts-pressed .ts-start span { animation: ts-fast 0.09s steps(1, end) infinite; }
 .titlescreen.ts-pressed .ts-start { scale: 1.08; transition: scale 0.2s cubic-bezier(.2,.9,.2,1.4); }

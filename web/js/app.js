@@ -10,7 +10,7 @@ import { initFeel } from './feel.js';
 import { openReader, closeReader, readerOpen } from './reader.js';
 import { initMusic, lyricsProviders } from './music.js';
 import { initMore } from './more.js';
-import { resetTitle } from './titlescreen.js';
+import { resetTitle, showTitle } from './titlescreen.js';
 
 // What plugins can use. See docs/PLUGINS.md.
 window.HallFlix = {
@@ -88,6 +88,13 @@ async function signinPreview() {
   } catch { /* show the name-and-password form */ }
   for (const el of document.querySelectorAll('#player, .mini, .np, #overlay')) el.hidden = true;
   views.login({ ...state.boot, look: state.look, profiles });
+}
+
+/** In the Studio's preview: the title screen on its own, to look at and arrange (START plays it, then comes back). */
+function titlePreview() {
+  state.signinPreview = true;
+  for (const el of document.querySelectorAll('#player, .mini, .np, #overlay')) el.hidden = true;
+  showTitle({ hold: true });
 }
 
 /**
@@ -198,6 +205,7 @@ async function boot() {
       if (e.data.type === 'hallflix-look') { if ('device' in e.data) state.device = e.data.device || 'none'; applyLook(e.data.look, e.data.library ?? undefined); }
       if (e.data.type === 'hallflix-go') {
         if (e.data.hash === '#/signin') signinPreview();
+        else if (e.data.hash === '#/title') titlePreview();
         else if (state.signinPreview) { location.hash = e.data.hash; location.reload(); } // back to the signed-in app
         else if (location.hash !== e.data.hash) location.hash = e.data.hash;
       }
