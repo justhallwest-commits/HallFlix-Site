@@ -55,11 +55,12 @@ export function makeTvCopy(url) {
 }
 
 const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
-const LIB_VIDEO_KEYS = ['tileVideo', 'tileBackground', 'background'];
+const LIB_VIDEO_KEYS = ['tileVideo', 'tileBackground', 'background', 'image', 'video'];
 
 /**
- * Every uploaded video a TV may play in a look: welcome idents (main, per-device, seasonal), and library tile and page
- * videos (the TV app plays the focused library tile's video).
+ * Every uploaded video a TV may play in a look: welcome idents (main, per-device, seasonal), library tile and page
+ * videos (the TV app plays the focused library tile's video), and the sign-in page's and title screen's background
+ * videos and the title screen's cinematic.
  */
 export function identsIn(look) {
   const found = new Set();
@@ -85,5 +86,69 @@ export function tvCopies(look) {
     if (fs.existsSync(tvName(file))) map[url] = `/uploads/${path.basename(tvName(file))}`;
     else makeTvCopy(url);
   }
+  for (const url of picturesIn(look)) {
+    const file = picFile(url);
+    if (!file) continue;
+    const out = picTvName(file);
+    if (fs.existsSync(out)) map[url] = `/uploads/${path.basename(out)}`;
+    else makeTvPic(url);
+  }
   return map;
+}
+
+// ---------- TV-sized copies of the sign-in pictures ----------
+// The character select and title screen pictures are often huge (4000-pixel PNGs with see-through backgrounds), and a
+// Fire TV Stick stutters decoding and moving them around. Each one gets a copy that fits in 1920×1440 beside it
+// ("<name>.tv.png", or ".tv.jpg" for photos), made once in the background, one at a time; TVs show the copy.
+const PIC = /^\/uploads\/([\w-]+\.(png|jpe?g|webp))$/i;
+function picFile(url) {
+  const m = PIC.exec(String(url || ''));
+  if (!m || m[1].includes('.tv.')) return null;
+  return path.join(uploadsDir(), m[1]);
+}
+const picTvName = (file) => file.replace(/\.(jpe?g)$/i, '.tv.jpg').replace(/\.(png|webp)$/i, '.tv.png');
+
+/** Every uploaded picture on the sign-in screens: each profile's character art, the header art, the title screen. */
+export function picturesIn(look) {
+  const found = new Set();
+  const add = (u) => { if (typeof u === 'string' && PIC.test(u)) found.add(u); };
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    const L = o.login;
+    if (L && typeof L === 'object') {
+      add(L.image); add(L.start?.image); add(L.start?.logo);
+      const A = L.arena || {};
+      add(A.headerImage); add(A.titleImage);
+      for (const c of Object.values(A.cast || {})) if (c && typeof c === 'object') { add(c.full); add(c.portrait); add(c.tile); }
+    }
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk(look);
+  return [...found];
+}
+
+let picQueue = Promise.resolve();
+const picMaking = new Set();
+function makeTvPic(url) {
+  const file = picFile(url);
+  if (!file || picMaking.has(file) || !fs.existsSync(file)) return;
+  picMaking.add(file);
+  const out = picTvName(file), tmp = out.replace(/\.tv\.(png|jpg)$/, '.tv.part.$1');
+  const jpg = out.endsWith('.jpg');
+  picQueue = picQueue.then(() => new Promise((resolve) => {
+    const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-i', file, '-frames:v', '1',
+      '-vf', "scale='min(1920,iw)':'min(1440,ih)':force_original_aspect_ratio=decrease:flags=lanczos",
+      ...(jpg ? ['-q:v', '3'] : ['-pix_fmt', 'rgba', '-compression_level', '6']), tmp];
+    const ff = spawn('nice', ['-n', '15', cfg.ffmpeg, ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = '';
+    ff.stderr.on('data', (d) => { err = (err + d).slice(-1000); });
+    const done = (ok) => {
+      if (ok) { try { fs.renameSync(tmp, out); } catch { ok = false; } }
+      if (!ok) { fs.rm(tmp, { force: true }, () => {}); if (err) console.warn(`ident: no TV copy of ${url}: ${err.trim().split('\n').at(-1)}`); }
+      picMaking.delete(file);
+      resolve();
+    };
+    ff.on('error', () => done(false));
+    ff.on('close', (code) => done(code === 0));
+  }));
 }

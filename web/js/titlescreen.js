@@ -3,7 +3,7 @@
 // Pressing START (a click, a tap, or any key on a keyboard or TV remote) flashes the screen, plays the cinematic video
 // if one was uploaded, then fades into the sign-in page. The sign-in music starts on the title screen and keeps playing
 // through the video and the sign-in page: it is the same song the whole way, never restarted.
-import { $, esc, on, state, themeNow, logoUrl } from './core.js';
+import { $, esc, on, state, themeNow, logoUrl, tvSrc } from './core.js';
 import { startLoginMusic, setMusicLevel } from './loginmusic.js';
 import * as feel from './feel.js';
 
@@ -47,7 +47,7 @@ export function showTitle({ done = () => {}, hold = false }) {
   const paint = () => {
     S = titleLook();
     const t = themeNow() || {};
-    const bg = S.image || t.login?.image || '';
+    const bg = tvSrc(S.image || t.login?.image || ''); // TVs get the server's smaller copy
     const el = $('.titlescreen');
     if (!el) return;
     el.style.setProperty('--ts-dim', String(num(S.dim, 0.25, 0, 0.95)));
@@ -76,7 +76,7 @@ export function showTitle({ done = () => {}, hold = false }) {
         ? `<video src="${esc(bg)}" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback></video>`
         : `<img src="${esc(bg)}" alt="" draggable="false">`;
     }
-    const logo = $('.ts-logo', el), src = S.logo || logoUrl();
+    const logo = $('.ts-logo', el), src = tvSrc(S.logo) || logoUrl();
     logo.hidden = !!S.hideLogo || !src;
     if (logo.getAttribute('src') !== src) logo.setAttribute('src', src);
     $('.ts-start span', el).textContent = S.button || 'PRESS START';
@@ -220,7 +220,7 @@ export function showTitle({ done = () => {}, hold = false }) {
     box.addEventListener('click', end);
     $('.skip', box).addEventListener('click', (e) => { e.stopPropagation(); end(); });
     stall = setTimeout(() => { if (!box.classList.contains('on')) end(); }, 10000); // never stuck on black
-    v.src = S.video;
+    v.src = tvSrc(S.video); // TVs play the server's 1080p H.264 copy
     v.play().catch(() => {
       // A browser that blocks the video's sound: play it silently instead (the music comes back for it).
       if (own) { v.muted = true; setMusicLevel(1, 600); v.play().catch(end); } else end();
