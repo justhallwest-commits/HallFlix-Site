@@ -751,7 +751,8 @@ function arenaCards(theme, people) {
       ${choose(theme, 'login.arena.font', 'Font', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
       ${check(theme, 'login.arena.header', 'Show the title bar')}${check(theme, 'login.arena.bar', 'Show the bottom bar')}${check(theme, 'login.arena.nameplate', 'Show the name plate under the close-up')}
       ${check(theme, 'login.arena.grey', 'Grey out the profiles not chosen')}${check(theme, 'login.tileMotion', 'Motion (the art breathes, the crosshair turns, things slide in)')}
-      ${choose(theme, 'login.arena.switchFx', 'Switching between profiles', [['glitch', 'Glitch: colour split and torn slices'], ['slide', 'Slide in'], ['cut', 'Instant']])}</div>
+      ${choose(theme, 'login.arena.switchFx', 'Switching between profiles', [['glitch', 'Glitch: colour split and torn slices'], ['slide', 'Slide in'], ['cut', 'Instant']])}
+      ${(theme.login?.arena?.switchFx || 'glitch') === 'glitch' ? range(theme, 'login.arena.glitchStrength', 'Glitch strength (%)', 10, 150, 5, 100) : ''}</div>
     <div class="card"><h2>Colours and sizes</h2>
       ${color(theme, 'login.arena.frame', 'Neon (the chosen tile, title bar, crosshair)')}${color(theme, 'login.arena.edge', 'Edges (tiles and buttons)')}
       ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
