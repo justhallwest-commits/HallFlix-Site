@@ -56,10 +56,11 @@ const STAR = raw(`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" s
 const emblem = (A) => (A.emblem ? html`<img src="${A.emblem}" alt="" draggable="false">` : STAR);
 
 // ---------- Switching profiles with a glitch (login.arena.switchFx) ----------
-// The new picture arrives with a red copy and a cyan copy laid over it, each torn into shifting slices; the old picture
-// flickers through in strips for a moment first, and the boxes jolt sideways. Only clip-path, translate and opacity move,
-// so it stays light enough for a Fire TV Stick. It lasts about half a second; a quick run along the tiles restarts it.
-const GLITCH_MS = 520;
+// Kept subtle: the new picture arrives with faint red and cyan copies that tear for a couple of frames, a small sideways
+// twitch and light scanlines on the close-up, over in about a third of a second. TVs skip the colour copies (blending
+// big pictures through a colour filter is too much for a Fire TV Stick) and get just the twitch and scanlines.
+// A quick run along the tiles restarts it.
+const GLITCH_MS = 340;
 function glitchFilters() {
   if (document.getElementById('arGlR')) return;
   const box = document.createElement('div');
@@ -68,15 +69,14 @@ function glitchFilters() {
     <filter id="arGlC" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>`;
   document.body.append(box.firstElementChild);
 }
-function glitch(el, boxes, was) {
-  glitchFilters();
-  boxes.forEach((box, i) => {
+function glitch(el, boxes) {
+  const copies = !document.body.classList.contains('tv');
+  if (copies) glitchFilters();
+  boxes.forEach((box) => {
     const now = box.querySelector(':scope > img, :scope > b');
-    if (now) {
+    if (now && copies) {
       for (const k of ['r', 'c']) { const c = now.cloneNode(true); c.classList.add('ar-gl', k); c.setAttribute('aria-hidden', 'true'); box.append(c); }
     }
-    const old = was[i];
-    if (old && old !== now) { old.classList.add('ar-gl', 'old'); old.classList.remove('r', 'c'); box.append(old); }
     if (box.classList.contains('ar-portrait-in')) { const l = document.createElement('i'); l.className = 'ar-gl-lines'; box.append(l); }
   });
   const jolt = [boxes[0], $('.ar-portrait', el), $('.ar-name span', el)].filter(Boolean);
@@ -171,8 +171,6 @@ export function mountArena({ profiles, preview, signIn, others }) {
     for (const t of $$('.ar-tile', el)) { const on = +t.dataset.i === i; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); }
     if (!changed) return;
     const fig = $('.ar-figure', el), pin = $('.ar-portrait-in', el);
-    // The pictures on show now, kept for a moment so the glitch can tear them away.
-    const was = [fig, pin].map((box) => box.querySelector(':scope > img:not(.ar-gl), :scope > b:not(.ar-gl)'));
     fig.innerHTML = String(a.full
       ? html`<img src="${a.full}" alt="" draggable="false" style="--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}">`
       : html`<b class="ar-ghost">${(a.name[0] || '?').toUpperCase()}</b>${preview ? html`<small class="ar-hint">Add ${a.name}’s full-length art in the Studio</small>` : ''}`);
@@ -182,7 +180,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     $('.ar-name', el).style.setProperty('--ar-len', String(Math.max(8, a.name.length)));
     if (!first) {
       const fx = A.switchFx || 'glitch';
-      if (fx === 'glitch' && !matchMedia('(prefers-reduced-motion: reduce)').matches) glitch(el, [fig, pin], was);
+      if (fx === 'glitch' && !matchMedia('(prefers-reduced-motion: reduce)').matches) glitch(el, [fig, pin]);
       else if (fx === 'slide') { for (const n of [fig, $('.ar-card', el)]) { n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); } }
     }
     if (!quiet) feel.sound('move');
