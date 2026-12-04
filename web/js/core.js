@@ -297,6 +297,8 @@ export function wide(url) {
 }
 
 export const isTV = () => /AFT|Android TV|GoogleTV|BRAVIA|SmartTV|Tizen|Web0S/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('tv');
+/** On a TV, the smaller TV copy of an uploaded picture or video when the server has made one (see server/src/ident.js). */
+export const tvSrc = (u) => (u && isTV() && state.boot?.tvIdents?.[u]) || u;
 /** On a TV, a picture comes as a still JPEG no wider than needed (see server/src/fit.js); elsewhere, as it is. */
 export function tvPic(url, w = 1920) {
   if (!url || !isTV() || /^data:/.test(url) || /^\/img\/t\//.test(url)) return url; // TMDB pictures are already sized

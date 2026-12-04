@@ -8,7 +8,7 @@
 //   name      the name on the plate (empty = the profile's name); accent: this profile's own frame colour
 // Anything missing falls back: a tile uses the portrait, then the profile picture; the portrait uses the full art, then
 // the profile picture; the full art shows a large initial until one is added.
-import { $, $$, html, raw, themeNow, logoUrl, toast, avatarStyle } from './core.js';
+import { $, $$, html, raw, themeNow, logoUrl, toast, avatarStyle, tvSrc } from './core.js';
 import * as feel from './feel.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -26,7 +26,9 @@ export const arenaOn = (t = themeNow()) => t?.login?.style === 'arena';
 
 /** One profile's art, with every fallback worked out. */
 function artOf(p, A) {
-  const c = A.cast[p.id] || A.cast[String(p.id)] || {};
+  const c0 = A.cast[p.id] || A.cast[String(p.id)] || {};
+  // TVs show the smaller copies of the pictures (made by the server), so a Fire TV Stick isn't moving 4000-pixel PNGs.
+  const c = { ...c0, full: tvSrc(c0.full), portrait: tvSrc(c0.portrait), tile: tvSrc(c0.tile) };
   const full = c.full || '';
   const portrait = c.portrait || full || p.avatar || '';
   // A portrait cut from the full art leans toward the face (the top of the picture) unless told otherwise.
@@ -71,12 +73,15 @@ function glitchFilters() {
 }
 function glitch(el, boxes, strength = 1) {
   el.style.setProperty('--gl', String(strength));
-  if (!document.body.classList.contains('tv')) glitchFilters();
+  // TVs: just the torn slices, the twitch and the scanlines. The colour copies (and hiding the picture behind them)
+  // are left out there: drawing three copies of a big picture at once is what made a Fire TV Stick stutter.
+  const tv = document.body.classList.contains('tv');
+  if (!tv) glitchFilters();
   boxes.forEach((box) => {
     const now = box.querySelector(':scope > img, :scope > b');
     if (now) {
-      now.classList.add('ar-gl-base');
-      for (const k of ['r', 'c', 's1', 's2']) { const c = now.cloneNode(true); c.classList.add('ar-gl', k); c.setAttribute('aria-hidden', 'true'); box.append(c); }
+      if (!tv) now.classList.add('ar-gl-base');
+      for (const k of tv ? ['s1', 's2'] : ['r', 'c', 's1', 's2']) { const c = now.cloneNode(true); c.classList.add('ar-gl', k); c.setAttribute('aria-hidden', 'true'); box.append(c); }
     }
     if (box.classList.contains('ar-portrait-in')) { const l = document.createElement('i'); l.className = 'ar-gl-lines'; box.append(l); }
   });
@@ -105,8 +110,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
   const shell = () => {
     app.innerHTML = String(html`<div class="login arena" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${A.layout === 'roster' ? 'roster' : 'versus'}">
       ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${themeNow()?.login?.logo || logoUrl()}" alt="">` : ''}
-      <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${A.headerImage}" alt="">` : html`<i class="ar-plate"></i>`}
-        <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${A.titleImage}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
+      <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${tvSrc(A.headerImage)}" alt="">` : html`<i class="ar-plate"></i>`}
+        <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${tvSrc(A.titleImage)}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
       <div class="ar-figure" aria-hidden="true"></div>
       <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div>${A.portraitFrame ? html`<img class="ar-pframe" src="${A.portraitFrame}" alt="">` : ''}</div>
         <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div></section>
@@ -128,6 +133,12 @@ export function mountArena({ profiles, preview, signIn, others }) {
     </div>`);
     paintChrome();
     select(cur, { quiet: true, first: true });
+    // Load and decode every profile's art up front, so moving between profiles never waits on a big picture mid-switch.
+    setTimeout(() => {
+      if (gone()) return;
+      me.pics = [...new Set(profiles.flatMap((p) => { const x = artOf(p, A); return [x.full, x.portrait]; }).filter(Boolean))]
+        .map((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); return im; });
+    }, 400);
     wire();
   };
 

@@ -2485,3 +2485,24 @@ body.tv .login.arena .ar-figure img.ar-gl.s2 { animation: arGlS2 0.48s steps(1, 
 @media (prefers-reduced-motion: reduce) {
   .titlescreen *, .titlescreen.ts-zoom .ts-bg img, .titlescreen.ts-zoom .ts-bg video { animation: none !important; }
 }
+
+/* ---------- TVs: a lighter character select and title screen (Fire TV Sticks) ----------
+   Same look, less work for the stick's graphics chip: glows drawn with blur filters (redrawn every time a colour
+   changes, which is every switch) become flat edges or go; nothing spins or pulses forever; nothing blends. */
+body.tv .login.arena .ar-figure img, body.tv .login.arena .ar-figure, body.tv .ar-portrait, body.tv .ar-plate, body.tv .ar-chev,
+body.tv .ar-name::before, body.tv .ar-btn, body.tv .ar-btn:hover, body.tv .ar-btn:focus-visible, body.tv .ar-emblem,
+body.tv .login.arena .ar-pin::after, body.tv .login.arena .ar-more::after, body.tv .ar-reticle,
+body.tv .login.arena.ar-pinning .ar-figure img, body.tv .login.arena.ar-pinning .ar-card, body.tv .ar-logo { filter: none !important; }
+body.tv .ar-tile::after, body.tv .ar-tile-in::after { display: none !important; }
+body.tv .ar-tile-in img, body.tv .ar-tile::before { transition: none !important; }
+body.tv .ar-reticle svg, body.tv .ar-emblem svg, body.tv .ar-card.swap .ar-portrait-in::after { animation: none !important; }
+body.tv .ar-btn:focus-visible { outline: 3px solid var(--ar-own); outline-offset: 4px; }
+/* The glitch on TVs: torn slices without the big drop shadow, scanlines without blending. */
+body.tv .login.arena .ar-figure .ar-gl, body.tv .ar-portrait-in .ar-gl { filter: none !important; mix-blend-mode: normal !important; }
+body.tv .ar-gl-lines { mix-blend-mode: normal; }
+/* Title screen on TVs: the background holds still (no slow zoom of a full-screen picture) and the logo loses its blur glow. */
+body.tv .titlescreen .ts-bg img, body.tv .titlescreen .ts-bg video { animation: ts-in 0.8s ease both !important; }
+body.tv .ts-logo { filter: none; }
+body.tv .ts-start { text-shadow: 0 0 8px var(--ts-color, var(--accent)), 0 3px 0 rgba(0,0,0,0.7); }
+body.tv .ts-logo { animation-name: ts-logo-tv; }
+@keyframes ts-logo-tv { from { opacity: 0; scale: 1.08; } }
