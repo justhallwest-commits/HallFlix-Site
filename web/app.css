@@ -2259,81 +2259,42 @@ body.has-nowbar .tk-bulk { bottom: calc(86px + env(safe-area-inset-bottom)); }
 @keyframes arFigInR { from { opacity: 0; transform: translateX(9%); } }
 @keyframes arBreathe { 50% { transform: translate(calc(-50% + var(--fx, 0%)), calc(var(--fy, 0%) - 0.6%)) scaleX(var(--flip, 1)) scale(1.008); } }
 @keyframes arFlash { 0% { opacity: 1; background-position: 140% 0; } 100% { opacity: 0.2; background-position: -40% 0; } }
-/* Switching profiles with a glitch (login.arena.switchFx): red and cyan copies torn into slices, the old picture in strips,
-   a sideways jolt and scanlines. Only clip-path, translate, opacity and filter move. */
+/* Switching profiles with a glitch (login.arena.switchFx): kept subtle. A faint red/cyan split that tears for a couple of frames,
+   a small sideways twitch and light scanlines, all over in about a third of a second. TVs skip the colour copies (no blending). */
 .ar-gl { pointer-events: none; opacity: 0; }
-.login.arena .ar-figure img.ar-gl, .login.arena .ar-figure b.ar-gl, .ar-portrait-in .ar-gl { mix-blend-mode: screen; }
-.login.arena .ar-figure .ar-gl.r, .ar-portrait-in .ar-gl.r { filter: url(#arGlR); animation: arGlR 0.5s steps(1, end) both; }
-.login.arena .ar-figure .ar-gl.c, .ar-portrait-in .ar-gl.c { filter: url(#arGlC); animation: arGlC 0.5s steps(1, end) both; }
-.login.arena .ar-figure .ar-gl.old, .ar-portrait-in .ar-gl.old { mix-blend-mode: normal; animation: arGlOld 0.5s steps(1, end) both; }
+.login.arena .ar-figure .ar-gl, .ar-portrait-in .ar-gl { mix-blend-mode: screen; }
+.login.arena .ar-figure .ar-gl.r, .ar-portrait-in .ar-gl.r { filter: url(#arGlR); animation: arGlR 0.32s steps(1, end) both; }
+.login.arena .ar-figure .ar-gl.c, .ar-portrait-in .ar-gl.c { filter: url(#arGlC); animation: arGlC 0.32s steps(1, end) both; }
 /* The full art keeps breathing in step with its copies (the copies start with it). */
-.login.arena:not(.ar-still) .ar-figure img.ar-gl.r { animation: arBreathe 5s ease-in-out infinite, arGlR 0.5s steps(1, end) both; }
-.login.arena:not(.ar-still) .ar-figure img.ar-gl.c { animation: arBreathe 5s ease-in-out infinite, arGlC 0.5s steps(1, end) both; }
+.login.arena:not(.ar-still) .ar-figure img.ar-gl.r { animation: arBreathe 5s ease-in-out infinite, arGlR 0.32s steps(1, end) both; }
+.login.arena:not(.ar-still) .ar-figure img.ar-gl.c { animation: arBreathe 5s ease-in-out infinite, arGlC 0.32s steps(1, end) both; }
 .ar-gl-lines { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
-  background: linear-gradient(180deg, transparent 0 40%, rgba(255,255,255,0.35) 40% 43%, transparent 43%) 0 0 / 100% 300% no-repeat,
-    repeating-linear-gradient(180deg, rgba(255,255,255,0.09) 0 1px, rgba(0,0,0,0.25) 1px 3px);
-  animation: arGlLines 0.5s steps(6, end) both; }
-.ar-figure.glitch { animation: arGlBox 0.5s steps(1, end) both; }
-.ar-portrait.glitch { animation: arGlJolt 0.45s steps(1, end) both; }
-.ar-name span.glitch { animation: arGlText 0.45s steps(1, end) both; }
-/* TVs hold the full art still; the glitch's copies still run there (half a second, then they're gone). */
-body.tv .login.arena .ar-figure img.ar-gl.r { animation: arGlR 0.5s steps(1, end) both !important; filter: url(#arGlR) !important; }
-body.tv .login.arena .ar-figure img.ar-gl.c { animation: arGlC 0.5s steps(1, end) both !important; filter: url(#arGlC) !important; }
-body.tv .login.arena .ar-figure img.ar-gl.old { animation: arGlOld 0.5s steps(1, end) both !important; }
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.06) 0 1px, rgba(0,0,0,0.18) 1px 3px);
+  animation: arGlLines 0.3s ease-out both; }
+.ar-figure.glitch { animation: arGlBox 0.3s steps(1, end) both; }
+.ar-portrait.glitch { animation: arGlJolt 0.28s steps(1, end) both; }
+.ar-name span.glitch { animation: arGlText 0.3s steps(1, end) both; }
 @keyframes arGlR {
-  0% { opacity: 0.95; translate: -3.5% 0; clip-path: inset(6% 0 64% 0); }
-  12% { translate: 2.5% 0; clip-path: inset(46% 0 32% 0); }
-  24% { translate: -5% 0; clip-path: inset(72% 0 6% 0); }
-  36% { translate: -1.5% 0; clip-path: inset(18% 0 56% 0); }
-  48% { translate: 4% 0; clip-path: inset(0 0 82% 0); }
-  60% { translate: -2.5% 0; clip-path: inset(34% 0 36% 0); }
-  72% { opacity: 0.6; translate: -1% 0; clip-path: inset(0); }
-  86% { opacity: 0.3; translate: -0.5% 0; clip-path: inset(0); }
+  0% { opacity: 0.35; translate: -0.6% 0; clip-path: inset(20% 0 55% 0); }
+  20% { translate: 0.4% 0; clip-path: inset(60% 0 22% 0); }
+  40% { opacity: 0.25; translate: -0.3% 0; clip-path: inset(0); }
+  70% { opacity: 0.12; translate: -0.15% 0; }
   100% { opacity: 0; translate: 0 0; clip-path: inset(0); }
 }
 @keyframes arGlC {
-  0% { opacity: 0.95; translate: 3.5% 0; clip-path: inset(52% 0 18% 0); }
-  12% { translate: -3% 0; clip-path: inset(10% 0 70% 0); }
-  24% { translate: 4.5% 0; clip-path: inset(30% 0 48% 0); }
-  36% { translate: 2% 0; clip-path: inset(64% 0 10% 0); }
-  48% { translate: -4% 0; clip-path: inset(40% 0 40% 0); }
-  60% { translate: 2.5% 0; clip-path: inset(80% 0 0 0); }
-  72% { opacity: 0.6; translate: 1% 0; clip-path: inset(0); }
-  86% { opacity: 0.3; translate: 0.5% 0; clip-path: inset(0); }
+  0% { opacity: 0.35; translate: 0.6% 0; clip-path: inset(58% 0 18% 0); }
+  20% { translate: -0.4% 0; clip-path: inset(12% 0 70% 0); }
+  40% { opacity: 0.25; translate: 0.3% 0; clip-path: inset(0); }
+  70% { opacity: 0.12; translate: 0.15% 0; }
   100% { opacity: 0; translate: 0 0; clip-path: inset(0); }
 }
-@keyframes arGlOld {
-  0% { opacity: 1; translate: 0 0; clip-path: inset(0 0 45% 0); }
-  8% { translate: 4% 0; clip-path: inset(20% 0 30% 0); }
-  16% { translate: -6% 0; clip-path: inset(58% 0 22% 0); }
-  24% { translate: 2% 0; clip-path: inset(8% 0 80% 0); }
-  32% { opacity: 0.7; translate: -3% 0; clip-path: inset(76% 0 4% 0); }
-  40%, 100% { opacity: 0; clip-path: inset(50% 0 50% 0); }
-}
-@keyframes arGlBox {
-  0% { translate: 1.5% 0; clip-path: inset(0 0 38% 0); filter: brightness(1.7) contrast(1.4); }
-  10% { translate: -2% 0; clip-path: inset(28% 0 0 0); filter: hue-rotate(70deg) saturate(1.8); }
-  20% { translate: 0.8% 0; clip-path: none; filter: brightness(1.25); }
-  32% { translate: -1.2% 0; clip-path: inset(0 0 12% 0); filter: hue-rotate(-50deg); }
-  44% { translate: 0.5% 0; clip-path: none; filter: none; }
-  60% { translate: -0.4% 0; }
-  76%, 100% { translate: 0 0; clip-path: none; filter: none; }
-}
-@keyframes arGlJolt {
-  0% { translate: 2.5% 0; } 12% { translate: -3% 0; } 24% { translate: 1.5% 0; } 36% { translate: -1% 0; }
-  52% { translate: 0.6% 0; } 70%, 100% { translate: 0 0; }
-}
-@keyframes arGlLines {
-  0% { opacity: 1; background-position: 0 100%, 0 0; }
-  100% { opacity: 0; background-position: 0 -100%, 0 6px; }
-}
+@keyframes arGlBox { 0% { opacity: 0.7; translate: 0.3% 0; } 25% { opacity: 1; translate: -0.25% 0; } 50%, 100% { translate: 0 0; } }
+@keyframes arGlJolt { 0% { translate: 0.4% 0; } 30% { translate: -0.3% 0; } 60%, 100% { translate: 0 0; } }
+@keyframes arGlLines { 0% { opacity: 0.35; } 100% { opacity: 0; } }
 @keyframes arGlText {
-  0% { opacity: 0.3; translate: 6% 0; clip-path: inset(0 0 55% 0); filter: drop-shadow(-4px 0 0 #ff003c) drop-shadow(4px 0 0 #00f0ff) drop-shadow(0 2px 0 #000); }
-  14% { opacity: 1; translate: -5% 0; clip-path: inset(45% 0 0 0); }
-  28% { translate: 3% 0; clip-path: inset(0 0 25% 0); filter: drop-shadow(3px 0 0 #ff003c) drop-shadow(-3px 0 0 #00f0ff) drop-shadow(0 2px 0 #000); }
-  42% { translate: -1.5% 0; clip-path: none; }
-  58% { translate: 0.6% 0; filter: drop-shadow(-1px 0 0 #ff003c) drop-shadow(1px 0 0 #00f0ff) drop-shadow(0 2px 0 #000); }
-  74%, 100% { translate: 0 0; clip-path: none; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 2px #000); }
+  0% { opacity: 0.6; translate: 1.2% 0; filter: drop-shadow(-1px 0 0 rgba(255,0,60,0.8)) drop-shadow(1px 0 0 rgba(0,240,255,0.8)) drop-shadow(0 2px 0 #000); }
+  30% { opacity: 1; translate: -0.8% 0; }
+  60%, 100% { translate: 0 0; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 2px #000); }
 }
 @keyframes arName { from { opacity: 0; transform: translateX(14%) skewX(-12deg); } }
 @keyframes arSpin { to { transform: rotate(360deg); } }
