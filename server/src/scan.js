@@ -9,8 +9,43 @@ import { scanBooks, scanComics, scanMusic } from './shelf.js';
 import { reapplyEdits } from './meta.js';
 import * as guard from './guard.js';
 
-export const status = { running: false, library: null, phase: '', done: 0, total: 0, errors: [], finishedAt: null };
+export const status = { running: false, library: null, phase: '', done: 0, total: 0, errors: [], finishedAt: null, skipped: [], skippedTotals: {} };
 const queue = [];
+
+// ---------- skipped-file report ----------
+// Every file or folder a scan leaves out, with the reason, so Studio can say why a title is missing. Kept per library:
+// scanning one library replaces only that library's part of the report.
+const SKIP_LIST_LIMIT = 300; // entries kept per library; the total still counts every one
+export function note(lib, p, reason) {
+  status.skippedTotals[lib.id] = (status.skippedTotals[lib.id] || 0) + 1;
+  if (status.skippedTotals[lib.id] > SKIP_LIST_LIMIT) return;
+  const rel = path.relative(lib.path, p);
+  status.skipped.push({ libraryId: lib.id, library: lib.name, path: rel && !rel.startsWith('..') ? rel : p, reason });
+}
+function clearNotes(libraryId) {
+  status.skipped = status.skipped.filter((s) => s.libraryId !== libraryId);
+  delete status.skippedTotals[libraryId];
+}
+/** A short, plain reason ffprobe could not read a file. */
+export function readError(e) {
+  if (e.killed || e.signal === 'SIGTERM') return 'reading it took longer than a minute (a very large file, a slow disk, or a file still copying)';
+  const line = String(e.stderr || '').split('\n').map((x) => x.trim()).find(Boolean);
+  return line ? `ffprobe said "${line.slice(0, 200)}"` : String(e.message || e).split('\n')[0];
+}
+const NOT_READABLE = (e) => `HallFlix couldn't read this file: ${readError(e)}`;
+/** Files this library found that another library already holds. A path can be in only one library. */
+async function ownedElsewhere(lib, files) {
+  if (!files.length) return files;
+  const rows = await q(`select i.path, l.name from items i join libraries l on l.id = i.library_id where i.path = any($1) and i.library_id <> $2`, [files.map((f) => f.path), lib.id]);
+  if (!rows.length) return files;
+  const owner = new Map(rows.map((r) => [r.path, r.name]));
+  return files.filter((f) => {
+    const o = owner.get(f.path);
+    if (o) note(lib, f.path, `Already in the "${o}" library. A file can only be in one library, so check for library folders that overlap`);
+    return !o;
+  });
+}
+const HIDDEN = 'Removed from HallFlix by an admin. Studio → Libraries → Removed titles brings it back';
 
 export function startScan(libraryId) {
   if (!queue.includes(libraryId) && status.libraryId !== libraryId) queue.push(libraryId);
@@ -22,10 +57,13 @@ export async function scanAll() {
 async function drain() {
   status.running = true;
   status.errors = [];
+  const libIds = new Set((await q('select id from libraries')).map((r) => r.id));
+  for (const id of Object.keys(status.skippedTotals).map(Number)) if (!libIds.has(id)) clearNotes(id); // deleted libraries
   while (queue.length) {
     const id = queue.shift();
     const lib = await q1('select * from libraries where id=$1', [id]);
     if (!lib) continue;
+    clearNotes(id);
     Object.assign(status, { library: lib.name, libraryId: id, phase: 'Reading folders', done: 0, total: 0 });
     try {
       if (lib.kind === 'movies') await scanMovies(lib);
@@ -45,14 +83,30 @@ async function drain() {
 }
 export const idle = () => new Promise((resolve) => { const t = setInterval(() => { if (!status.running) { clearInterval(t); resolve(); } }, 50); });
 
-async function walk(dir, out = []) {
+/** Every video under a folder. With a library, whatever is left out goes into the skipped-file report. */
+async function walk(dir, out = [], lib = null) {
   let entries;
-  try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return out; }
+  try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (err) {
+    if (lib && dir !== lib.path) note(lib, dir, `HallFlix couldn't open this folder (${err.code || err.message})`);
+    return out;
+  }
   for (const e of entries) {
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) { if (!names.skipDir(e.name)) await walk(full, out); }
-    else if (names.isVideo(e.name) && !names.skipFile(e.name)) {
-      try { const st = await fs.promises.stat(full); out.push({ path: full, size: st.size, mtime: Math.floor(st.mtimeMs) }); } catch { /* vanished */ }
+    if (e.isDirectory()) {
+      if (!names.skipDir(e.name)) await walk(full, out, lib);
+      else if (lib && !names.systemDir(e.name)) note(lib, full, `Folders named "${e.name}" are skipped, along with everything in them (HallFlix treats them as extras or samples)`);
+    } else if (e.isSymbolicLink() && !names.isVideo(e.name)) {
+      if (!lib) continue;
+      const st = await fs.promises.stat(full).catch(() => null);
+      if (!st) note(lib, full, 'A shortcut (symlink) that points somewhere HallFlix can\'t reach. Its target is probably outside the folder mounted into the container');
+      else if (st.isDirectory()) note(lib, full, 'A shortcut (symlink) to a folder. HallFlix doesn\'t follow these; move the files here or mount their folder into the container');
+    } else if (names.isVideo(e.name)) {
+      if (names.skipFile(e.name)) { if (lib) note(lib, full, 'The name ends like bonus content (-trailer, -sample, -featurette, -scene, -short…), so it is skipped'); continue; }
+      try { const st = await fs.promises.stat(full); out.push({ path: full, size: st.size, mtime: Math.floor(st.mtimeMs) }); }
+      catch (err) { if (lib) note(lib, full, err.code === 'ENOENT' ? 'A shortcut (symlink) that points somewhere HallFlix can\'t reach' : `HallFlix couldn't read this file (${err.code || err.message})`); }
+    } else if (lib) {
+      const why = names.unsupportedReason(e.name);
+      if (why) note(lib, full, why);
     }
   }
   return out;
@@ -118,8 +172,8 @@ async function applyMeta(id, meta, extra = {}) {
 
 async function scanMovies(lib) {
   const isHidden = await hiddenFor(lib);
-  const all = await walk(lib.path);
-  const files = all.filter((f) => !isHidden(f.path));
+  const all = await walk(lib.path, [], lib);
+  const files = await ownedElsewhere(lib, all.filter((f) => { if (isHidden(f.path)) { note(lib, f.path, HIDDEN); return false; } return true; }));
   const existing = new Map((await q(`select id, path, size, mtime, matched from items where library_id=$1 and kind='movie'`, [lib.id])).map((r) => [r.path, r]));
   const present = new Set(files.map((f) => f.path));
   const gone = [...existing.values()].filter((r) => !present.has(r.path)).map((r) => r.id);
@@ -132,7 +186,8 @@ async function scanMovies(lib) {
     let id = e?.id;
     const parsed = names.parseMovie(f.path, lib.path);
     if (!e || e.size !== f.size || e.mtime !== f.mtime) {
-      const p = await probe(f.path);
+      let p;
+      try { p = await probe(f.path); } catch (err) { note(lib, f.path, NOT_READABLE(err)); return; }
       const art = await localArt(path.dirname(f.path), path.dirname(f.path) === lib.path ? path.basename(f.path, path.extname(f.path)) : null);
       const row = await q1(
         `insert into items (library_id, kind, title, sort_title, year, path, size, mtime, container, streams, bitrate, runtime_s, poster, backdrop, logo)
@@ -158,7 +213,18 @@ export async function rootMissing(dir) {
 
 async function scanShows(lib) {
   if (await rootMissing(lib.path)) throw new Error(`Folder not found: ${lib.path}`);
-  const dirs = (await fs.promises.readdir(lib.path, { withFileTypes: true })).filter((d) => d.isDirectory() && !names.skipDir(d.name));
+  const top = await fs.promises.readdir(lib.path, { withFileTypes: true });
+  const dirs = top.filter((d) => d.isDirectory() && !names.skipDir(d.name));
+  for (const d of top) {
+    const full = path.join(lib.path, d.name);
+    if (d.isDirectory()) { if (names.skipDir(d.name) && !names.systemDir(d.name)) note(lib, full, `Folders named "${d.name}" are skipped, along with everything in them`); }
+    else if (names.isVideo(d.name)) note(lib, full, 'Sits directly in the library folder. Each show needs its own folder, like "Show Name (2018)/Season 01/"');
+    else if (d.isSymbolicLink()) {
+      const st = await fs.promises.stat(full).catch(() => null);
+      if (!st) note(lib, full, 'A shortcut (symlink) that points somewhere HallFlix can\'t reach');
+      else if (st.isDirectory()) note(lib, full, 'A shortcut (symlink) to a folder. HallFlix doesn\'t follow these; move the show here or mount its folder into the container');
+    }
+  }
   const hasKey = !!(await tmdb.tmdbKey());
   const existingShows = new Map((await q(`select id, path, matched, tmdb_id from items where library_id=$1 and kind='show'`, [lib.id])).map((r) => [r.path, r]));
   const seenShows = new Set();
@@ -166,7 +232,7 @@ async function scanShows(lib) {
   Object.assign(status, { phase: 'Adding shows', total: dirs.length, done: 0 });
   for (const d of dirs) {
     const showPath = path.join(lib.path, d.name);
-    if (isHidden(showPath)) { status.done++; continue; }
+    if (isHidden(showPath)) { note(lib, showPath, HIDDEN); status.done++; continue; }
     try { await scanShow(lib, showPath, d.name, existingShows.get(showPath), hasKey, seenShows, isHidden); }
     catch (e) { if (status.errors.length < 50) status.errors.push(`${d.name}: ${e.message}`); }
     status.done++;
@@ -176,7 +242,11 @@ async function scanShows(lib) {
 }
 
 async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isHidden = () => false) {
-  const files = (await walk(showPath)).filter((f) => !isHidden(f.path)).map((f) => ({ ...f, ep: names.parseEpisode(f.path) })).filter((f) => f.ep);
+  const found = (await walk(showPath, [], lib)).filter((f) => { if (isHidden(f.path)) { note(lib, f.path, HIDDEN); return false; } return true; });
+  const files = (await ownedElsewhere(lib, found)).map((f) => ({ ...f, ep: names.parseEpisode(f.path) })).filter((f) => {
+    if (!f.ep) note(lib, f.path, 'No season and episode number found in the name. Name it like "S01E02", or put it in a "Season 1" folder and name it "E02"');
+    return f.ep;
+  });
   if (!files.length) return;
   seenShows.add(showPath);
   const parsed = names.parseTitleYear(dirName);
@@ -203,6 +273,11 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
   for (const f of files.sort((a, b) => a.ep.season - b.ep.season || a.ep.episode - b.ep.episode)) {
     const e = eps.get(f.path);
     if (e && e.size === f.size && e.mtime === f.mtime && (e.matched || !show.tmdb_id)) continue;
+    let p = null;
+    if (!e || e.size !== f.size || e.mtime !== f.mtime) {
+      // read the file first: one unreadable episode is reported and skipped instead of stopping the rest of the show
+      try { p = await probe(f.path); } catch (err) { note(lib, f.path, NOT_READABLE(err)); continue; }
+    }
     let seasonId = seasons.get(f.ep.season);
     if (!seasonId) {
       const sm = seasonsMeta?.find((s) => s.season === f.ep.season);
@@ -213,8 +288,7 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
       seasons.set(f.ep.season, seasonId);
     }
     let id = e?.id;
-    if (!e || e.size !== f.size || e.mtime !== f.mtime) {
-      const p = await probe(f.path);
+    if (p) {
       const title = f.ep.title || `Episode ${f.ep.episode}`;
       id = (await q1(
         `insert into items (library_id, kind, parent_id, show_id, title, season_no, episode_no, path, size, mtime, container, streams, bitrate, runtime_s)
@@ -239,7 +313,7 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
 /** Pre-roll clips: every video in the folder. Sub-folder names act as pre-roll tags ("halloween/bump.mp4" → "halloween"),
  *  worked out from the path when rules run (prerolls.js), so they are not stored as metadata tags. */
 async function scanClips(lib) {
-  const files = await walk(lib.path);
+  const files = await ownedElsewhere(lib, await walk(lib.path, [], lib));
   const existing = new Map((await q(`select id, path, size, mtime from items where library_id=$1 and kind='clip'`, [lib.id])).map((r) => [r.path, r]));
   const present = new Set(files.map((f) => f.path));
   const gone = [...existing.values()].filter((r) => !present.has(r.path)).map((r) => r.id);
@@ -247,7 +321,8 @@ async function scanClips(lib) {
   const todo = files.filter((f) => { const e = existing.get(f.path); return !e || e.size !== f.size || e.mtime !== f.mtime; });
   Object.assign(status, { phase: 'Adding pre-roll clips', total: todo.length, done: 0 });
   await pool(todo, 4, async (f) => {
-    const p = await probe(f.path);
+    let p;
+    try { p = await probe(f.path); } catch (err) { note(lib, f.path, NOT_READABLE(err)); return; }
     const title = names.clipTitle(f.path);
     await q(
       `insert into items (library_id, kind, title, sort_title, path, size, mtime, container, streams, bitrate, runtime_s, tags)

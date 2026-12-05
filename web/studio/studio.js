@@ -392,6 +392,7 @@ pages.overview = async (main) => {
         <div class="row"><div class="grow"><b>Library scan</b><span>${s.running ? `${s.phase || 'Working'} ${s.total ? `· ${s.done} of ${s.total}` : ''}` : s.finishedAt ? `Last finished ${new Date(s.finishedAt).toLocaleString()}` : 'Not run yet'}</span></div>
           <span class="pill ${s.running ? 'live' : 'ok'}">${s.running ? 'Scanning' : 'Idle'}</span><button class="btn sm" data-scan>Scan everything</button></div>
         ${s.errors.map((e) => html`<div class="row"><div class="grow"><b>Scan problem</b><span>${e}</span></div><span class="pill bad">Check</span></div>`)}
+        ${s.skippedTotal ? html`<div class="row"><div class="grow"><b>Files left out</b><span>${s.skippedTotal} file${s.skippedTotal === 1 ? '' : 's'} or folder${s.skippedTotal === 1 ? '' : 's'} weren’t added in the last scan. See which, and why.</span></div><a class="btn sm" href="#health">See why</a></div>` : ''}
         <div class="row"><div class="grow"><b>Video converter</b><span>${o.transcoder.ok ? `${o.transcoder.hw === 'software' ? 'Using the processor (no graphics chip found)' : `Using the graphics chip (${o.transcoder.hw})`} · ${o.transcoder.sessions} playing now` : 'Not answering. Titles that need converting will not play.'}</span></div>
           <span class="pill ${o.transcoder.ok ? 'ok' : 'bad'}">${o.transcoder.ok ? 'Running' : 'Down'}</span></div>
         <div class="row"><div class="grow"><b>TMDb (posters and details)</b><span>${o.tmdb ? 'Connected' : 'No key yet. Titles will show without posters.'}</span></div>
