@@ -241,12 +241,30 @@ async function scanShows(lib) {
   if (goneShows.length) await q('delete from items where id = any($1)', [goneShows]);
 }
 
+/** Episodes whose names carry no number ("Science Court_ Compass", "XM South Park Movie…", bonus clips) still get added:
+ *  as Specials when the show has numbered episodes, else as Season 1 in name order. A file keeps the number it was given
+ *  on earlier scans, and new ones go after the last, so numbers don't shift when files are added. */
+const natural = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+export function numberLoose(files, eps, showTitle) {
+  const strip = (t) => {
+    if (!t || !showTitle) return t;
+    const m = new RegExp(`^${showTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s:._\\-]+`, 'i').exec(t);
+    return m && t.length > m[0].length ? t.slice(m[0].length) : t;
+  };
+  for (const f of files) if (f.ep?.special) f.ep.title = strip(f.ep.title);
+  const loose = files.filter((f) => !f.ep);
+  if (!loose.length) return;
+  const season = files.some((f) => f.ep) ? 0 : 1;
+  const used = new Set(files.filter((f) => f.ep && f.ep.season === season).map((f) => f.ep.episode));
+  const make = (f, n) => { f.ep = { season, episode: n, title: strip(names.episodeTitle(path.basename(f.path, path.extname(f.path)).replace(/^XM[ ._\-]+/, ''))), special: true }; used.add(n); };
+  for (const f of loose) { const old = eps.get(f.path); if (old?.season_no === season && old.episode_no && !used.has(old.episode_no)) make(f, old.episode_no); }
+  let next = Math.max(0, ...used) + 1;
+  for (const f of loose.filter((x) => !x.ep).sort((a, b) => natural.compare(a.path, b.path))) make(f, next++);
+}
+
 async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isHidden = () => false) {
   const found = (await walk(showPath, [], lib)).filter((f) => { if (isHidden(f.path)) { note(lib, f.path, HIDDEN); return false; } return true; });
-  const files = (await ownedElsewhere(lib, found)).map((f) => ({ ...f, ep: names.parseEpisode(f.path) })).filter((f) => {
-    if (!f.ep) note(lib, f.path, 'No season and episode number found in the name. Name it like "S01E02", or put it in a "Season 1" folder and name it "E02"');
-    return f.ep;
-  });
+  const files = (await ownedElsewhere(lib, found)).map((f) => ({ ...f, ep: names.parseEpisode(f.path) }));
   if (!files.length) return;
   seenShows.add(showPath);
   const parsed = names.parseTitleYear(dirName);
@@ -263,7 +281,8 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
     const meta = await tmdb.matchShow(parsed);
     if (meta) { await applyMeta(show.id, meta, { matched: true }); show.tmdb_id = meta.tmdb_id; show.matched = true; seasonsMeta = meta.seasons; }
   }
-  const eps = new Map((await q(`select id, path, size, mtime, matched, parent_id from items where show_id=$1 and kind='episode'`, [show.id])).map((r) => [r.path, r]));
+  const eps = new Map((await q(`select id, path, size, mtime, matched, parent_id, season_no, episode_no from items where show_id=$1 and kind='episode'`, [show.id])).map((r) => [r.path, r]));
+  numberLoose(files, eps, parsed.title);
   const present = new Set(files.map((f) => f.path));
   const gone = [...eps.values()].filter((r) => !present.has(r.path)).map((r) => r.id);
   if (gone.length) await q('delete from items where id = any($1)', [gone]);
@@ -301,9 +320,10 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
       if (!e) added = true;
     }
     if (show.tmdb_id) {
-      if (!tmdbSeasons.has(f.ep.season)) tmdbSeasons.set(f.ep.season, await tmdb.seasonEpisodes(show.tmdb_id, f.ep.season).catch(() => null));
+      if (!f.ep.special && !tmdbSeasons.has(f.ep.season)) tmdbSeasons.set(f.ep.season, await tmdb.seasonEpisodes(show.tmdb_id, f.ep.season).catch(() => null));
       const em = tmdbSeasons.get(f.ep.season)?.find((x) => x.episode === f.ep.episode);
-      if (em) await applyMeta(id, { title: em.title, overview: em.overview, backdrop: em.still, premiered: em.premiered, score: em.score }, { matched: true });
+      if (f.ep.special) { if (!e?.matched) await q('update items set matched=true where id=$1', [id]); } // made-up numbers: TMDb's would be wrong
+      else if (em) await applyMeta(id, { title: em.title, overview: em.overview, backdrop: em.still, premiered: em.premiered, score: em.score }, { matched: true });
     }
   }
   if (added) await q('update items set added_at=now() where id=$1', [show.id]);
