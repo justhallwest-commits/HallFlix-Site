@@ -24,7 +24,21 @@ test('episode names', () => {
   assert.deepEqual(e('Season 2/Harbor Lights - S02E05 - The Storm.mkv'), { season: 2, episode: 5, title: 'The Storm' });
   assert.deepEqual(e('Season 3/harbor lights 3x07.avi'), { season: 3, episode: 7, title: null });
   assert.deepEqual(e('Season 4/Episode 12.mkv'), { season: 4, episode: 12, title: null });
-  assert.deepEqual(e('Specials/E01 - Reunion.mkv'), { season: 0, episode: 1, title: null });
+  assert.deepEqual(e('Specials/E01 - Reunion.mkv'), { season: 0, episode: 1, title: 'Reunion' });
+  // fan and anime naming
+  assert.deepEqual(e('Season 2/[Raze] Cyberpunk Edgerunners S2 - 03 (Dual-Audio) (Multi-Sub) DDP5.1 x265 10bit 1080p 143.8561fps.mkv'), { season: 2, episode: 3, title: null });
+  assert.deepEqual(e('[UsifRenegade] Cardcaptor Sakura - 70 END [BD-RM][1080p][x265_10Bit][Dual_AAC].mkv'), { season: 1, episode: 70, title: null });
+  assert.deepEqual(e('Season 4 (Cell Saga)/[AnimeRG] Dragon Ball KAI - 078 [1080p] [x265] [pseudo].mkv'), { season: 4, episode: 78, title: null });
+  assert.deepEqual(e('Code Geass Season 2/Turn 03 - Imprisoned in Campus.mkv'), { season: 2, episode: 3, title: 'Imprisoned in Campus' });
+  assert.deepEqual(e('Code Geass season 1/Stage 14 - Geass vs. Geass.mkv'), { season: 1, episode: 14, title: 'Geass vs. Geass' });
+  assert.deepEqual(e('[Exiled-Destiny]_Cowboy_Bebop_Ep07_(0C535193).mkv'), { season: 1, episode: 7, title: null });
+  assert.equal(e('Season 17 - Power Rangers RPM/Power Rangers RPM - 05 - Ranger Yellow.mkv').season, 17);
+  // specials
+  assert.deepEqual(e('Robot Chicken S03 (360p re-dvdrip)/Robot Chicken S03X02 Robot Chicken Star Wars Episode I.mp4'), { season: 0, episode: 302, title: 'Robot Chicken Star Wars Episode I', special: true });
+  assert.deepEqual(e('Sabrina TAS S01M01 Friends Forever (2002).mp4'), { season: 0, episode: 101, title: 'Friends Forever', special: true });
+  assert.deepEqual(e('Season 24/X2 South Park Post Covid The Return Of Covid.mp4'), { season: 0, episode: 2, title: 'South Park Post Covid The Return Of Covid', special: true });
+  assert.equal(e('Season 17/Bonus/Promo 01 - 30 Seconds.mp4'), null, 'bonus folders become specials, not episode 30');
+  assert.equal(e('Season 03/XM South Park Movie Bigger Longer And Uncut.mp4'), null);
   assert.equal(e('Season 1/s01e01e02.mkv').episode, 1);
   assert.equal(e('random clip.mkv'), null);
   assert.ok(names.skipFile('Movie-trailer.mp4') && names.skipFile('sample.mkv') && !names.skipFile('Sample Size (2020).mkv'));

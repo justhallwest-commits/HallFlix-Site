@@ -57,18 +57,19 @@ test('a scan lists what it left out, and why', async () => {
   const s = reasons(shows.id);
   assert.match(s['Loose.S01E01.mp4'], /directly in the library folder/);
   assert.match(s['Harbor (2018)/Season 01/Harbor.S01E02.mkv'], /couldn't read this file/);
-  assert.match(s['Harbor (2018)/Season 01/Harbor bonus clip.mp4'], /No season and episode number/);
-  // one unreadable episode no longer stops the rest of the show
+  assert.equal(s['Harbor (2018)/Season 01/Harbor bonus clip.mp4'], undefined, 'an episode with no number is added as a special');
+  // one unreadable episode no longer stops the rest of the show; the unnumbered clip lands in Specials
   const list = await hf.api('GET', `/api/library/${shows.id}`);
   const show = await hf.api('GET', `/api/items/${list.items[0].id}`);
-  assert.deepEqual(show.seasons.flatMap((x) => x.episodes.map((e) => e.episode ?? e.episode_no ?? e.title)).length, 2);
+  assert.deepEqual(show.seasons.map((x) => [x.title, x.episodes.length]).sort(), [['Season 1', 2], ['Specials', 1]]);
+  assert.equal(show.seasons.find((x) => x.title === 'Specials').episodes[0].title, 'bonus clip');
 
   // Studio: the overview carries the count, the health page the list
   const ov = await hf.api('GET', '/api/studio/overview');
-  assert.equal(ov.scan.skippedTotal, 10);
+  assert.equal(ov.scan.skippedTotal, 9);
   assert.equal(ov.scan.skipped, undefined);
   const health = await hf.api('GET', '/api/studio/health');
-  assert.equal(health.scan.skipped.length, 10);
+  assert.equal(health.scan.skipped.length, 9);
 });
 
 test('a file another library already holds is reported, and rescanning one library keeps the others in the report', async () => {
