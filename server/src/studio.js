@@ -55,7 +55,7 @@ export function routes(r) {
       from libraries l order by l.position, l.id`);
     let transcoder = { ok: false };
     try { transcoder = await (await fetch(cfg.transcoderUrl + '/status', { signal: AbortSignal.timeout(3000) })).json(); } catch { /* down */ }
-    return { version: cfg.version, libraries: counts, scan: scan.status, transcoder, tmdb: !!(await tmdb.tmdbKey()), mediaRoot: cfg.mediaRoot };
+    return { version: cfg.version, libraries: counts, scan: { ...scan.status, skipped: undefined, skippedTotal: Object.values(scan.status.skippedTotals).reduce((a, b) => a + b, 0) }, transcoder, tmdb: !!(await tmdb.tmdbKey()), mediaRoot: cfg.mediaRoot };
   }, admin);
 
   // ----- libraries

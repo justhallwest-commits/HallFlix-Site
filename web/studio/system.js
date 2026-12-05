@@ -47,6 +47,19 @@ export async function devicesPage(main, { html, api, toast, fail, confirmBox }) 
   await draw();
 }
 
+/** What the last scan of each library left out, and why. */
+function skippedReport(h, html) {
+  const totals = h.scan.skippedTotals || {}, all = Object.values(totals).reduce((a, b) => a + b, 0);
+  if (!all) return h.scan.finishedAt ? html`<p class="muted small">The last scan didn’t leave out any files.</p>` : '';
+  const libs = h.libraries.filter((l) => totals[l.id]);
+  return html`<details id="skipped" ${all <= 50 ? 'open' : ''}><summary>${all} file${all === 1 ? '' : 's'} or folder${all === 1 ? '' : 's'} left out of the last scan, and why</summary>
+    ${libs.map((l) => {
+      const rows = h.scan.skipped.filter((s) => s.libraryId === l.id);
+      return html`<p style="margin-top:10px"><b>${l.name}</b> <span class="muted small">· ${totals[l.id]} left out${totals[l.id] > rows.length ? `, first ${rows.length} shown` : ''}</span></p>
+        <table class="tbl small"><tbody>${rows.map((s) => html`<tr><td style="word-break:break-all">${s.path}</td><td class="muted">${s.reason}</td></tr>`)}</tbody></table>`;
+    })}</details>`;
+}
+
 export async function healthPage(main, { html, api, fail }) {
   main.className = '';
   async function draw() {
@@ -86,7 +99,8 @@ export async function healthPage(main, { html, api, fail }) {
       <div class="card"><h2>Libraries and scanning</h2>
         <p class="muted small">${h.counts.movies} movies · ${h.counts.shows} shows (${h.counts.episodes} episodes) · ${h.counts.books} books and comics · ${h.counts.tracks} songs</p>
         ${h.scan.running ? html`<p>Scanning <b>${h.scan.library}</b>: ${h.scan.phase} ${h.scan.total ? `${h.scan.done} of ${h.scan.total}` : ''}</p>` : html`<p class="muted small">${h.scan.finishedAt ? `Last scan finished ${ago(h.scan.finishedAt)}.` : 'No scan since HallFlix started.'}</p>`}
-        ${h.scan.errors.length ? html`<details><summary>${h.scan.errors.length} file${h.scan.errors.length === 1 ? '' : 's'} couldn’t be read in the last scan</summary><ul class="small">${h.scan.errors.map((e) => html`<li>${e}</li>`)}</ul></details>` : ''}
+        ${h.scan.errors.length ? html`<details><summary>${h.scan.errors.length} problem${h.scan.errors.length === 1 ? '' : 's'} in the last scan</summary><ul class="small">${h.scan.errors.map((e) => html`<li>${e}</li>`)}</ul></details>` : ''}
+        ${skippedReport(h, html)}
         <table class="tbl"><tbody>${h.libraries.map((l) => html`<tr><td><b>${l.name}</b></td><td class="muted">${l.path}</td><td>${l.items} titles</td><td>${l.missing ? html`<span class="chip bad">Folder missing</span>` : ''}</td></tr>`)}</tbody></table></div>
 
       <div class="card"><h2>Transcoder</h2>
