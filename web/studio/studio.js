@@ -65,7 +65,7 @@ let timer = null; // the current page's refresh timer, cleared on every page cha
 // ---------- small building blocks ----------
 const text = (o, p, label, ph = '') => html`<label class="f"><span>${label}</span><input type="text" data-path="${p}" value="${get(o, p) ?? ''}" placeholder="${ph}"></label>`;
 const color = (o, p, label) => html`<label class="f"><span>${label}</span><span class="color">
-  <input type="color" data-path="${p}" value="${/^#[0-9a-f]{6}$/i.test(get(o, p) || '') ? get(o, p) : '#000000'}"><input type="text" data-path="${p}" data-hex value="${get(o, p) ?? ''}" maxlength="7"></span></label>`;
+  <input type="color" data-path="${p}" value="${/^#[0-9a-f]{6}$/i.test(get(o, p) || '') ? get(o, p) : '#000000'}"><input type="text" data-path="${p}" data-hex value="${get(o, p) ?? ''}" maxlength="7" placeholder="empty"><button class="btn sm" type="button" data-clear-color="${p}" title="Empty this colour so the theme’s own is used">Clear</button></span></label>`;
 const range = (o, p, label, min, max, step, def = min) => html`<label class="f"><span>${label}</span><span class="rangewrap">
   <input type="range" data-path="${p}" min="${min}" max="${max}" step="${step}" value="${get(o, p) ?? def}"><output>${get(o, p) ?? def}</output></span></label>`;
 // Custom CSS, the way Jellyfin themes work: a box, the variables a theme already sets, and a few starting snippets.
@@ -265,16 +265,23 @@ function bind(el, obj, changed) {
     const c = e.target.closest('[data-path]');
     if (!c) return;
     const p = c.dataset.path;
-    if (c.hasAttribute('data-hex') && !/^#[0-9a-f]{6}$/i.test(c.value)) return;
+    if (c.hasAttribute('data-hex') && c.value !== '' && !/^#[0-9a-f]{6}$/i.test(c.value)) return;
     set(obj, p, c.type === 'checkbox' ? c.checked : c.type === 'range' || c.type === 'number' ? +c.value : c.value);
     for (const other of $$(`[data-path="${p}"]`, el)) if (other !== c && other.type !== 'checkbox') other.value = c.value;
     const out = c.parentElement.querySelector('output'); if (out) out.textContent = c.value;
     changed(false);
   });
   el.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-upload],[data-pick],[data-clear]');
+    const b = e.target.closest('[data-upload],[data-pick],[data-clear],[data-clear-color]');
     if (!b) return;
     e.preventDefault();
+    if (b.dataset.clearColor) {
+      const p = b.dataset.clearColor;
+      set(obj, p, '');
+      for (const other of $$(`[data-path="${p}"]`, el)) other.value = other.type === 'color' ? '#000000' : '';
+      changed(true);
+      return;
+    }
     try {
       if (b.dataset.clear) set(obj, b.dataset.clear, '');
       else if (b.dataset.pick) { const f = await browse({ files: 'images' }); if (!f) return; set(obj, b.dataset.pick, (await api('POST', '/api/studio/pick', { path: f })).url); }
@@ -820,6 +827,7 @@ const titleCard = (theme) => {
       ${text(theme, 'login.start.line', 'Extra words (optional: a tagline, “© 2026 HallFlix”, a version number)', '')}
       ${range(theme, 'login.start.lineX', 'Extra words: across (%)', 0, 100, 0.5, 50)}${range(theme, 'login.start.lineY', 'Extra words: down (%)', 0, 100, 0.5, 94)}
       ${range(theme, 'login.start.lineSize', 'Extra words size (%)', 40, 300, 5, 100)}${color(theme, 'login.start.lineColor', 'Extra words colour (empty = soft white)')}
+      ${check(theme, 'login.start.autoMusic', 'Start the sign-in music as soon as the title screen appears (even if a visitor paused it before)')}
       <h3 class="sub">Cinematic after START</h3>
       ${image(theme, 'login.start.video', 'A short video that plays after START (MP4 or WebM; empty goes straight to sign-in)')}
       ${choose(theme, 'login.start.videoSound', 'Sound during the video', [['music', 'Keep the sign-in music playing (the video is silent)'], ['own', 'The video’s own sound (the music dips, then comes back)']])}
