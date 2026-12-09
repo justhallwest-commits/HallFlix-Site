@@ -16,7 +16,7 @@ const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) &
 
 /** This look's title screen settings, with the defaults filled in. */
 export function titleLook(t = themeNow()) {
-  return { button: 'PRESS START', when: 'visit', videoSound: 'music', dim: 0.25, buttonX: 50, buttonY: 78, buttonSize: 100, logoX: 50, logoY: 38, logoSize: 100,
+  return { button: 'PRESS START', when: 'visit', videoSound: 'music', dim: 0.25, buttonX: 50, buttonY: 78, buttonSize: 100, logoX: 50, logoY: 38, logoSize: 100, autoMusic: false,
     lineX: 50, lineY: 94, lineSize: 100, ...(t?.login?.start || {}) };
 }
 
@@ -93,7 +93,7 @@ export function showTitle({ done = () => {}, hold = false }) {
   const el = $('.titlescreen'), btn = $('.ts-start', el);
   el.classList.toggle('ts-hold', hold);
   paint();
-  startLoginMusic(themeNow(), { preview });
+  startLoginMusic(themeNow(), { preview, auto: !!titleLook(themeNow()).autoMusic });
   if (!preview) btn.focus({ preventScroll: true });
 
   // The Studio's live preview: redraw as the look changes; switching the title screen off goes straight to sign-in.

@@ -114,13 +114,18 @@ const onHidden = () => {
  * Start (or keep) the sign-in music for this look. In the Studio's preview it never starts by itself:
  * the button is there to try it.
  */
-export function startLoginMusic(theme, { preview = false } = {}) {
+export function startLoginMusic(theme, { preview = false, auto = false } = {}) {
   const m = theme?.login?.music || {};
   const list = tracksOf(m);
   if (!m.enabled || !list.length) { stopLoginMusic(); return; }
   conf = { ...m, list };
   const key = list.map((t) => t.url).join('|') + (m.shuffle ? '~' : '');
-  if (audio && key === playlistKey) { if (!audio.paused) fade(target(), 300); paint(); return; }
+  if (audio && key === playlistKey) {
+    if (!audio.paused) fade(target(), 300);
+    else if (auto && !preview) begin(); // the title screen asks for music even if it was paused before
+    paint();
+    return;
+  }
   stopLoginMusic(true);
   playlistKey = key;
   order = m.shuffle ? shuffle(list.length) : list.map((_, i) => i);
@@ -132,7 +137,8 @@ export function startLoginMusic(theme, { preview = false } = {}) {
   audio.addEventListener('pause', paint);
   document.addEventListener('visibilitychange', onHidden);
   load(0);
-  if (preview || paused()) { paint(); return; }
+  // `auto` (the Studio's “Start the sign-in music as soon as the title screen appears”) plays even after a visitor paused it.
+  if (preview || (paused() && !auto)) { paint(); return; }
   begin();
 }
 
