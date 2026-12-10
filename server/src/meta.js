@@ -240,7 +240,21 @@ export async function reapplyEdits(libraryId) {
 }
 
 // ---------- finding titles ----------
-function where(f, args) {
+/** The pre-roll tags: what pre-roll clips carry (their sub-folder, tags typed on the Pre-rolls tab, and Metadata tags on
+ *  the clip). A title has a pre-roll tag when one of its own tags is on this list, the same match the pre-roll tool makes. */
+export async function prerollTagList() {
+  const clips = await q(`select i.path, l.path as lib_path, i.tags,
+      coalesce((select array_agg(t.tag) from preroll_tags t where t.clip_id = i.id), '{}') as own
+    from items i join libraries l on l.id = i.library_id where i.kind = 'clip'`);
+  const out = new Set();
+  for (const c of clips) {
+    const rel = c.lib_path && c.path ? path.relative(c.lib_path, path.dirname(c.path)) : '';
+    if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) for (const seg of rel.split(path.sep)) if (seg) out.add(seg.toLowerCase());
+    for (const t of [...(c.own || []), ...(c.tags || [])]) { const v = String(t).trim().toLowerCase(); if (v) out.add(v); }
+  }
+  return [...out].sort();
+}
+function where(f, args, preTags = []) {
   const w = ['true'];
   const arg = (v) => { args.push(v); return `$${args.length}`; };
   const kinds = splitList(f.kinds).filter((k) => KINDS[k]);
@@ -254,6 +268,10 @@ function where(f, args) {
   if (f.genre) w.push(`${arg(f.genre)} = any(i.genres)`);
   if (f.tag) w.push(`${arg(f.tag)} = any(i.tags)`);
   if (f.notTag) w.push(`not (${arg(f.notTag)} = any(i.tags))`);
+  if (f.preroll === 'has' || f.preroll === 'none') {
+    const hit = `exists (select 1 from unnest(i.tags) t where lower(t) = any(${arg(preTags)}::text[]))`;
+    w.push(f.preroll === 'has' ? hit : `not ${hit}`);
+  }
   if (f.studio) w.push(`${arg(f.studio)} = any(i.studios)`);
   if (f.rating === '(none)') w.push(`coalesce(i.rating, '') = ''`); else if (f.rating) w.push(`i.rating = ${arg(f.rating)}`);
   if (f.yearFrom) w.push(`i.year >= ${arg(+f.yearFrom)}`);
@@ -359,6 +377,7 @@ export function routes(r) {
     libraries: await q('select id, name, kind from libraries order by position, id'),
     genres: (await q(`select distinct g from items, unnest(genres) g order by 1`)).map((x) => x.g),
     tags: (await q(`select distinct t from items, unnest(tags) t order by 1`)).map((x) => x.t),
+    prerollTags: await prerollTagList(),
     studios: (await q(`select distinct s from items, unnest(studios) s order by 1`)).map((x) => x.s),
     ratings: (await q(`select distinct rating from items where coalesce(rating,'') <> '' order by 1`)).map((x) => x.rating),
   }), admin);
@@ -366,7 +385,7 @@ export function routes(r) {
   r.post('/api/studio/meta/search', async ({ req }) => {
     const f = await readJson(req);
     const args = [];
-    const w = where(f, args);
+    const w = where(f, args, f.preroll ? await prerollTagList() : []);
     const total = (await q1(`select count(*)::int as n ${FROMQ} where ${w}`, args)).n;
     if (f.idsOnly) return { total, ids: (await q(`select i.id ${FROMQ} where ${w} order by ${SORTS[f.sort] || SORTS.title} limit 20000`, args)).map((x) => x.id) };
     const limit = Math.min(200, +f.limit || 100), offset = Math.max(0, +f.offset || 0);

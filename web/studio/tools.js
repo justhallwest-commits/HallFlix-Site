@@ -362,6 +362,7 @@ export async function metadata(main, k) {
       <select data-ff="library"><option value="">All libraries</option>${C.libraries.map((l) => opt(l.id, l.name, f.library))}</select>
       <select data-ff="kinds"><option value="">Every type</option>${Object.entries(C.kinds).map(([v, n]) => opt(v, n, f.kinds))}</select>
       <select data-ff="missing"><option value="">Missing anything or not</option>${[['overview', 'No overview'], ['genres', 'No genres'], ['tags', 'No tags'], ['rating', 'No rating'], ['year', 'No year'], ['studios', 'No studios'], ['author', 'No author'], ['tmdb', 'Not matched to TMDb'], ['poster', 'No poster'], ['backdrop', 'No backdrop'], ['logo', 'No logo']].map(([v, n]) => opt(v, n, f.missing))}</select>
+      <select data-ff="preroll" title="Titles that share a tag with a pre-roll clip">${opt('', 'Pre-roll tags: any', f.preroll)}${opt('has', 'With a pre-roll tag', f.preroll)}${opt('none', 'Without a pre-roll tag', f.preroll)}</select>
       <button class="btn sm" data-morefilters>${st.more ? 'Fewer filters' : 'More filters'}</button></div>
       ${st.more ? html`<div class="filters" style="margin-top:8px">
         <select data-ff="genre"><option value="">Any genre</option>${C.genres.map((g) => opt(g, g, f.genre))}</select>
@@ -388,13 +389,15 @@ export async function metadata(main, k) {
     return html`<div class="oprow" data-op="${i}"><span class="n">${i + 1}</span><select data-o="field">${fieldOpts(o.field, ['lock', 'unlock'].includes(o.op))}</select><select data-o="op">${ops.map((x) => opt(x, OPS[x], o.op))}</select>${extra}<button class="btn sm danger" data-delop aria-label="Remove this edit">✕</button></div>`;
   };
   const table = () => {
+    const preSet = new Set(C.prerollTags || []);
     const allOnPage = st.rows.length && st.rows.every((r) => st.picked.has(r.id));
     return html`<div class="selbar"><b>${st.picked.size ? `${plural(st.picked.size, 'title')} selected` : 'Nothing selected'}</b><span class="muted">${plural(st.total, 'match', 'matches')}</span>
         <button class="btn sm" data-selpage>${allOnPage ? 'Unselect page' : 'Select page'}</button>${st.total > st.rows.length ? html`<button class="btn sm" data-selmatches>Select all ${st.total}</button>` : ''}${st.picked.size ? html`<button class="btn sm" data-selclear>Clear selection</button>` : ''}</div>
-      <div class="tablewrap"><table class="mt"><thead><tr><th></th><th>Title</th><th>Type</th><th>Year</th><th>Rating</th><th>Genres</th><th>Tags</th><th title="Locked fields">🔒</th></tr></thead><tbody>
+      <div class="tablewrap"><table class="mt"><thead><tr><th></th><th>Title</th><th>Type</th><th>Year</th><th>Rating</th><th>Genres</th><th>Tags</th><th title="Shares a tag with a pre-roll clip">Pre-roll</th><th title="Locked fields">🔒</th></tr></thead><tbody>
       ${st.rows.map((r, i) => html`<tr class="${st.picked.has(r.id) ? 'on' : ''}" data-row="${i}"><td><input type="checkbox" data-pick ${st.picked.has(r.id) ? 'checked' : ''} aria-label="Select ${r.title}"></td>
         <td><button class="linkish" data-open="${r.id}">${r.series ? html`<small class="muted">${r.series}${r.season_no != null && r.kind === 'episode' ? ` · S${r.season_no} E${r.episode_no}` : ''} · </small>` : ''}${r.title}</button><small class="muted file">${r.library}${r.file ? ` · ${r.file}` : ''}</small></td>
         <td>${C.kinds[r.kind]?.replace(/s$/, '') || r.kind}</td><td>${r.year || ''}</td><td>${r.rating || ''}</td><td>${short(r.genres, 40)}</td><td>${short(r.tags, 40)}</td>
+        <td>${(r.tags || []).some((t) => preSet.has(String(t).toLowerCase())) ? html`<b title="Has a pre-roll tag">▶ Yes</b>` : html`<span class="muted">—</span>`}</td>
         <td title="${r.locked.join(', ')}">${r.locked.length || ''}</td></tr>`)}</tbody></table></div>
       ${!st.rows.length ? html`<p class="muted" style="padding:16px">No titles match.</p>` : ''}
       <div class="pager">${st.offset > 0 ? html`<button class="btn sm" data-page="-1">← Previous</button>` : ''}<span class="muted small">${st.rows.length ? `${st.offset + 1}–${st.offset + st.rows.length} of ${st.total}` : ''}</span>${st.offset + st.rows.length < st.total ? html`<button class="btn sm" data-page="1">Next →</button>` : ''}</div>`;
