@@ -276,6 +276,15 @@ function where(f, args, preTags = []) {
   if (f.rating === '(none)') w.push(`coalesce(i.rating, '') = ''`); else if (f.rating) w.push(`i.rating = ${arg(f.rating)}`);
   if (f.yearFrom) w.push(`i.year >= ${arg(+f.yearFrom)}`);
   if (f.yearTo) w.push(`i.year <= ${arg(+f.yearTo)}`);
+  // Season and episode numbers (0 = specials). A season range keeps seasons and episodes; an episode range keeps episodes.
+  const n = (v) => (v === '' || v == null || !Number.isFinite(+v) ? null : Math.max(0, Math.floor(+v)));
+  const sF = n(f.seasonFrom), sT = n(f.seasonTo), eF = n(f.episodeFrom), eT = n(f.episodeTo);
+  if (sF != null || sT != null) w.push(`i.kind in ('season','episode')`);
+  if (sF != null) w.push(`i.season_no >= ${arg(sF)}`);
+  if (sT != null) w.push(`i.season_no <= ${arg(sT)}`);
+  if (eF != null || eT != null) w.push(`i.kind = 'episode'`);
+  if (eF != null) w.push(`i.episode_no >= ${arg(eF)}`);
+  if (eT != null) w.push(`i.episode_no <= ${arg(eT)}`);
   if (f.contains?.trim() && FIELDS[f.containsField]) {
     const col = f.containsField;
     w.push(FIELDS[col].kind === 'list' ? `array_to_string(i.${col}, '|') ilike ${arg(`%${f.contains.trim()}%`)}` : `i.${col}::text ilike ${arg(`%${f.contains.trim()}%`)}`);
