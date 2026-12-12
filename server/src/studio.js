@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { clearClips } from './clips.js';
 import * as ident from './ident.js';
+import * as fit from './fit.js';
 import { cfg } from './config.js';
 import { q, q1, getSetting, setSetting } from './db.js';
 import { HttpError, readJson, readBody } from './http.js';
@@ -213,6 +214,7 @@ export function routes(r) {
     const dir = path.join(cfg.dataDir, 'uploads');
     await fs.promises.mkdir(dir, { recursive: true });
     await fs.promises.writeFile(path.join(dir, name), buf);
+    fit.warmUpload(path.join(dir, name)); // screen-sized copies in the background, ready before anyone opens the screen
     return { url: `/uploads/${name}` };
   }, admin);
   // Songs from the music library, for the sign-in music: find them, then copy one beside the other uploads so the
