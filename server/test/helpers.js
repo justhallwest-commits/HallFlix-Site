@@ -44,6 +44,13 @@ export function tinyJpeg() {
   return fs.readFileSync(f);
 }
 
+/** A large, detailed PNG, like artwork uploaded in Studio. */
+export function bigPng() {
+  const f = path.join(root, 'big.png');
+  if (!fs.existsSync(f)) ff(['-f', 'lavfi', '-i', 'testsrc2=size=2400x1350', '-frames:v', '1', f]);
+  return fs.readFileSync(f);
+}
+
 /** A stand-in for TMDb that answers the same paths with the same shapes. */
 const hash = (str) => { let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 100000; return h; };
 const GENRES = ['Action', 'Comedy', 'Drama', 'Science Fiction', 'Thriller', 'Animation', 'Horror', 'Adventure', 'Romance', 'Mystery'];

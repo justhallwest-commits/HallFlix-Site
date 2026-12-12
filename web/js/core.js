@@ -242,6 +242,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   // On a TV a picture comes TV-sized (a huge upload is slow on a Fire TV Stick). Videos and GIFs keep moving
   // unless Studio → TVs asks for still pictures.
   if (bg && isTV() && (TV.stills === true || !isMoving(bg))) bg = tvPic(bg, Math.min(1920, (+TV.width || 1600) * 1.2));
+  else if (bg && !isMoving(bg)) bg = wide(bg); // a screen-sized copy of an uploaded picture, not the full-size original
   const dim = signedOut ? (t.login?.dim ?? 0.45) : (lib.dim ?? t.background?.dim ?? 0.6);
   const layer = $('#backdrop');
   layer.classList.toggle('has-image', !!bg);
@@ -272,7 +273,8 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
 /** A TV (the Fire TV and Android TV apps, smart TVs, or ?tv). */
 // ---------- Right-sized pictures (like Plex: a 250 px slot gets a ~250 px picture, not the 2000 px original) ----------
 const TMDB = /^\/img\/t\/(w\d+|original)(\/.+)$/;
-const LOCAL = /^\/img\/l\/[\w-]+$/;
+// NAS artwork, and still pictures uploaded in Studio (resized copies are made when they're uploaded; GIFs stay animated).
+const LOCAL = /^(\/img\/l\/[\w-]+|\/uploads\/[\w-]+\.(jpe?g|png|webp|bmp|tiff?))$/i;
 const FAMILY = { poster: [185, 342, 500, 780], wide: [300, 500, 780, 1280], backdrop: [300, 780, 1280] };
 const LOCAL_W = { poster: [240, 360, 480, 720], wide: [360, 480, 720, 1080], backdrop: [720, 1080, 1280, 1920] };
 const FALLBACK = { poster: '220px', wide: '420px', backdrop: '100vw' };
@@ -299,8 +301,12 @@ export function wide(url) {
 export const isTV = () => /AFT|Android TV|GoogleTV|BRAVIA|SmartTV|Tizen|Web0S/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('tv');
 /** On a TV, the smaller TV copy of an uploaded picture or video when the server has made one (see server/src/ident.js). */
 export const tvSrc = (u) => (u && isTV() && state.boot?.tvIdents?.[u]) || u;
-/** On a TV, a picture comes as a still JPEG no wider than needed (see server/src/fit.js); elsewhere, as it is. */
+/**
+ * On a TV, a picture comes as a still JPEG no wider than needed (see server/src/fit.js). Elsewhere, an uploaded or NAS
+ * picture comes as a copy about that wide (sharper on high-density screens), and anything else as it is.
+ */
 export function tvPic(url, w = 1920) {
+  if (url && !isTV() && LOCAL.test(url)) return `${url}?w=${Math.round(Math.min(2560, w * Math.min(2, devicePixelRatio || 1)))}`;
   if (!url || !isTV() || /^data:/.test(url) || /^\/img\/t\//.test(url)) return url; // TMDB pictures are already sized
   return `/api/fit?w=${Math.round(w)}&src=${encodeURIComponent(url)}`;
 }

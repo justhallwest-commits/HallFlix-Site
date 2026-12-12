@@ -24,7 +24,19 @@ async function allowed(src) {
   return all.includes(JSON.stringify(src).slice(1, -1));
 }
 
-function ffmpeg(args) {
+// Only a few pictures are resized at once: a screen full of new artwork would otherwise start dozens of ffmpeg
+// processes together on the NAS, and every picture on the screen would wait for all of them.
+const MAX_AT_ONCE = Math.max(1, +process.env.FIT_CONCURRENCY || 2);
+let running = 0;
+const waiting = [];
+async function limited(job) {
+  if (running >= MAX_AT_ONCE) await new Promise((go) => waiting.push(go));
+  running++;
+  try { return await job(); } finally { running--; waiting.shift()?.(); }
+}
+
+function ffmpeg(args) { return limited(() => runFfmpeg(args)); }
+function runFfmpeg(args) {
   return new Promise((resolve, reject) => {
     const p = spawn('nice', ['-n', '10', cfg.ffmpeg, '-hide_banner', '-loglevel', 'error', '-nostdin', '-y', ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
@@ -79,11 +91,42 @@ export async function resizedLocal(file, w) {
   try { await making.get(key); return out; } catch (e) { console.warn('[fit] local', path.basename(file), e.message); return null; }
 }
 
+// ---------- uploaded pictures (Studio → Artwork, backgrounds, logos) ----------
+// Uploads are kept exactly as given, often 3000+ px PNGs of many MB. Their screen-sized copies are made right after the
+// upload (and, for older uploads, once when the server starts), so the first person to open a screen doesn't wait.
+const UPLOAD_PIC = /^\/uploads\/([\w-]+\.(?:jpe?g|png|webp|gif|bmp|tiff?))$/i;
+/** "/uploads/ab12.png" → its file on disk, or null for anything that isn't an uploaded picture. */
+export function uploadFile(url) {
+  const m = UPLOAD_PIC.exec(String(url || '').split('?')[0]);
+  return m ? path.join(cfg.dataDir, 'uploads', m[1]) : null;
+}
+/** Widths made ahead of time: every size the website and the TV apps ask for (see web/js/core.js). */
+export const WARM_WIDTHS = WIDTHS.filter((w) => w >= 240);
+/** Make the screen-sized copies of one uploaded picture. Never throws; does nothing for videos and sounds. */
+export async function warmUpload(fileOrUrl) {
+  const file = String(fileOrUrl).startsWith('/uploads/') ? uploadFile(fileOrUrl) : fileOrUrl;
+  if (!file || !UPLOAD_PIC.test(`/uploads/${path.basename(file)}`)) return;
+  for (const w of WARM_WIDTHS) await resizedLocal(file, w).catch(() => null);
+}
+/** Once, after the server starts: make any copies older uploads are missing, one picture at a time. */
+export async function warmAllUploads() {
+  const names = await fs.promises.readdir(path.join(cfg.dataDir, 'uploads')).catch(() => []);
+  const pics = names.filter((n) => uploadFile(`/uploads/${n}`));
+  for (const n of pics) await warmUpload(uploadFile(`/uploads/${n}`));
+  if (pics.length) console.log(`[fit] screen-sized copies ready for ${pics.length} uploaded pictures`);
+}
+
 export function routes(r, open) {
   r.get('/api/fit', async ({ req, res, query }) => {
     const src = String(query.src || '');
     const w = Math.max(320, Math.min(2560, +query.w || 1920));
     if (!src || src.length > 2000 || !(await allowed(src))) throw new HttpError(404, 'Not found');
+    // Uploaded pictures share the copies made when they were uploaded (see warmUpload), so a TV rarely waits.
+    const up = uploadFile(src);
+    if (up && fs.existsSync(up)) {
+      const small = await resizedLocal(up, w);
+      if (small) { await sendFile(req, res, small, { cache: 'public, max-age=604800', type: 'image/jpeg' }); return undefined; }
+    }
     const key = crypto.createHash('sha1').update(`${src}|${w}`).digest('hex').slice(0, 20);
     const out = path.join(DIR(), `${key}.jpg`);
     if (!fs.existsSync(out)) {

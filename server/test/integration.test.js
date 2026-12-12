@@ -27,7 +27,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { boot, makeMedia, media, root, zip, ffprobe, tinyJpeg } from './helpers.js';
+import { boot, makeMedia, media, root, zip, ffprobe, tinyJpeg, bigPng } from './helpers.js';
 import { imageSize } from '../src/archive.js';
 
 const browser = { containers: ['mp4', 'webm'], video: ['h264', 'vp9'], audio: ['aac', 'mp3', 'opus'] };
@@ -672,6 +672,19 @@ test('looks: theme, library looks, seasons, uploads', async () => {
   assert.deepEqual([sb[0], sb[1]], [0xff, 0xd8]);
   assert.equal((await fetch(`${hf.base}/api/fit?src=${encodeURIComponent('https://example.com/x.jpg')}`)).status, 404);
   assert.equal((await fetch(`${hf.base}/api/fit?src=${encodeURIComponent('/uploads/../config.json')}`)).status, 404);
+  // Uploaded pictures get their screen-sized copies right after the upload, and ?w= sends one instead of the original.
+  const big = await hf.api('POST', '/api/studio/upload?name=big.png', bigPng());
+  const fitDir = path.join(hf.cfg.dataDir, 'cache', 'fit');
+  for (let i = 0; i < 100 && (fs.existsSync(fitDir) ? fs.readdirSync(fitDir).filter((n) => n.startsWith('l-')).length : 0) < 7; i++) await new Promise((r) => setTimeout(r, 100));
+  const full = await fetch(hf.base + big.url);
+  const sized = await fetch(`${hf.base}${big.url}?w=300`);
+  assert.equal(sized.status, 200);
+  assert.match(sized.headers.get('content-type'), /image\/jpeg/);
+  const sizedBuf = Buffer.from(await sized.arrayBuffer());
+  assert.ok(sizedBuf.length < Buffer.from(await full.arrayBuffer()).length, 'the copy is smaller than the original');
+  const tvBig = await fetch(`${hf.base}/api/fit?w=640&src=${encodeURIComponent(big.url)}`);
+  assert.equal(tvBig.status, 200);
+  assert.ok(fs.readdirSync(fitDir).filter((n) => n.startsWith('l-')).length >= 7, 'copies were made at upload');
   const tvd = (await hf.api('GET', '/api/boot')).look.theme;
   assert.deepEqual([tvd.tv.width, tvd.tv.stills, tvd.tv.effects, tvd.tv.rowItems, tvd.heroClips.tv], [1600, false, false, 12, false], 'TVs start light; videos keep playing');
   // TVs get the page laid out at a computer-like width from the first paint; other devices keep device-width.

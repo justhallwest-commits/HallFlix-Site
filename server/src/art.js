@@ -10,6 +10,7 @@ import { q, q1, getSetting, setSetting } from './db.js';
 import { HttpError, readJson } from './http.js';
 import { IMAGE_EXT } from './names.js';
 import { img } from './catalog.js';
+import * as fit from './fit.js';
 import * as tmdb from './tmdb.js';
 
 const exec = promisify(execFile);
@@ -56,6 +57,7 @@ async function store(buf, ext) {
   await fs.promises.mkdir(uploadsDir(), { recursive: true });
   const file = path.join(uploadsDir(), name);
   if (!fs.existsSync(file)) await fs.promises.writeFile(file, buf);
+  fit.warmUpload(file); // screen-sized copies in the background, ready before anyone opens the screen
   return `/uploads/${name}`;
 }
 function sniff(buf) {

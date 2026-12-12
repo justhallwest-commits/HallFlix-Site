@@ -206,6 +206,13 @@ async function tvPage(req, html) {
   return html.replace(/<meta name="viewport" content="[^"]*">/, `<meta name="viewport" content="width=${w}, viewport-fit=cover">`);
 }
 async function serveStatic(req, res, pathname) {
+  // ?w=<width> on an uploaded picture sends a copy about that wide (made at upload), not the full-size original.
+  const w = +new URL(req.url || '/', 'http://x').searchParams.get('w');
+  const upload = w > 0 && fit.uploadFile(pathname);
+  if (upload && fs.existsSync(upload)) {
+    const small = await fit.resizedLocal(upload, Math.min(2560, w));
+    if (small) return sendFile(req, res, small, { cache: 'public, max-age=604800', type: 'image/jpeg' });
+  }
   if (pathname.startsWith('/uploads/')) return sendFile(req, res, safeJoin(path.join(cfg.dataDir, 'uploads'), pathname.slice(9)), { cache: 'public, max-age=31536000, immutable' });
   if (pathname.startsWith('/plugins/')) return sendFile(req, res, safeJoin(plugins.pluginsDir(), pathname.slice(9)));
   let rel = pathname;
@@ -276,5 +283,8 @@ export async function startServer(port = cfg.port) {
   const first = setTimeout(() => scan.scanAll().catch(() => {}), 15e3);
   const timer = setInterval(() => scan.scanAll().catch(() => {}), 6 * 3600e3);
   first.unref(); timer.unref();
-  return { server, close: () => { clearTimeout(first); clearInterval(timer); return new Promise((res) => server.close(res)); } };
+  // Older uploads get their screen-sized copies once, in the background (new uploads get them as they arrive).
+  const warm = setTimeout(() => fit.warmAllUploads().catch(() => {}), 5e3);
+  warm.unref();
+  return { server, close: () => { clearTimeout(first); clearTimeout(warm); clearInterval(timer); return new Promise((res) => server.close(res)); } };
 }
