@@ -482,6 +482,58 @@ class RowRecycler @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
     }
 }
 
+/**
+ * The up-and-down list of rows on the home screen. Up and Down always go to the row next door, even when it has scrolled
+ * off the top and been unloaded (Android's own search would skip it and land on the top menu). Up from the first row
+ * goes on to whatever is above the list (the big picture's buttons or the menu), as before.
+ */
+class ColumnRecycler @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : RecyclerView(ctx, attrs) {
+    override fun focusSearch(focused: View, direction: Int): View? {
+        if (direction != View.FOCUS_UP && direction != View.FOCUS_DOWN) return super.focusSearch(focused, direction)
+        val item = findContainingItemView(focused) ?: return super.focusSearch(focused, direction)
+        val pos = getChildAdapterPosition(item)
+        val count = adapter?.itemCount ?: 0
+        if (pos == NO_POSITION) return super.focusSearch(focused, direction)
+        val target = if (direction == View.FOCUS_UP) pos - 1 else pos + 1
+        if (target < 0) return super.focusSearch(focused, direction) // the first row: on up to the buttons or the menu
+        if (target >= count) return focused // the last row: stay put
+        val x = centreX(focused)
+        findViewHolderForAdapterPosition(target)?.itemView?.let { row -> cardIn(row, x)?.let { return it } }
+        // Not loaded (scrolled away): bring it in, then focus it once it's laid out.
+        val once = object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                viewTreeObserver.removeOnGlobalLayoutListener(this)
+                findViewHolderForAdapterPosition(target)?.itemView?.let { row -> cardIn(row, x)?.requestFocus() }
+            }
+        }
+        viewTreeObserver.addOnGlobalLayoutListener(once)
+        (layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(target, 0)
+        return focused
+    }
+
+    private fun centreX(v: View): Int { val at = IntArray(2); v.getLocationOnScreen(at); return at[0] + v.width / 2 }
+
+    /** The card in a row nearest to x (so moving up and down keeps roughly the same column). */
+    private fun cardIn(row: View, x: Int): View? {
+        val list = findList(row) ?: return null
+        var best: View? = null
+        var bestD = Int.MAX_VALUE
+        for (i in 0 until list.childCount) {
+            val c = list.getChildAt(i)
+            if (!c.isFocusable || c.visibility != View.VISIBLE) continue
+            val d = kotlin.math.abs(centreX(c) - x)
+            if (d < bestD) { bestD = d; best = c }
+        }
+        return best
+    }
+
+    private fun findList(v: View): RecyclerView? {
+        if (v is RecyclerView) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) findList(v.getChildAt(i))?.let { return it }
+        return null
+    }
+}
+
 /** One card: artwork, a fallback title, an optional caption and a progress bar. */
 class CardHolder(val root: FrameLayout, val image: FocalImageView, val name: TextView, val caption: TextView?, val bar: View, val barTrack: View) : RecyclerView.ViewHolder(root)
 
