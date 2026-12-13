@@ -240,7 +240,7 @@ class TvHomeActivity : TvScreen() {
         }
 
         // The rows: the focused row's top always sits at the same height.
-        rows = RecyclerView(this).apply {
+        rows = ColumnRecycler(this).apply {
             layoutManager = LeadLayoutManager(this@TvHomeActivity, RecyclerView.VERTICAL, 0)
             itemAnimator = null
             clipToPadding = false
