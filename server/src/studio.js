@@ -198,6 +198,7 @@ export function routes(r) {
     const b = await readJson(req);
     if (!b.name?.trim() || !look.validDate(b.starts) || !look.validDate(b.ends)) throw new HttpError(400, 'A season needs a name, a start date and an end date');
     if (b.look?.theme) b.look = { ...b.look, theme: checkTheme(b.look.theme, { unknown: 'keep' }).theme };
+    ident.tvCopies(b.look || {}); // the season's sign-in art, videos and music: lighter copies ready before it starts
     if (b.id) return q1('update seasons set name=$1, starts=$2, ends=$3, enabled=$4, look=$5::jsonb where id=$6 returning *', [b.name.trim(), b.starts, b.ends, b.enabled !== false, JSON.stringify(b.look || {}), b.id]);
     return q1('insert into seasons (name, starts, ends, enabled, look) values ($1,$2,$3,$4,$5::jsonb) returning *', [b.name.trim(), b.starts, b.ends, b.enabled !== false, JSON.stringify(b.look || {})]);
   }, admin);

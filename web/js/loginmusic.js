@@ -2,7 +2,7 @@
 // They fade in, play in order or shuffled, and fade out as someone signs in. Browsers may block sound until the first
 // tap or key press; then the music starts on that first touch, and the button says "Play music" until it does.
 // Each viewer's pause is remembered on their device.
-import { $, esc, on, state, themeNow } from './core.js';
+import { $, esc, on, state, themeNow, tvSrc } from './core.js';
 
 const KEY = 'hf_login_music';
 let audio = null, order = [], at = 0, conf = null, ramp = 0, waiting = null, playlistKey = '', level = 1;
@@ -64,7 +64,7 @@ function paint() {
 function load(i) {
   at = (i + order.length) % order.length;
   const t = conf.list[order[at]];
-  audio.src = t.url;
+  audio.src = tvSrc(t.url); // TVs and phones get the lighter MP3 copy when the server has made one
   audio.loop = order.length === 1;
 }
 

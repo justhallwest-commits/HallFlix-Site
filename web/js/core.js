@@ -243,6 +243,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   // unless Studio → TVs asks for still pictures.
   if (bg && isTV() && (TV.stills === true || !isMoving(bg))) bg = tvPic(bg, Math.min(1920, (+TV.width || 1600) * 1.2));
   else if (bg && !isMoving(bg)) bg = wide(bg); // a screen-sized copy of an uploaded picture, not the full-size original
+  else if (bg && isVideo(bg)) bg = tvSrc(bg); // a background video: the lighter copy on TVs and phones
   const dim = signedOut ? (t.login?.dim ?? 0.45) : (lib.dim ?? t.background?.dim ?? 0.6);
   const layer = $('#backdrop');
   layer.classList.toggle('has-image', !!bg);
@@ -299,8 +300,18 @@ export function wide(url) {
 }
 
 export const isTV = () => /AFT|Android TV|GoogleTV|BRAVIA|SmartTV|Tizen|Web0S/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('tv');
-/** On a TV, the smaller TV copy of an uploaded picture or video when the server has made one (see server/src/ident.js). */
-export const tvSrc = (u) => (u && isTV() && state.boot?.tvIdents?.[u]) || u;
+/** A TV, a phone or tablet, or the Android app: screens that get the lighter copies of the sign-in screens' files. */
+export const wantsLite = () => isTV() || !!window.HallFlixNative || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+/**
+ * On a TV, phone or tablet, the server's lighter copy of an uploaded sign-in picture, video or song when it has made one
+ * (see server/src/ident.js): WebP pictures that fit the screen, 1080p H.264 videos that start playing straight away,
+ * and 160 kbps MP3 songs. Computers keep the originals.
+ */
+export const tvSrc = (u) => (u && wantsLite() && state.boot?.tvIdents?.[u]) || u;
+/** Start downloading pictures now (decoded and kept by the browser), so a later screen shows them without waiting. */
+export function warmPics(urls) {
+  return [...new Set(urls.filter(Boolean))].map((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); return im; });
+}
 /**
  * On a TV, a picture comes as a still JPEG no wider than needed (see server/src/fit.js). Elsewhere, an uploaded or NAS
  * picture comes as a copy about that wide (sharper on high-density screens), and anything else as it is.

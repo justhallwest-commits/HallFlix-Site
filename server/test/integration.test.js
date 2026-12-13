@@ -292,6 +292,32 @@ test('look history: every save is kept and can be put back; a look file can be t
   await hf.api('PUT', '/api/studio/theme', { theme: start });
 });
 
+test('sign-in screens: character art becomes a smaller WebP that keeps its see-through parts, and big songs a light MP3', async () => {
+  const art = path.join(os.tmpdir(), 'hf-fighter.png'); // a 3000 px see-through PNG, like character art
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=3000x2000', '-vf', 'format=rgba,geq=r=r(X\\,Y):g=g(X\\,Y):b=b(X\\,Y):a=if(lt(X\\,1500)\\,255\\,0)', '-frames:v', '1', art]);
+  const song = path.join(os.tmpdir(), 'hf-theme.wav');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=6', '-ac', '2', '-ar', '44100', song]);
+  const pic = await hf.api('POST', '/api/studio/upload?name=fighter.png', fs.readFileSync(art));
+  const wav = await hf.api('POST', '/api/studio/upload?name=theme.wav', fs.readFileSync(song));
+  const theme = (await hf.api('GET', '/api/studio/look')).theme;
+  const login = { ...(theme.login || {}), arena: { ...(theme.login?.arena || {}), cast: { 1: { full: pic.url } } }, music: { enabled: true, tracks: [{ url: wav.url, name: 'Theme' }] } };
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, login } });
+  let map = {};
+  for (let i = 0; i < 120 && !(map[pic.url] && map[wav.url]); i++) { map = (await hf.api('GET', '/api/boot')).tvIdents || {}; if (!(map[pic.url] && map[wav.url])) await new Promise((r) => setTimeout(r, 250)); }
+  assert.equal(map[pic.url], pic.url.replace(/\.png$/, '.lite.webp'));
+  assert.equal(map[wav.url], wav.url.replace(/\.wav$/, '.lite.mp3'));
+  const got = path.join(os.tmpdir(), 'hf-fighter.lite.webp');
+  fs.writeFileSync(got, Buffer.from(await (await fetch(hf.base + map[pic.url])).arrayBuffer()));
+  const p = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', got])).streams[0];
+  assert.ok(p.width <= 1920 && p.height <= 1440, `fits a TV screen (${p.width}x${p.height})`);
+  assert.equal(p.pix_fmt, 'yuva420p', 'the see-through parts stay see-through');
+  assert.ok(fs.statSync(got).size < fs.statSync(art).size, 'smaller than the PNG');
+  const mp3 = await fetch(hf.base + map[wav.url]);
+  assert.equal(mp3.status, 200);
+  assert.ok(+mp3.headers.get('content-length') < fs.statSync(song).size, 'smaller than the WAV');
+  await hf.api('PUT', '/api/studio/theme', { theme });
+});
+
 test('welcome ident: due once after each new sign-in, decided by the server', async () => {
   const login = async () => {
     const r = await fetch(`${hf.base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Jus', password: 'reel-2026' }) });

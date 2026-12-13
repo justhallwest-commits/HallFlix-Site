@@ -3,13 +3,22 @@
 // Pressing START (a click, a tap, or any key on a keyboard or TV remote) flashes the screen, plays the cinematic video
 // if one was uploaded, then fades into the sign-in page. The sign-in music starts on the title screen and keeps playing
 // through the video and the sign-in page: it is the same song the whole way, never restarted.
-import { $, esc, on, state, themeNow, logoUrl, tvSrc } from './core.js';
+import { $, esc, on, state, themeNow, logoUrl, tvSrc, warmPics } from './core.js';
 import { startLoginMusic, setMusicLevel } from './loginmusic.js';
 import * as feel from './feel.js';
 
 const SEEN = 'hf_title_seen';
 let passed = false; // gone past it on this page (the Studio's preview shows it again each time the Sign-in page is chosen there)
 let unwatch = null;
+let warmed = []; // pictures being fetched for the sign-in page (kept here so the browser doesn't drop them half-way)
+
+/** The sign-in page's pictures (character art, header and bar art, logo), as the lighter copies where there are any. */
+function signinPics(t) {
+  const L = t?.login || {}, A = L.arena || {};
+  const cast = Object.values(A.cast || {}).flatMap((c) => (c && typeof c === 'object' ? [c.full, c.portrait, c.tile] : []));
+  return [L.logo, A.headerImage, A.titleImage, A.barImage, A.emblem, A.portraitFrame, ...cast]
+    .filter((u) => typeof u === 'string' && u && !isVideo(u)).map(tvSrc);
+}
 
 const isVideo = (u) => /\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(String(u || ''));
 const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -94,6 +103,16 @@ export function showTitle({ done = () => {}, hold = false }) {
   el.classList.toggle('ts-hold', hold);
   paint();
   startLoginMusic(themeNow(), { preview, auto: !!titleLook(themeNow()).autoMusic });
+  // While the title screen is up, get what comes next: the cinematic starts downloading now, so START doesn't wait on a
+  // black screen, and the sign-in page's character art is fetched and decoded, so it appears at once.
+  let pre = null;
+  if (!hold && S.video) {
+    pre = document.createElement('video');
+    pre.preload = 'auto'; pre.muted = true; pre.playsInline = true;
+    pre.src = tvSrc(S.video);
+    pre.load();
+  }
+  if (!hold) warmed = warmPics(signinPics(themeNow()));
   if (!preview) btn.focus({ preventScroll: true });
 
   // The Studio's live preview: redraw as the look changes; switching the title screen off goes straight to sign-in.
@@ -195,7 +214,15 @@ export function showTitle({ done = () => {}, hold = false }) {
     document.body.insertAdjacentHTML('beforeend', `<div class="ts-cine"><video playsinline autoplay preload="auto" ${own ? '' : 'muted'}
       disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback"
       poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><button class="btn skip" type="button">Skip</button></div>`);
-    const box = $('.ts-cine'), v = $('video', box);
+    const box = $('.ts-cine');
+    // The video fetched while the title screen was up takes the place of the empty one, so it plays from what's loaded.
+    if (pre && pre.getAttribute('src') === tvSrc(S.video)) {
+      const blank = $('video', box);
+      for (const a of blank.attributes) pre.setAttribute(a.name, a.value);
+      pre.muted = !own;
+      blank.replaceWith(pre);
+    }
+    const v = $('video', box);
     let over = false, stall = 0;
     const end = () => {
       if (over) return;
@@ -220,7 +247,7 @@ export function showTitle({ done = () => {}, hold = false }) {
     box.addEventListener('click', end);
     $('.skip', box).addEventListener('click', (e) => { e.stopPropagation(); end(); });
     stall = setTimeout(() => { if (!box.classList.contains('on')) end(); }, 10000); // never stuck on black
-    v.src = tvSrc(S.video); // TVs play the server's 1080p H.264 copy
+    if (v.getAttribute('src') !== tvSrc(S.video)) v.src = tvSrc(S.video); // TVs and phones play the server's 1080p H.264 copy
     v.play().catch(() => {
       // A browser that blocks the video's sound: play it silently instead (the music comes back for it).
       if (own) { v.muted = true; setMusicLevel(1, 600); v.play().catch(end); } else end();

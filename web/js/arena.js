@@ -55,7 +55,7 @@ const STAR = raw(`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" s
   <circle cx="50" cy="50" r="19"/><circle cx="50" cy="50" r="11" stroke-dasharray="4 3"/></g>
   <path fill="currentColor" d="M50 0 L54 44 L100 50 L54 56 L50 100 L46 56 L0 50 L46 44Z" opacity=".95"/>
   <path fill="currentColor" d="M50 26 L52 48 L74 50 L52 52 L50 74 L48 52 L26 50 L48 48Z" opacity=".5" transform="rotate(45 50 50)"/></svg>`);
-const emblem = (A) => (A.emblem ? html`<img src="${A.emblem}" alt="" draggable="false">` : STAR);
+const emblem = (A) => (A.emblem ? html`<img src="${tvSrc(A.emblem)}" alt="" draggable="false">` : STAR);
 
 // ---------- Switching profiles with a glitch (login.arena.switchFx) ----------
 // The new picture arrives with red and cyan copies split apart over it, two copies of it torn into thin slices and shoved
@@ -109,11 +109,11 @@ export function mountArena({ profiles, preview, signIn, others }) {
 
   const shell = () => {
     app.innerHTML = String(html`<div class="login arena" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${A.layout === 'roster' ? 'roster' : 'versus'}">
-      ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${themeNow()?.login?.logo || logoUrl()}" alt="">` : ''}
+      ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${tvSrc(themeNow()?.login?.logo) || logoUrl()}" alt="">` : ''}
       <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${tvSrc(A.headerImage)}" alt="">` : html`<i class="ar-plate"></i>`}
         <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${tvSrc(A.titleImage)}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
       <div class="ar-figure" aria-hidden="true"></div>
-      <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div>${A.portraitFrame ? html`<img class="ar-pframe" src="${A.portraitFrame}" alt="">` : ''}</div>
+      <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div>${A.portraitFrame ? html`<img class="ar-pframe" src="${tvSrc(A.portraitFrame)}" alt="">` : ''}</div>
         <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div></section>
       <div class="ar-grid" role="listbox" aria-label="Profiles">${profiles.map((p, i) => {
         const a = artOf(p, A);
@@ -127,7 +127,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
         <div class="err" role="alert"></div><button type="submit" hidden></button></form>
       <div class="ar-more" hidden><div class="box"></div></div>
       ${A.bar === false ? html`<button class="ar-link" data-more>Other ways to sign in</button>` : ''}
-      <footer class="ar-bar" ${A.bar === false ? raw('hidden') : ''}>${A.barImage ? html`<img class="ar-skin" src="${A.barImage}" alt="">` : html`<i class="ar-plate"></i>`}
+      <footer class="ar-bar" ${A.bar === false ? raw('hidden') : ''}>${A.barImage ? html`<img class="ar-skin" src="${tvSrc(A.barImage)}" alt="">` : html`<i class="ar-plate"></i>`}
         <button class="ar-btn back" data-back><i>«</i><span></span></button><span class="ar-emblem">${emblem(A)}</span>
         <button class="ar-btn go" data-go><span></span><i>»</i></button></footer>
     </div>`);
