@@ -284,7 +284,15 @@ export async function startServer(port = cfg.port) {
   const timer = setInterval(() => scan.scanAll().catch(() => {}), 6 * 3600e3);
   first.unref(); timer.unref();
   // Older uploads get their screen-sized copies once, in the background (new uploads get them as they arrive).
-  const warm = setTimeout(() => fit.warmAllUploads().catch(() => {}), 5e3);
+  const warm = setTimeout(async () => {
+    // The sign-in screens' lighter copies (character art, title screen, cinematic, music) for the everyday look and every
+    // season, so the first visit after an update or a season change doesn't wait for them.
+    try {
+      ident.tvCopies(await getSetting('theme', {}));
+      for (const s of await q('select look from seasons')) ident.tvCopies(s.look);
+    } catch (e) { console.warn('[ident] startup copies', e.message); }
+    await fit.warmAllUploads().catch(() => {});
+  }, 5e3);
   warm.unref();
   return { server, close: () => { clearTimeout(first); clearTimeout(warm); clearInterval(timer); return new Promise((res) => server.close(res)); } };
 }
