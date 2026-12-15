@@ -327,7 +327,10 @@ export async function show(name, arg) {
     else if (name === 'collection') { setNav(''); applyLook(state.look, null); await browse.collection(view(), +arg); }
     else if (name === 'wrapped') { setNav(''); applyLook(state.look, null); await browse.wrapped(view(), arg); }
     else await home();
-   } catch (e) { view().innerHTML = String(html`<div class="page"><div class="empty"><h2>Something went wrong</h2><p>${e.message}</p></div></div>`); }
+   } catch (e) {
+     const v = view(); // gone if the page was swapped out meanwhile (the Studio preview jumping to the sign-in page)
+     if (v) v.innerHTML = String(html`<div class="page"><div class="empty"><h2>Something went wrong</h2><p>${e.message}</p></div></div>`);
+   }
    scrollTo(0, keepY);
   };
   // Pages cross-fade into each other where the browser can do it cheaply; TVs and reduced-motion get a plain swap.

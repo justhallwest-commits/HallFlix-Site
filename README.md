@@ -87,6 +87,39 @@ A self-hosted media service with its own server, web app and design Studio. It r
 
 Install on a UGREEN NAS: [docker/INSTALL.md](docker/INSTALL.md).
 
+## Studio map
+
+The Studio's menu is grouped by job. Press <kbd>/</kbd> (or Ctrl+K) anywhere in the Studio to search every setting by name:
+the result opens the right page and tab and points at the setting. Blur, shade, fine position nudges and custom CSS are tucked
+away until **Show advanced settings** (bottom of the menu) is on; each card says how many it is hiding.
+
+| Group | Page | What it's for | Code |
+| --- | --- | --- | --- |
+| | **Dashboard** | What needs a look (scan problems, titles without details or posters, pre-roll gaps, disk space, a newer build, apps behind, a season coming up), each with a button to where it's fixed; library counts; shortcuts | `pages.overview` in `web/studio/studio.js`, `server/src/attention.js` |
+| Media | **Libraries** | Folders, scans, refreshing details, removed titles | `pages.libraries` |
+| | **Metadata** | Find titles and change many at once; pre-roll tag column and filter; spreadsheet import/export; undo | `metadata` in `web/studio/tools.js` |
+| | **Artwork** | Posters, backdrops, logos, thumbs, library tiles, screensaver | `artwork` in `tools.js` |
+| | **Collections** | Franchises, marathons and director sets | `pages.collections` |
+| Playback | **Pre-rolls** | Clips, tags, rules and schedules, coverage, test, activity, backup | `prerolls` in `tools.js`, `server/src/prerolls.js` |
+| | **Idents** | Shortcut to Look and feel › Ident before a feature | |
+| | **Subtitles** | Subtitle services and languages | `pages.subtitles` |
+| Appearance | **Look and feel** | The whole app's look (and per phone/TV), with a tab per library | `pages.look` |
+| | **Sign-in and title screen** | Look and feel's Sign-in page tab: style, character select, title screen, music, after signing in | `signinCards` |
+| | **Home screen** | Sections on Home, spotlight, announcement | `pages.home` |
+| | **Seasons and holidays** | The year at a glance (looks and dated pre-roll rules), each season's look, backgrounds, sign-in music and the pre-rolls in its dates | `pages.seasons` |
+| | **Theme gallery** / **Fire TV app** | Ready-made looks; the native Fire TV screens | `gallery.js`, `tvapp.js` |
+| People | **Profiles** / **Parental controls** / **Devices** | Who watches, what they can see, where they're signed in | `pages.profiles`, `guard` in `tools.js`, `system.js` |
+| Services | **Ratings** / **Lyrics** / **Plugins** | Online services and add-ons | `pages.ratings`, `pages.lyrics`, `pages.plugins` |
+| System | **Health and scans** / **Settings and apps** | Disks, addresses, skipped files; TMDb key, app downloads, home address | `system.js`, `pages.settings` |
+
+Addresses can name a tab or a filter, so links from the dashboard land on the right view: `#look/signin`, `#look/lib-3`,
+`#prerolls/coverage`, `#artwork/missing=poster`, `#metadata/missing=tmdb`, `#metadata/preroll=none`.
+
+The menu, search, the Basic/Advanced switch, the "Jump to" bar on long pages and the unsaved-changes guard (a warning before
+leaving a page with changes that aren't saved, and the same Save / Revert bar on every page that saves with a button) live in
+`web/studio/organize.js`. A new page needs an entry in its `NAV` list and a `pages.<id>` function; search finds its settings by
+itself. To tuck a new fine-tuning setting under Advanced, match its `data-path` in `ADVANCED` there.
+
 ## Layout
 
 | Folder | What it is |
@@ -100,5 +133,6 @@ Install on a UGREEN NAS: [docker/INSTALL.md](docker/INSTALL.md).
 
 ```
 cd server && npm install
-DATABASE_URL=postgres://user@localhost/hallflix_test npm test    # needs Postgres and ffmpeg
+DATABASE_URL=postgres://user@localhost/hallflix_test npm test    # needs Postgres, ffmpeg, poppler-utils and bsdtar (libarchive-tools)
+DATABASE_URL=postgres://user@localhost/hallflix_dev node test/dev.js  # a sample HallFlix on http://127.0.0.1:8790 (Jus / reel-2026)
 ```

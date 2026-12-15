@@ -31,4 +31,6 @@ export const cfg = {
   // The address HallFlix is reached at from the internet (checked on Studio → Health).
   publicUrl: env.HALLFLIX_PUBLIC_URL ?? 'https://new.hallflix.net',
   version: '0.1.0',
+  // The commit this image was built from (CI passes it in); the Studio dashboard compares it with the newest build.
+  sha: String(env.HALLFLIX_SHA || '').slice(0, 7),
 };

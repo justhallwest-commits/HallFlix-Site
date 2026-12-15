@@ -1441,6 +1441,7 @@ a.rating:hover { background: rgba(var(--text-rgb), 0.12); transform: translateY(
 .bg-panel header b { flex: 1; font-family: var(--font-display); font-size: 17px; }
 .bg-panel footer span { flex: 1; }
 .bg-panel footer .linkbtn { margin: 0; font-size: 12.5px; }
+.bg-panel .bg-more { font-size: 12px; color: var(--muted); margin: 2px 0 10px; line-height: 1.45; } .bg-panel .bg-more a { color: var(--accent); }
 .bg-now { aspect-ratio: 16 / 7; border-radius: 10px; background: rgba(var(--text-rgb), 0.06) center / cover no-repeat; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; border: 1px solid rgba(var(--text-rgb), 0.1); }
 .bg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .bg-btns label.btn { cursor: pointer; }

@@ -611,3 +611,90 @@ details.cast > summary::-webkit-details-marker { display: none; }
 details.cast > summary::before { content: '▸'; transition: transform 0.2s; opacity: 0.7; }
 details.cast[open] > summary::before { transform: rotate(90deg); }
 details.cast > summary .muted { margin-left: auto; }
+
+/* ---------- Menu grouped by job, search, Basic / Advanced (organize.js) ---------- */
+.side { gap: 2px; }
+.navgroup { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; }
+.navgroup h4 { margin: 10px 12px 4px; font: 600 10.5px/1 'Inter', system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(163, 159, 196, 0.62); }
+.side a.nav { padding: 7px 12px; }
+.side .search { position: relative; margin: 0 2px 8px; }
+.side .search input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 30px 8px 32px; font-size: 13.5px; outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a39fc4' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-size: 15px; background-position: 10px 50%; }
+.side .search input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(53, 208, 208, 0.15); }
+.side .search input::-webkit-search-cancel-button { display: none; }
+.side .search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.side .search input:focus + kbd, .side .search input:not(:placeholder-shown) + kbd { display: none; }
+kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; font: 600 11px/16px 'Inter', sans-serif; color: var(--muted); text-align: center; background: var(--panel2); }
+.sr { position: fixed; z-index: 70; left: 14px; top: 112px; width: min(460px, calc(100vw - 28px)); max-height: min(70vh, 560px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); padding: 6px; }
+.sr .hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+.sr .hit b { display: block; font-weight: 600; font-size: 14px; }
+.sr .hit small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.sr .hit.on, .sr .hit:hover { background: var(--panel2); }
+.sr .hit.on { box-shadow: inset 2px 0 0 var(--cyan); }
+.sr mark { background: none; color: var(--cyan); }
+.sr .sr-note { padding: 10px; }
+.advtag { font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--violet); border: 1px solid rgba(179, 68, 214, 0.5); border-radius: 99px; padding: 0 6px; margin-left: 6px; vertical-align: 1px; }
+.advsw { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin: 6px 0 2px; font-size: 13px; color: var(--muted); cursor: pointer; border-radius: 9px; }
+.advsw:hover { background: var(--panel2); color: var(--text); }
+.advsw input { accent-color: var(--cyan); width: 15px; height: 15px; margin: 0; }
+body:not(.adv-on) main .adv, body:not(.adv-on) main .adv-card { display: none !important; }
+body.adv-on main .f.adv > span:first-child, body.adv-on main label.check.adv { box-shadow: inset 2px 0 0 rgba(179, 68, 214, 0.55); padding-left: 8px; }
+.advmore { display: block; margin: 10px 0 0; background: none; border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; color: var(--muted); font-size: 12.5px; cursor: pointer; width: 100%; text-align: left; }
+.advmore:hover { color: var(--text); border-color: var(--violet); }
+.advnote { margin: 4px 2px 16px; }
+/* Jump to a section, on long pages */
+.toc { position: sticky; top: -1px; z-index: 5; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 14px; padding: 8px 0;
+  background: linear-gradient(var(--bg) 82%, transparent); }
+.toc::-webkit-scrollbar { display: none; }
+.toc > span { flex: none; margin-right: 2px; }
+.toc button { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 4px 11px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.toc button:hover { color: var(--text); border-color: var(--cyan); }
+main .card { scroll-margin-top: 58px; }
+.found { animation: found 2.2s ease; border-radius: 10px; }
+@keyframes found { 0%, 35% { box-shadow: 0 0 0 2px var(--cyan), 0 0 24px rgba(53, 208, 208, 0.35); background-color: rgba(53, 208, 208, 0.07); } 100% { box-shadow: 0 0 0 2px transparent; background-color: transparent; } }
+/* The same save bar on every page that saves with a button */
+.gsave { position: fixed; z-index: 55; right: 24px; bottom: 20px; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; background: var(--panel2);
+  border: 1px solid var(--cyan); border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); }
+.gsave > span { display: grid; margin-right: 6px; line-height: 1.3; }
+.gsave[hidden] { display: none; }
+
+/* ---------- Dashboard ---------- */
+.attn h2 { display: flex; align-items: center; gap: 8px; }
+.attn-row { align-items: flex-start; }
+.attn-row > .pill { flex: none; min-width: 46px; text-align: center; margin-top: 2px; }
+.attn-row .grow { display: grid; gap: 2px; }
+.attn-row .grow span { color: var(--muted); font-size: 13.5px; white-space: normal; overflow: visible; text-overflow: clip; }
+.pill.warn { color: #f5c26b; border-color: rgba(245, 194, 107, 0.45); }
+.allclear { display: grid; gap: 4px; padding: 14px 16px; border-radius: 10px; background: rgba(74, 222, 128, 0.07); border: 1px solid rgba(74, 222, 128, 0.3); }
+.allclear b { color: var(--ok); }
+a.stat { color: inherit; }
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.shortcuts a { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-weight: 500; }
+.shortcuts a:hover { border-color: var(--cyan); }
+.shortcuts a span { font-size: 18px; }
+
+/* ---------- Seasons: the year at a glance ---------- */
+.yr { --yrlab: 124px; position: relative; margin-top: 12px; }
+.yr-row { display: grid; grid-template-columns: var(--yrlab) 1fr; align-items: center; min-height: 26px; }
+.yr-row > span { font-size: 13px; padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yr-track { position: relative; height: 18px; border-left: 1px solid var(--line); background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 12 - 1px), rgba(43, 38, 80, 0.7) calc(100% / 12 - 1px) calc(100% / 12)); }
+.yr-head .yr-track { height: 22px; background: none; border: 0; }
+.yr-head b { position: absolute; top: 2px; font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; }
+.yb { position: absolute; top: 3px; height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.yb.look { cursor: pointer; } .yb.look:hover { filter: brightness(1.25); }
+.yb.preroll { background: repeating-linear-gradient(135deg, #ff7a3d 0 5px, #e8b84a 5px 10px); height: 8px; top: 5px; }
+.yb.off { opacity: 0.3; }
+.yb.now { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--cyan); }
+.yr-today { position: absolute; top: 18px; bottom: 0; width: 2px; background: var(--bad); box-shadow: 0 0 8px var(--bad); pointer-events: none; }
+.key { display: inline-block; width: 18px; height: 8px; border-radius: 3px; vertical-align: 1px; }
+.key.look { background: linear-gradient(90deg, var(--cyan), var(--violet)); } .key.preroll { background: repeating-linear-gradient(135deg, #ff7a3d 0 4px, #e8b84a 4px 8px); }
+
+@media (max-width: 980px) {
+  .navgroup { display: contents; } .navgroup h4, .advsw { display: none; }
+  .side .search { margin: 0 6px 0 0; min-width: 170px; flex: none; }
+  .sr { top: 58px; }
+  .gsave { left: 12px; right: 12px; bottom: 12px; }
+  .yr { --yrlab: 96px; }
+}

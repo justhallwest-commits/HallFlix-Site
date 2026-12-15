@@ -36,6 +36,8 @@ import { versionedPage } from './webpage.js';
 import * as ratingsMod from './ratings.js';
 import * as videosMod from './videos.js';
 import * as subtitlesMod from './subtitles.js';
+import * as attentionMod from './attention.js';
+import { APPS, latestBuild } from './releases.js';
 import { IMAGE_EXT } from './names.js';
 import { themeFileSchema } from './themespec.js';
 
@@ -135,24 +137,14 @@ subtitlesMod.routes(r);
 musicMod.routes(r);
 devicesMod.routes(r);
 galleryMod.routes(r);
+attentionMod.routes(r);
 
 // TMDb artwork, fetched once and then served from the NAS.
 const SIZES = new Set(['w185', 'w300', 'w342', 'w500', 'w780', 'w1280', 'original']);
 const fetching = new Map();
 // Short links for installing the apps: type <server>/get/android into Downloader on a Fire TV.
-const APPS = 'https://github.com/justhallwest-commits/HallFlix-Site/releases/download/apps';
-
 // The newest Android app (version.json, published with each build): the app checks it to offer "Update available".
-let latestApp = null;
-r.get('/api/app/latest', async () => {
-  if (!latestApp || Date.now() - latestApp.at > 15 * 60e3) {
-    try {
-      const v = await (await fetch(`${APPS}/version.json`, { signal: AbortSignal.timeout(8000) })).json();
-      latestApp = { at: Date.now(), data: { versionCode: +v.versionCode || 0, versionName: String(v.versionName || ''), signer: String(v.signer || ''), apk: `${APPS}/hallflix.apk`, built: v.built || null } };
-    } catch { if (!latestApp) return { versionCode: 0, apk: `${APPS}/hallflix.apk`, error: 'The newest version couldn’t be checked' }; }
-  }
-  return latestApp.data;
-}, open);
+r.get('/api/app/latest', async () => latestBuild(), open);
 r.get('/get/:app', async ({ res, params }) => {
   const file = { android: 'hallflix.apk', apk: 'hallflix.apk', roku: 'hallflix-roku.zip' }[params.app];
   if (!file) throw new HttpError(404, 'Not found');

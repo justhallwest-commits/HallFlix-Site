@@ -43,6 +43,7 @@ async function edit(id) {
       <label class="bg-r"><span>Blur <output>${val('blur', theme.blur || 0)}px</output></span><input type="range" min="0" max="30" step="1" value="${val('blur', theme.blur || 0)}" data-bgk="blur"></label>
       <div class="bg-r"><span>Shade</span><div class="seg">${SHADES.map(([k, n]) => html`<button data-bgshade="${k}" class="${val('shade', theme.shade || 'even') === k ? 'on' : ''}">${n}</button>`)}</div></div>
       <div class="bg-r"><span>Keep in view</span><div class="seg">${PLACES.map(([k, n]) => html`<button data-bgplace="${k}" class="${val('position', 'center') === k ? 'on' : ''}">${n}</button>`)}</div></div>
+      <p class="bg-more">Quick changes here. The tile, logo, rows and accent colours for ${lib.name} live in <a href="/studio#look/lib-${lib.id}">Studio › Look and feel › ${lib.name}</a>, and this background shows there too.</p>
       <footer><button class="linkbtn" data-bgreset>Use the whole-app look</button><span></span><button class="btn" data-bgx>Cancel</button><button class="btn primary" data-bgsave>Save</button></footer>`);
   };
   const preview = () => {
