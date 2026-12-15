@@ -698,3 +698,11 @@ a.stat { color: inherit; }
   .gsave { left: 12px; right: 12px; bottom: 12px; }
   .yr { --yrlab: 96px; }
 }
+
+/* ---------- Devices: sign out several at once ---------- */
+.tbl.devices th.tick, .tbl.devices td.tick { width: 30px; padding-right: 0; }
+.tbl.devices input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--cyan); cursor: pointer; vertical-align: middle; }
+.tbl.devices tr.picked td { background: rgba(53, 208, 208, 0.07); }
+.bulkbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px;
+  background: var(--panel2); border: 1px solid var(--cyan); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.bulkbar .grow { flex: 1; }

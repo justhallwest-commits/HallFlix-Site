@@ -253,6 +253,41 @@ test('Studio devices and health: signed-in devices with their app and connection
   assert.equal(typeof h.counts.movies, 'number');
 });
 
+test('Studio devices: signing out several at once, never the browser asking', async () => {
+  const UA = { tv: 'Mozilla/5.0 (Linux; Android 9; AFTMM) Chrome/120 HallFlixApp/1.4 Android TV', phone: 'Mozilla/5.0 (Linux; Android 14; SM-S918B) Chrome/120 HallFlixApp/1.4 Mobile' };
+  const signIn = async (ua) => {
+    const r = await fetch(`${hf.base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': ua }, body: JSON.stringify({ name: 'Jus', password: 'reel-2026' }) });
+    const tok = /hf_token=([^;]+)/.exec(r.headers.get('set-cookie') || '')?.[1];
+    await fetch(`${hf.base}/api/boot`, { headers: { authorization: `Bearer ${tok}`, 'user-agent': ua } });
+    return tok;
+  };
+  const alive = async (tok) => (await fetch(`${hf.base}/api/boot`, { headers: { authorization: `Bearer ${tok}` } }).then((x) => x.json())).profile !== null;
+  const toks = [await signIn(UA.tv), await signIn(UA.phone), await signIn(UA.phone)];
+  let d = await hf.api('GET', '/api/studio/devices');
+  const me = d.devices.find((x) => x.current);
+  const others = d.devices.filter((x) => !x.current);
+  assert.ok(others.length >= 3);
+  // Two of them, plus this browser and some junk: only the two go.
+  const two = others.slice(0, 2).map((x) => x.id);
+  let r = await hf.api('POST', '/api/studio/devices/signout', { ids: [...two, me.id, 'not-an-id', two[0]] });
+  assert.equal(r.signedOut, 2);
+  assert.equal(r.kept, 1, 'the browser asking is kept');
+  d = await hf.api('GET', '/api/studio/devices');
+  assert.ok(d.devices.some((x) => x.current), 'still signed in to the Studio');
+  assert.ok(!d.devices.some((x) => two.includes(x.id)), 'the two are gone');
+  // Everything else.
+  r = await hf.api('POST', '/api/studio/devices/signout', { ids: d.devices.map((x) => x.id) });
+  assert.equal(r.signedOut, d.devices.length - 1);
+  for (const t of toks) assert.equal(await alive(t), false, 'each device has to sign in again');
+  d = await hf.api('GET', '/api/studio/devices');
+  assert.deepEqual(d.devices.map((x) => x.current), [true], 'only this browser is left');
+  assert.equal((await hf.api('POST', '/api/studio/devices/signout', {})).signedOut, 0, 'nothing ticked, nothing signed out');
+  // Admins only.
+  const keep = hf.getCookie(); hf.setCookie('');
+  assert.equal((await fetch(`${hf.base}/api/studio/devices/signout`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: two }) })).status, 401);
+  hf.setCookie(keep);
+});
+
 test('theme gallery: looks and Fire TV layouts listed, and an unreachable online catalog is reported, not fatal', async () => {
   await hf.api('PUT', '/api/studio/gallery', { catalogUrl: 'https://127.0.0.1:9/none.json' });
   const g = await hf.api('GET', '/api/studio/gallery?refresh=1');
