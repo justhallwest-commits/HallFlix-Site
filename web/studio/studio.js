@@ -4,6 +4,7 @@ import * as tools from './tools.js';
 import { tvApp } from './tvapp.js';
 import { devicesPage, healthPage } from './system.js';
 import { galleryPage } from './gallery.js';
+import { NAV, PAGE_IDS, organize } from './organize.js';
 import { EVENTS, PACK_NAMES, playSound } from '/js/sounds.js';
 
 const root = $('#studio');
@@ -56,10 +57,6 @@ const niceDate = (md) => {
 };
 const mins = (s) => (s >= 60 ? `${Math.round(s / 60)} min` : `${Math.round(s || 0)} sec`);
 
-const PAGES = [
-  ['overview', 'Overview'], ['libraries', 'Libraries'], ['artwork', 'Artwork'], ['metadata', 'Metadata'], ['home', 'Home screen'], ['collections', 'Collections'],
-  ['look', 'Look and feel'], ['gallery', 'Theme gallery'], ['tvapp', 'Fire TV app'], ['seasons', 'Seasons'], ['prerolls', 'Pre-rolls'], ['guard', 'Parental controls'], ['profiles', 'Profiles'], ['lyrics', 'Lyrics'], ['ratings', 'Ratings'], ['subtitles', 'Subtitles'], ['plugins', 'Plugins'], ['devices', 'Devices'], ['health', 'Health'], ['settings', 'Settings'],
-];
 let timer = null; // the current page's refresh timer, cleared on every page change
 
 // ---------- small building blocks ----------
@@ -358,57 +355,107 @@ function browse({ files } = {}) {
 }
 
 // ---------- shell ----------
+// The menu is grouped by job (organize.js). A hash can name a tab, "#look/signin", or a filter, "#artwork/missing=poster".
+let org = null, cur = { id: '', sub: '', main: null }, opened = 0, lastHash = '', pendingNav = null;
 function shell(profile) {
   root.innerHTML = String(html`<nav class="side"><div class="brand"><img src="/assets/logo.png" alt="HallFlix"><b>STUDIO</b></div>
-    ${PAGES.map(([id, name]) => html`<a class="nav" href="#${id}" data-page="${id}">${name}</a>`)}
-    <div class="grow"></div><a class="nav" href="/">← Back to HallFlix</a><div class="foot">Signed in as ${profile.name}</div></nav><main></main>`);
+    <div class="search"><input type="search" placeholder="Search settings" aria-label="Search every Studio setting" autocomplete="off" spellcheck="false"><kbd title="Press / to search">/</kbd><div class="sr" hidden></div></div>
+    ${NAV.map(([group, items]) => html`<div class="navgroup">${group ? html`<h4>${group}</h4>` : ''}${items.map(([h, name, opt]) => (opt?.card
+    ? html`<a class="nav" href="#${h}" data-page="${h}" data-jumpcard="${opt.card}">${name}</a>`
+    : html`<a class="nav" href="#${h}" data-nav="${h}">${name}</a>`))}</div>`)}
+    <div class="grow"></div>
+    <label class="advsw" title="Blur, shade, fine position nudges and custom CSS"><input type="checkbox" data-advsw ${document.body.classList.contains('adv-on') ? 'checked' : ''}><span>Show advanced settings</span></label>
+    <a class="nav" href="/">← Back to HallFlix</a><div class="foot">Signed in as ${profile.name}</div></nav><main></main>`);
 }
-async function route() {
+/** Light up the menu entry for this page (or this tab of it, when the menu has one). */
+function markNav() {
+  const h = location.hash.slice(1) || 'overview', id = h.split('/')[0];
+  const links = $$('.side a[data-nav]'), exact = links.find((a) => a.dataset.nav === h);
+  for (const a of links) a.classList.toggle('on', exact ? a === exact : a.dataset.nav === id);
+}
+/** Change the hash without opening the page again (a tab inside a page). */
+function noteTab(hash) { history.replaceState(null, '', hash); lastHash = location.hash; markNav(); }
+async function route({ force = false } = {}) {
+  const hash = location.hash;
+  if (!force && org?.isDirty() && hash !== lastHash) {
+    if (!confirm('You have changes that aren’t saved. Leave this page and lose them?')) { history.replaceState(null, '', lastHash || '#overview'); markNav(); return false; }
+  }
+  org?.clean();
+  lastHash = hash;
   clearInterval(timer); timer = null; $('#modal').innerHTML = '';
-  const id = PAGES.some(([p]) => p === location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
-  for (const a of $$('.side a[data-page]')) a.classList.toggle('on', a.dataset.page === id);
+  const [first, ...rest] = hash.slice(1).split('/');
+  const id = pages[first] ? first : 'overview';
+  const sub = decodeURIComponent(rest.join('/'));
+  markNav();
   const old = $('main', root), main = document.createElement('main'); // a fresh element drops the last page's listeners
   old.replaceWith(main);
-  try { await pages[id](main); } catch (e) { main.innerHTML = String(html`<div class="card"><h2>That page could not load</h2><p class="muted">${e.message}</p></div>`); }
+  cur = { id, sub, main }; opened++;
+  try { await pages[id](main, sub); } catch (e) { main.innerHTML = String(html`<div class="card"><h2>That page could not load</h2><p class="muted">${e.message}</p></div>`); }
+  org?.queue();
+  return true;
 }
+/** Go to a hash and wait for its page to open. False if the admin chose to stay (unsaved changes). */
+const navigate = (h) => new Promise((resolve) => {
+  if (location.hash === h) { route().then(resolve); return; }
+  pendingNav = resolve; location.hash = h;
+});
 const head = (title, sub, tools = '') => html`<div class="head"><div><h1>${title}</h1><p>${sub}</p></div><div class="tools">${tools}</div></div>`;
 
 const pages = {};
 // The tool pages live in tools.js and borrow these helpers.
-const kit = { head, dialog, confirmBox, fail, debounce, dates, readDate, niceDate, mins, browse };
-pages.artwork = (main) => tools.artwork(main, kit);
-pages.metadata = (main) => tools.metadata(main, kit);
+const kit = { head, dialog, confirmBox, fail, debounce, dates, readDate, niceDate, mins, browse, noteTab };
+pages.artwork = (main, sub) => tools.artwork(main, kit, sub);
+pages.metadata = (main, sub) => tools.metadata(main, kit, sub);
 pages.guard = (main) => tools.guard(main, kit);
-pages.prerolls = (main) => tools.prerolls(main, kit);
+pages.prerolls = (main, sub) => tools.prerolls(main, kit, sub);
 pages.devices = (main) => devicesPage(main, { html, api, toast, fail, confirmBox });
 pages.health = (main) => healthPage(main, { html, api, fail });
 pages.gallery = (main) => galleryPage(main, { html, api, toast, fail, merge, clone });
 pages.tvapp = (main) => tvApp(main, { html, raw, api, toast, fail, merge, clone, bind, check, range, choose, text, image, color, $ });
 
-// ---------- overview ----------
-pages.overview = async (main) => {
+// ---------- dashboard ----------
+// What needs a look first (each with a button to where it's fixed), then the libraries, the server, and shortcuts.
+const ATTN = { bad: ['bad', 'Fix'], warn: ['warn', 'Check'], info: ['', 'FYI'] };
+const SHORTCUTS = [['#libraries', '📁', 'Add or scan a library'], ['#look/signin', '🎮', 'Change the sign-in and title screen'], ['#seasons', '🎃', 'Plan a holiday look'],
+  ['#prerolls/clips', '🎬', 'Tag pre-roll clips'], ['#artwork/missing=poster', '🖼️', 'Fill in missing posters'], ['#profiles', '🙂', 'Add or change a profile']];
+pages.overview = async (main, sub, opts = {}) => {
+  let attn = null, wasRunning = false;
+  const check = async () => { try { attn = await api('GET', '/api/studio/attention'); } catch (e) { attn = { items: [], error: e.message }; } };
   const draw = async () => {
     const [o, lk] = await Promise.all([api('GET', '/api/studio/overview'), api('GET', '/api/studio/look')]);
     const s = o.scan;
-    main.innerHTML = String(html`${head('Overview', `HallFlix ${o.version} — everything at a glance.`)}
+    if (wasRunning && !s.running) await check(); // a scan just finished: what it found may have changed the list
+    wasRunning = s.running;
+    const items = attn?.items || [];
+    main.innerHTML = String(html`${head('Dashboard', `HallFlix ${o.version}. What needs a look first, then everything at a glance.`, html`<button class="btn sm" data-recheck>Check again</button><button class="btn sm" data-scan ${s.running ? raw('disabled') : ''}>${s.running ? 'Scanning…' : 'Scan everything'}</button>`)}
+      <div class="card attn"><h2>Needs attention ${attn && items.length ? html`<span class="pill ${items.some((x) => x.level === 'bad') ? 'bad' : items.some((x) => x.level === 'warn') ? 'warn' : ''}">${items.length}</span>` : ''}</h2>
+        ${!attn ? html`<p class="muted">Checking scans, artwork, pre-rolls, disk space and updates…</p>`
+    : attn.error ? html`<p class="muted">The checks couldn’t run: ${attn.error}</p>`
+      : !items.length ? html`<div class="allclear"><b>✓ All clear</b><span class="muted">Scans, details, artwork, pre-rolls, disk space and updates all look right.</span></div>`
+        : items.map((x) => html`<div class="row attn-row lvl-${x.level}"><span class="pill ${ATTN[x.level][0]}">${ATTN[x.level][1]}</span><div class="grow"><b>${x.title}</b><span>${x.text}</span></div>
+            ${x.href ? html`<a class="btn sm" href="${x.href}">${x.action || 'Open'}</a>` : ''}</div>`)}</div>
       <div class="grid">
-        ${o.libraries.map((l) => html`<div class="stat"><span class="muted">${l.name}</span><b>${l.titles}</b><span class="muted small">${({ shows: `shows · ${l.episodes} episodes`, prerolls: 'clips', books: 'books', comics: `series · ${l.episodes} issues`, music: `albums · ${l.episodes} songs` })[l.kind] || 'movies'}${l.unmatched ? ` · ${l.unmatched} without details` : ''}</span></div>`)}
-        <div class="stat"><span class="muted">Look right now</span><b style="font-size:19px">${lk.active || 'Everyday look'}</b><span class="muted small">${lk.active ? 'A season is switched on' : 'No season is running'}</span></div>
+        ${o.libraries.map((l) => html`<a class="stat statlink" href="#libraries"><span class="muted">${l.name}</span><b>${l.titles}</b><span class="muted small">${({ shows: `shows · ${l.episodes} episodes`, prerolls: 'clips', books: 'books', comics: `series · ${l.episodes} issues`, music: `albums · ${l.episodes} songs` })[l.kind] || 'movies'}${l.unmatched ? ` · ${l.unmatched} without details` : ''}</span></a>`)}
+        <a class="stat statlink" href="#seasons"><span class="muted">Look right now</span><b style="font-size:19px">${lk.active || 'Everyday look'}</b><span class="muted small">${lk.active ? 'A season is switched on' : 'No season is running'}</span></a>
       </div>
-      <div class="card"><h2>Health</h2>
+      <div class="card"><h2>Server</h2>
         <div class="row"><div class="grow"><b>Library scan</b><span>${s.running ? `${s.phase || 'Working'} ${s.total ? `· ${s.done} of ${s.total}` : ''}` : s.finishedAt ? `Last finished ${new Date(s.finishedAt).toLocaleString()}` : 'Not run yet'}</span></div>
-          <span class="pill ${s.running ? 'live' : 'ok'}">${s.running ? 'Scanning' : 'Idle'}</span><button class="btn sm" data-scan>Scan everything</button></div>
-        ${s.errors.map((e) => html`<div class="row"><div class="grow"><b>Scan problem</b><span>${e}</span></div><span class="pill bad">Check</span></div>`)}
-        ${s.skippedTotal ? html`<div class="row"><div class="grow"><b>Files left out</b><span>${s.skippedTotal} file${s.skippedTotal === 1 ? '' : 's'} or folder${s.skippedTotal === 1 ? '' : 's'} weren’t added in the last scan. See which, and why.</span></div><a class="btn sm" href="#health">See why</a></div>` : ''}
+          <span class="pill ${s.running ? 'live' : 'ok'}">${s.running ? 'Scanning' : 'Idle'}</span></div>
         <div class="row"><div class="grow"><b>Video converter</b><span>${o.transcoder.ok ? `${o.transcoder.hw === 'software' ? 'Using the processor (no graphics chip found)' : `Using the graphics chip (${o.transcoder.hw})`} · ${o.transcoder.sessions} playing now` : 'Not answering. Titles that need converting will not play.'}</span></div>
           <span class="pill ${o.transcoder.ok ? 'ok' : 'bad'}">${o.transcoder.ok ? 'Running' : 'Down'}</span></div>
         <div class="row"><div class="grow"><b>TMDb (posters and details)</b><span>${o.tmdb ? 'Connected' : 'No key yet. Titles will show without posters.'}</span></div>
           ${o.tmdb ? html`<span class="pill ok">Connected</span>` : html`<a class="btn sm" href="#settings">Add a key</a>`}</div>
+        <div class="tools" style="margin-top:10px"><a class="btn sm" href="#health">Disk space, addresses and scan details</a></div>
       </div>
-      ${!o.libraries.length ? html`<div class="card"><h2>Start here</h2><p class="muted">Add a movie or show folder and HallFlix will scan it.</p><p style="margin-top:12px"><a class="btn primary" href="#libraries">Add a library</a></p></div>` : ''}`);
+      ${!o.libraries.length ? html`<div class="card"><h2>Start here</h2><p class="muted">Add a movie or show folder and HallFlix will scan it.</p><p style="margin-top:12px"><a class="btn primary" href="#libraries">Add a library</a></p></div>` : ''}
+      <div class="card"><h2>Shortcuts</h2><div class="shortcuts">${SHORTCUTS.map(([h, i, n]) => html`<a href="${h}"><span>${i}</span>${n}</a>`)}</div>
+        <p class="muted small" style="margin-top:10px">Looking for one setting? Press <kbd>/</kbd> and type what it’s called, like “sign-in music” or “logo size”.</p></div>`);
     $('[data-scan]', main).onclick = async () => { await api('POST', '/api/studio/scan', {}); toast('Scan started'); draw(); };
+    $('[data-recheck]', main).onclick = async () => { attn = null; await draw(); await check(); draw(); };
   };
   await draw();
+  if (opts.harvest) return;
+  check().then(() => { if (main.isConnected) draw(); });
   timer = setInterval(() => { if (!$('#modal').childElementCount) draw().catch(() => {}); }, 4000);
 };
 
@@ -569,19 +616,26 @@ pages.collections = async (main) => {
 };
 
 // ---------- live preview shared by Look and Seasons ----------
-function previewPane(libraries) {
+function previewPane(libraries, start = '#/') {
+  const sel = (v) => (v === start ? raw('selected') : '');
   return html`<section class="preview"><div class="bar"><h3 style="margin-right:auto">Live preview</h3>
-    <select data-pv-go style="width:auto"><option value="#/">Home</option>${libraries.map((l) => html`<option value="#/library/${l.id}" data-lib="${l.id}">${l.name}</option>`)}<option value="#/title">Title screen</option><option value="#/signin">Sign-in page</option></select>
+    <select data-pv-go style="width:auto"><option value="#/" ${sel('#/')}>Home</option>${libraries.map((l) => html`<option value="#/library/${l.id}" data-lib="${l.id}" ${sel(`#/library/${l.id}`)}>${l.name}</option>`)}<option value="#/title" ${sel('#/title')}>Title screen</option><option value="#/signin" ${sel('#/signin')}>Sign-in page</option></select>
     <div class="tabs" style="margin:0"><button class="on" data-pv-size="tv">TV / computer</button><button data-pv-size="phone">Phone</button></div></div>
     <div class="stage"><iframe src="/?preview=1" title="Preview of HallFlix"></iframe></div></section>`;
 }
 function wirePreview(main, payload, device = () => null) {
-  const frame = $('iframe', main); let ready = false, lib = null;
+  const frame = $('iframe', main); let ready = false, lib = +($('[data-pv-go]', main)?.selectedOptions[0]?.dataset.lib || 0) || null;
   const send = debounce(async () => {
     if (!ready || !frame.isConnected) return;
     try { frame.contentWindow.postMessage({ type: 'hallflix-look', look: await api('POST', '/api/studio/look/preview', payload()), library: lib, device: device() || 'none' }, location.origin); } catch { /* preview is best effort */ }
   }, 120);
-  const onMsg = (e) => { if (e.source === frame.contentWindow && e.data?.type === 'hallflix-ready') { ready = true; send(); } };
+  const onMsg = (e) => {
+    if (e.source !== frame.contentWindow || e.data?.type !== 'hallflix-ready') return;
+    const first = !ready; ready = true;
+    const start = $('[data-pv-go]', main)?.value; // opened on a tab: show its page, not Home
+    if (first && start && start !== '#/') frame.contentWindow.postMessage({ type: 'hallflix-go', hash: start }, location.origin);
+    send();
+  };
   addEventListener('message', onMsg);
   $('[data-pv-go]', main).onchange = (e) => {
     lib = e.target.selectedOptions[0].dataset.lib ? +e.target.selectedOptions[0].dataset.lib : null;
@@ -888,13 +942,15 @@ function signinCards(theme, people = []) {
 }
 
 // ---------- look and feel ----------
-pages.look = async (main) => {
+pages.look = async (main, sub = '', opts = {}) => {
   main.className = 'split';
   const L = await api('GET', '/api/studio/look');
   const people = await api('GET', '/api/studio/profiles').catch(() => []); // for the character select screen's art
   let theme = merge(clone(L.defaults), L.theme);
+  if (opts.reveal) theme = merge(theme, opts.reveal); // search only: open every choice so the settings behind it are found
   const libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look)]));
-  let tab = 'theme', dirty = false;
+  // "#look/signin" opens the Sign-in page tab, "#look/lib-3" one library's, "#look/lib" the first library's.
+  let tab = sub === 'signin' ? 'signin' : sub === 'lib' && L.libraries[0] ? `lib-${L.libraries[0].id}` : L.libraries.some((l) => `lib-${l.id}` === sub) ? sub : 'theme', dirty = false;
   // Which device the form edits: '' is everywhere; 'phone' and 'tv' edit theme.devices[dev], which holds only what
   // differs on that device. The form shows that device's look (everyday + its own settings) and writes its changes there.
   let dev = '';
@@ -905,7 +961,8 @@ pages.look = async (main) => {
   const over = () => { theme.devices ||= {}; return (theme.devices[dev] ||= {}); };
   const view = () => (dev ? merge(theme, over()) : theme);
   const editing = () => (dev ? over() : theme);
-  main.innerHTML = String(html`<section class="controls"></section>${previewPane(L.libraries)}`);
+  const startLib = L.libraries.find((l) => `lib-${l.id}` === tab);
+  main.innerHTML = String(html`<section class="controls"></section>${previewPane(L.libraries, startLib ? `#/library/${startLib.id}` : tab === 'signin' ? '#/signin' : '#/')}`);
   const box = $('.controls', main);
   const send = wirePreview(main, () => ({ theme, libraries: libs, noSeason: true }), () => dev);
   const leaves = (o, pre = '') => Object.entries(o || {}).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? leaves(v, `${pre}${k}.`) : [`${pre}${k}`]));
@@ -1411,6 +1468,7 @@ pages.look = async (main) => {
     if (!t) return;
     if (t.dataset.tab) {
       tab = t.dataset.tab; draw();
+      noteTab(tab === 'theme' ? '#look' : `#look/${tab}`); // so the menu, reloading and search land on this tab
       const sel = $('[data-pv-go]', main); sel.value = curLib() ? `#/library/${curLib().id}` : tab === 'signin' ? '#/signin' : '#/'; sel.onchange({ target: sel });
     } else if (t.dataset.preset) {
       const p = L.presets.find((x) => x.id === t.dataset.preset);
@@ -1458,9 +1516,48 @@ function songPicker(add) {
 }
 
 // ---------- seasons ----------
+// ---------- seasons and holidays ----------
+// The year at a glance: every season's look and every dated pre-roll rule on one calendar, so a holiday is one stop.
+const doy = (md, y = new Date().getFullYear()) => Math.round((new Date(y, +md.slice(0, 2) - 1, +md.slice(3)) - new Date(y, 0, 1)) / 864e5);
+function yearCard(items) {
+  if (!items.length) return '';
+  const y = new Date().getFullYear(), len = doy('12-31', y) + 1, pct = (d) => `${((d / len) * 100).toFixed(2)}%`;
+  const now = new Date(), today = doy(`${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`, y);
+  const bars = (x) => {
+    const a = doy(dayOf(x.starts, y), y), b = doy(dayOf(x.ends, y), y) + 1;
+    return (a < b ? [[a, b]] : [[a, len], [0, b]]).map(([f, t]) => html`<i class="yb ${x.kind} ${x.off ? 'off' : ''} ${x.on ? 'now' : ''}" style="left:${pct(f)};width:${pct(Math.max(1, t - f))}" ${x.id ? raw(`data-yb="${x.id}"`) : ''}
+      title="${x.name}: ${niceDate(x.starts)} to ${niceDate(x.ends)}${x.off ? ' (off)' : ''}"></i>`);
+  };
+  const order = (x) => doy(dayOf(x.starts, y), y);
+  return html`<div class="card year"><h2>The year at a glance</h2>
+    <p class="muted small">Looks (<i class="key look"></i>) and dated pre-roll rules (<i class="key preroll"></i>) for ${y}. Click a look to edit it; pre-roll dates are changed in <a href="#prerolls/rules">Pre-rolls › Rules</a>.</p>
+    <div class="yr"><div class="yr-row yr-head"><span></span><div class="yr-track">${MONTHS.map((m, i) => html`<b style="left:${pct(doy(`${String(i + 1).padStart(2, '0')}-01`, y))};width:${pct(doy(i === 11 ? '12-31' : `${String(i + 2).padStart(2, '0')}-01`, y) - doy(`${String(i + 1).padStart(2, '0')}-01`, y))}" title="${m}">${m[0]}</b>`)}</div></div>
+      ${[...items].sort((a, b) => order(a) - order(b) || (a.kind === 'look' ? -1 : 1)).map((x) => html`<div class="yr-row"><span class="${x.off ? 'muted' : ''}">${x.kind === 'preroll' ? '▶ ' : ''}${x.name}</span><div class="yr-track">${bars(x)}</div></div>`)}
+      <div class="yr-today" style="left:calc(var(--yrlab) + (100% - var(--yrlab)) * ${(today / len).toFixed(4)})" title="Today"></div></div></div>`;
+}
+/** Sign-in songs that play only while this season is on. */
+function seasonMusicCard(cur) {
+  const list = Array.isArray(cur.look.theme.login?.music?.tracks) ? cur.look.theme.login.music.tracks : [];
+  return html`<div class="card"><h2>Sign-in music for this season</h2>
+    <p class="muted small">Played on the title screen and sign-in page instead of your everyday songs while the season is on. Leave it empty to keep the everyday music. Volume and the music button follow Look and feel › Sign-in page.</p>
+    <div class="tracks">${list.map((t, i) => html`<div class="row track"><span class="grow">♪ ${t.name || fileName(t.url)}</span><button class="btn sm danger" data-smdel="${i}" title="Remove">✕</button></div>`)}</div>
+    <div class="row-btns"><button class="btn sm" data-smadd>Upload songs</button></div></div>`;
+}
+/** The dated pre-roll rules that run during this season's dates. */
+function seasonPrerollsCard(cur, dated) {
+  const y = new Date().getFullYear(), days = (a, b) => { const f = doy(dayOf(a, y), y), t = doy(dayOf(b, y), y); const out = new Set(); for (let d = f; ; d = (d + 1) % 366) { out.add(d); if (d === t || out.size > 366) break; } return out; };
+  let mine = new Set(); try { mine = days(cur.starts, cur.ends); } catch { /* dates not set yet */ }
+  const overlap = dated.filter((r) => [...days(r.match.from, r.match.to)].some((d) => mine.has(d)));
+  return html`<div class="card"><h2>Pre-rolls in these dates</h2>
+    ${overlap.length ? overlap.map((r) => html`<div class="row"><div class="grow"><b>${r.name}${r.enabled ? '' : html` <span class="pill">Off</span>`}</b><span>${niceDate(r.match.from)} to ${niceDate(r.match.to)}</span></div></div>`)
+    : html`<p class="muted small">No pre-roll rule runs in these dates yet. A dated rule with seasonal clips (tag them, say, “${(cur.name || 'holiday').toLowerCase()}”) makes the season sound as well as look the part.</p>`}
+    <div class="row-btns"><a class="btn sm" href="#prerolls/rules">Open pre-roll rules</a></div></div>`;
+}
 pages.seasons = async (main) => {
   main.className = 'split';
   const L = await api('GET', '/api/studio/look');
+  // Pre-roll rules that run between two dates, so the year view and each season show the pre-rolls beside the looks.
+  const dated = ((await api('GET', '/api/studio/prerolls').catch(() => null))?.rules || []).filter((r) => r.match?.from && r.match?.to && dayOf(r.match.from) && dayOf(r.match.to));
   let cur = null; // the season being edited
   main.innerHTML = String(html`<section class="controls"></section>${previewPane(L.libraries)}`);
   const box = $('.controls', main);
@@ -1474,7 +1571,9 @@ pages.seasons = async (main) => {
   const fresh = (name = '', starts = '01-01', ends = '01-07', preset = '') => ({ name, starts, ends, enabled: true, look: { theme: preset ? { ...clone(L.presets.find((p) => p.id === preset).theme), preset } : {}, libraries: {} } });
   const draw = () => {
     if (!cur) {
-      box.innerHTML = String(html`${head('Seasons', 'A season is a look that switches itself on between two dates each year, then hands back to your everyday look.', html`<button class="btn primary" data-new>New season</button>`)}
+      box.innerHTML = String(html`${head('Seasons and holidays', 'A season is a look that switches itself on between two dates each year, then hands back to your everyday look. Its backgrounds, sign-in music and dated pre-rolls are all here.', html`<button class="btn primary" data-new>New season</button>`)}
+        ${yearCard([...L.seasons.map((x) => ({ id: x.id, name: x.name, starts: x.starts, ends: x.ends, off: !x.enabled, on: L.active === x.name, kind: 'look' })),
+    ...dated.map((r) => ({ name: r.name, starts: r.match.from, ends: r.match.to, off: !r.enabled, kind: 'preroll' }))])}
         <div class="card">${L.seasons.length ? L.seasons.map((s) => html`<div class="row" data-id="${s.id}"><div class="grow"><b>${s.name} ${L.active === s.name ? html`<span class="pill live">On now</span>` : !s.enabled ? html`<span class="pill">Off</span>` : ''}</b><span>${niceDate(s.starts)} to ${niceDate(s.ends)}, every year</span></div>
           <div class="tools"><button class="btn sm" data-edit>Edit</button><button class="btn sm danger" data-del>Delete</button></div></div>`) : html`<p class="muted">No seasons yet. Start with one of these, or make your own.</p>`}</div>
         <div class="card"><h2>Quick starts</h2><p class="muted small">Each one comes with its dates (Easter and Thanksgiving move with the calendar), colours and moving effect. Change anything before saving. Where two seasons overlap, the one further down the list wins.</p>
@@ -1490,6 +1589,8 @@ pages.seasons = async (main) => {
         ${cur.look.custom ? html`${color(cur, 'look.theme.colors.bg', 'Background')}${color(cur, 'look.theme.colors.surface', 'Panels')}${color(cur, 'look.theme.colors.accent', 'Accent')}${color(cur, 'look.theme.colors.accent2', 'Second accent')}` : ''}
         ${select(cur, 'look.theme.effect', 'Moving effect', L.options.effects, 'Keep the usual')}${select(cur, 'look.theme.effectDensity', 'How many', L.options.densities, 'Keep the usual')}${select(cur, 'look.theme.texture', 'Texture', L.options.textures, 'Keep the usual')}
         ${image(cur, 'look.theme.background.image', 'Home background')}${image(cur, 'look.theme.login.image', 'Sign-in background')}${image(cur, 'look.theme.logo.image', 'Seasonal logo')}${image(cur, 'look.theme.ident.video', 'Seasonal ident video (MP4)')}</div>
+      ${seasonMusicCard(cur)}
+      ${seasonPrerollsCard(cur, dated)}
       ${cssCard(cur, 'look.theme.css', 'Added on top of your everyday custom CSS while this season is on.')}
       ${L.libraries.length ? html`<div class="card"><h2>Library backgrounds for this season</h2>${L.libraries.map((l) => image(cur, `look.libraries.${l.id}.background`, l.name))}</div>` : ''}
       <div class="savebar"><button class="btn primary" data-save>Save season</button><button class="btn" data-back>Cancel</button></div>`);
@@ -1505,6 +1606,18 @@ pages.seasons = async (main) => {
   box.addEventListener('input', (e) => { if (cur && e.target.matches('[data-md]')) { cur.starts = readDate(box, 's'); cur.ends = readDate(box, 'e'); } });
   box.addEventListener('change', (e) => { if (cur && e.target.matches('[data-md]')) { cur.starts = readDate(box, 's'); cur.ends = readDate(box, 'e'); } });
   box.addEventListener('click', async (e) => {
+    const yb = e.target.closest('[data-yb]');
+    if (yb && !cur) { const s = L.seasons.find((x) => x.id === +yb.dataset.yb); if (s) { cur = clone(s); cur.look = { theme: {}, libraries: {}, ...cur.look }; draw(); send(); } return; }
+    const sm = e.target.closest('[data-smadd],[data-smdel]');
+    if (sm && cur) {
+      try {
+        const music = (cur.look.theme.login ||= {}).music ||= {};
+        if (sm.dataset.smdel !== undefined) { music.tracks.splice(+sm.dataset.smdel, 1); if (!music.tracks.length) delete cur.look.theme.login.music; }
+        else { const files = await uploadFiles('audio/*,.mp3,.m4a,.ogg,.wav,.flac', true); if (!files.length) return; music.tracks = [...(Array.isArray(music.tracks) ? music.tracks : []), ...files]; music.enabled = true; }
+        draw(); send();
+      } catch (err) { fail(err); }
+      return;
+    }
     const t = e.target.closest('[data-new],[data-edit],[data-del],[data-starter],[data-preset],[data-save],[data-back]');
     if (!t) return;
     const row = t.closest('[data-id]'), s = row && L.seasons.find((x) => x.id === +row.dataset.id);
@@ -2053,6 +2166,10 @@ pages.settings = async (main) => {
   if (b.setup || !b.profile) { location.href = '/'; return; }
   if (!b.profile.admin) { root.innerHTML = '<div class="wait"><div style="text-align:center"><h1>The Studio is for admins</h1><p class="muted" style="margin:10px 0 18px">Ask an admin to give your profile access.</p><a class="btn primary" href="/">Back to HallFlix</a></div></div>'; return; }
   shell(b.profile);
-  addEventListener('hashchange', route);
-  route();
+  org = organize({ root, pages, route, navigate, current: () => cur, getTimer: () => timer, setTimer: (t) => { timer = t; }, routes: () => opened });
+  org.wireSearch($('.side .search', root));
+  window.hfStudio = { search: org.search }; // for the browser tests
+  addEventListener('hashchange', async () => { const ok = await route(); pendingNav?.(ok); pendingNav = null; });
+  await route();
+  org.warm();
 })();

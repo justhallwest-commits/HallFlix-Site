@@ -42,7 +42,7 @@ async function answers(url) {
   }
 }
 
-function disk(dir) {
+export function disk(dir) {
   try {
     const s = fs.statfsSync(dir);
     return { path: dir, total: s.blocks * s.bsize, free: s.bavail * s.bsize };

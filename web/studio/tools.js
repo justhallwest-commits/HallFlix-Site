@@ -50,6 +50,12 @@ function wireChips(el, changed = () => {}) {
 }
 
 // ---------- choosing a picture: upload, web link, NAS or online ----------
+/** A page's sub-address: "rules" names a tab; "missing=poster&library=2" sets filters ({ tab, ...filters }). */
+export function subOf(sub = '') {
+  const s = String(sub || '');
+  if (!s.includes('=')) return s ? { tab: s } : {};
+  return Object.fromEntries(new URLSearchParams(s));
+}
 /** Opens a picker. Resolves to an array of sources ({type,…}) or null. */
 export function chooseSource(k, { title = 'Choose a picture', online = null, multiple = false, ratio = '2/3' } = {}) {
   return new Promise((resolve) => {
@@ -133,13 +139,14 @@ async function nasBrowser(k, body, pick, { ratio = '2/3' } = {}) {
 // =====================================================================================
 // Artwork
 // =====================================================================================
-export async function artwork(main, k) {
+export async function artwork(main, k, sub = '') {
   const st = { tab: 'titles', library: '', kind: '', q: '', missing: '', offset: 0, select: false, picked: new Set(), editing: null };
+  { const o = subOf(sub); if (['titles', 'libraries', 'screensaver', 'folders'].includes(o.tab)) st.tab = o.tab; for (const f of ['library', 'kind', 'q', 'missing']) if (o[f]) st[f] = o[f]; }
   const libs = (await api('GET', '/api/studio/meta/catalog')).libraries.filter((l) => l.kind !== 'prerolls');
   const KIND = { '': 'Everything', movie: 'Movies', show: 'Shows', episode: 'Episodes', book: 'Books', series: 'Comic series', album: 'Albums', artist: 'Artists' };
   const frame = (inner) => html`${k.head('Artwork', 'Posters, backdrops, logos and thumbs for every title, library tiles, and your screensaver pictures. Add them from your computer, a web link, the NAS or TMDb.')}
     <div class="tabs" data-arttabs>${[['titles', 'Titles'], ['libraries', 'Library tiles'], ['screensaver', 'Screensaver'], ['folders', 'NAS folders']].map(([id, n]) => html`<button data-at="${id}" class="${st.tab === id ? 'on' : ''}">${n}</button>`)}</div>${inner}`;
-  const go = (tab) => { st.tab = tab; st.editing = null; draw(); };
+  const go = (tab) => { st.tab = tab; st.editing = null; k.noteTab?.(tab === 'titles' ? '#artwork' : `#artwork/${tab}`); draw(); };
 
   const drawTitles = async (append = false) => {
     if (!append) st.offset = 0;
@@ -345,10 +352,11 @@ const QUICK = [
   ['Lock genres and tags', [{ op: 'lock', field: 'genres' }, { op: 'lock', field: 'tags' }]], ['Unlock everything', [{ op: 'unlock', field: 'all' }]],
 ];
 
-export async function metadata(main, k) {
+export async function metadata(main, k, sub = '') {
   const C = await api('GET', '/api/studio/meta/catalog');
   const F = Object.fromEntries(C.fields.map((f) => [f.key, f]));
   const st = { tab: 'find', filter: { sort: 'title' }, offset: 0, total: 0, rows: [], picked: new Set(), last: null, ops: [], options: { onlyEmpty: false, lock: true }, more: false };
+  { const { tab, ...f } = subOf(sub); if (['find', 'values', 'sheet', 'history'].includes(tab)) st.tab = tab; Object.assign(st.filter, f); if (f.genre || f.studio || f.locked) st.more = true; }
   const frame = (inner) => html`${k.head('Metadata', 'Find titles across every library and change many at once: genres, tags, studios, ratings, titles, years and more. Every change is previewed first and can be undone. Fields you change are locked, so rescans and TMDb keep your edits.')}
     <div class="tabs" data-mtabs>${[['find', 'Find and edit'], ['values', 'Genres, tags and studios'], ['sheet', 'Spreadsheet'], ['history', 'History and undo']].map(([id, n]) => html`<button data-mt="${id}" class="${st.tab === id ? 'on' : ''}">${n}</button>`)}</div>${inner}`;
   const opt = (v, n, cur) => html`<option value="${v}" ${String(cur ?? '') === String(v) ? 'selected' : ''}>${n}</option>`;
@@ -376,7 +384,8 @@ export async function metadata(main, k) {
         <input type="number" min="0" data-ff="episodeFrom" value="${f.episodeFrom ?? ''}" placeholder="Episode from" style="width:125px"><input type="number" min="0" data-ff="episodeTo" value="${f.episodeTo ?? ''}" placeholder="Episode to" style="width:115px">
         <select data-ff="containsField"><option value="">Field contains…</option>${C.fields.map((x) => opt(x.key, x.label, f.containsField))}</select><input type="text" data-ff="contains" value="${f.contains || ''}" placeholder="text" style="width:140px">
         <select data-ff="locked">${opt('', 'Locked or not', f.locked)}${opt('any', 'Has locked fields', f.locked)}${opt('none', 'Nothing locked', f.locked)}</select>
-        <select data-ff="sort">${opt('title', 'Sort: title', f.sort)}${opt('series', 'Sort: series and episode', f.sort)}${opt('added', 'Sort: recently added', f.sort)}${opt('year', 'Sort: newest', f.sort)}</select></div>` : ''}</div>`;
+        <select data-ff="sort">${opt('title', 'Sort: title', f.sort)}${opt('series', 'Sort: series and episode', f.sort)}${opt('added', 'Sort: recently added', f.sort)}${opt('year', 'Sort: newest', f.sort)}</select></div>` : ''}
+      ${f.preroll ? html`<p class="muted small" style="margin-top:8px">A pre-roll tag is a tag one of your pre-roll clips also has. Give titles the tag here; tag the clips, and choose when they play, in <a href="#prerolls/clips">Pre-rolls › Clips</a>.</p>` : ''}</div>`;
   };
   const opRow = (o, i) => {
     const kind = o.field === 'all' ? 'all' : F[o.field]?.kind || 'text';
@@ -558,7 +567,7 @@ export async function metadata(main, k) {
 
   const draw = () => ({ find: drawFind, values: drawValues, sheet: drawSheet, history: drawHistory }[st.tab])().catch(k.fail);
   main.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-mt]'); if (t) { st.tab = t.dataset.mt; main.onclick = null; main.onchange = null; return draw(); }
+    const t = e.target.closest('[data-mt]'); if (t) { st.tab = t.dataset.mt; k.noteTab?.(st.tab === 'find' ? '#metadata' : `#metadata/${st.tab}`); main.onclick = null; main.onchange = null; return draw(); }
     if (st.tab !== 'find') return;
     const b = e.target.closest('button,input[type=checkbox]');
     if (!b) return;
@@ -665,8 +674,9 @@ export async function guard(main, k) {
 // =====================================================================================
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const PRESET_ICON = { halloween: '🎃', thanksgiving: '🦃', christmas: '🎄', newyear: '🎆', valentines: '💘', july4: '🎇', weekend: '🍿', latenight: '🌙' };
-export async function prerolls(main, k) {
-  let P, R = null, tab = 'overview';
+export async function prerolls(main, k, sub = '') {
+  const TABS = ['overview', 'general', 'rules', 'clips', 'coverage', 'test', 'activity', 'backup'];
+  let P, R = null, tab = TABS.includes(subOf(sub).tab) ? subOf(sub).tab : 'overview';
   const load = async () => { [P, R] = await Promise.all([api('GET', '/api/studio/prerolls'), api('GET', '/api/studio/prerolls/reach?limit=24').catch(() => null)]); };
   // Posters of the titles a rule or tag group can play before.
   const posters = (list) => html`<div class="reach">${list.map((t) => html`<div class="reach-t" data-rt="${String(t.title).toLowerCase()}" title="${t.title}${t.year ? ` (${t.year})` : ''}${t.genres?.length ? ` · ${t.genres.join(', ')}` : ''}">${t.poster ? html`<img src="${t.poster}" alt="" loading="lazy">` : html`<span class="reach-blank">${t.kind === 'show' ? '📺' : '🎬'}</span>`}<span>${t.title}</span></div>`)}</div>`;
@@ -884,6 +894,7 @@ export async function prerolls(main, k) {
     const banner = clipFilter === '' && untagged.length && tags.length ? html`<div class="card notice"><b>${plural(untagged.length, 'clip')} ${untagged.length > 1 ? 'aren’t' : 'isn’t'} tagged yet.</b> <span class="muted">Untagged clips are everyday clips: they only play from rules that use all clips or everyday clips.</span> <button class="btn sm" data-tf="-">Show ${untagged.length > 1 ? 'them' : 'it'}</button></div>` : '';
     main.innerHTML = String(frame(html`${banner}<div class="card"><h2>Pre-roll tags</h2>
       <p class="muted small">${P.settings.tagMatch !== false ? html`<b style="color:var(--text)">A clip plays before any movie or show that shares one of its tags.</b> ` : ''}Tags typed here stay with the pre-roll tool. A clip's sub-folder names (📁) and tags given to it in Metadata (🏷) count too. Clips with no tag are your everyday clips.</p>
+      <div class="tools" style="margin:2px 0 10px"><a class="btn sm" href="#metadata/preroll=has">Titles with a pre-roll tag, in Metadata</a><a class="btn sm" href="#metadata/preroll=none">Titles without one</a></div>
       <div class="tagbar">
         <button class="tagpill ${clipFilter === '' ? 'on' : ''}" data-tf="">All clips <b>${P.clips.length}</b></button>
         <button class="tagpill ${clipFilter === '-' ? 'on' : ''}" data-tf="-">Not tagged (everyday) <b>${everyday}</b></button>
@@ -1036,7 +1047,7 @@ export async function prerolls(main, k) {
   const draw = () => { main.oninput = null; main.onchange = null; return ({ overview: drawOverview, general: drawGeneral, rules: drawRules, clips: drawClips, coverage: drawCoverage, test: drawTest, activity: drawActivity, backup: drawBackup }[tab])(); };
   const refresh = async () => { await load(); await draw(); };
   main.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-pt]'); if (t) { tab = t.dataset.pt; return refresh(); }
+    const t = e.target.closest('[data-pt]'); if (t) { tab = t.dataset.pt; k.noteTab?.(tab === 'overview' ? '#prerolls' : `#prerolls/${tab}`); return refresh(); }
     const b = e.target.closest('button'); if (!b) return;
     try {
       if (b.matches('[data-reach]')) return seeAll(b.dataset.reach, b.dataset.reachname || 'Titles');

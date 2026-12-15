@@ -17,6 +17,9 @@ COPY server/src server/src
 COPY web web
 
 ENV NODE_ENV=production DATA_DIR=/data MEDIA_ROOT=/media TRANSCODE_DIR=/transcode PORT=8780
+# The commit this image is built from, so the Studio dashboard can say when a newer build is out (CI passes it in).
+ARG HALLFLIX_SHA=""
+ENV HALLFLIX_SHA=$HALLFLIX_SHA
 EXPOSE 8780
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s CMD node -e "fetch('http://127.0.0.1:'+(process.argv[1]==='t'?8781+'/status':process.env.PORT+'/api/boot')).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["node", "server/src/main.js"]
