@@ -15,36 +15,93 @@ const size = (b) => { if (!Number.isFinite(b)) return '—'; const u = ['B', 'KB
 
 export async function devicesPage(main, { html, api, toast, fail, confirmBox }) {
   main.className = '';
-  let filter = '';
-  async function draw() {
-    let d;
-    try { d = await api('GET', '/api/studio/devices'); } catch (e) { fail(e); return; }
-    const list = d.devices.filter((x) => !filter || x.kind === filter || (filter === 'phone' && x.kind === 'tablet'));
+  let filter = '', who = '', d = { devices: [] };
+  const picked = new Set(); // device ids ticked for signing out together
+  const STALE = 30 * 864e5;
+  const stale = (x) => Date.now() - new Date(x.seen) > STALE;
+  const shown = () => d.devices.filter((x) => (!filter || x.kind === filter || (filter === 'phone' && x.kind === 'tablet')) && (!who || String(x.profileId) === who));
+  const others = (list) => list.filter((x) => !x.current);
+  async function load() {
+    try { d = await api('GET', '/api/studio/devices'); } catch (e) { fail(e); return false; }
+    const ids = new Set(d.devices.map((x) => x.id));
+    for (const id of [...picked]) if (!ids.has(id)) picked.delete(id); // signed out elsewhere meanwhile
+    return true;
+  }
+  function draw() {
+    const list = shown(), choosable = others(list);
     const counts = d.devices.reduce((a, x) => { a[x.kind === 'tablet' ? 'phone' : x.kind] = (a[x.kind === 'tablet' ? 'phone' : x.kind] || 0) + 1; return a; }, {});
+    const profiles = [...new Map(d.devices.map((x) => [x.profileId, x.profile])).entries()].sort((a, b) => String(a[1]).localeCompare(b[1]));
+    const nStale = others(d.devices).filter(stale).length, nOthers = others(d.devices).length;
+    const allOn = choosable.length > 0 && choosable.every((x) => picked.has(x.id)), someOn = choosable.some((x) => picked.has(x.id));
     main.innerHTML = String(html`<div class="card"><h2>Devices</h2>
-      <p class="muted small">Every phone, TV and browser signed in to HallFlix: what it is, which app version, how it connects, and when it was last used. Signing a device out makes it ask for the profile's password (or a phone sign-in) again.</p>
-      <div class="row-btns">${[['', `All (${d.devices.length})`], ['tv', `TVs (${counts.tv || 0})`], ['phone', `Phones and tablets (${counts.phone || 0})`], ['computer', `Computers (${counts.computer || 0})`]].map(([k, n]) => html`<button class="btn sm${filter === k ? ' primary' : ''}" data-filter="${k}">${n}</button>`)}</div></div>
-      <div class="card"><table class="tbl devices"><thead><tr><th></th><th>Device</th><th>Profile</th><th>App</th><th>Connects through</th><th>Last used</th><th>Signed in</th><th></th></tr></thead><tbody>
-      ${list.map((x) => html`<tr>
+      <p class="muted small">Every phone, TV and browser signed in to HallFlix: what it is, which app version, how it connects, and when it was last used. Signing a device out makes it ask for the profile's password (or a phone sign-in) again. This browser is never signed out from here.</p>
+      <div class="row-btns">${[['', `All (${d.devices.length})`], ['tv', `TVs (${counts.tv || 0})`], ['phone', `Phones and tablets (${counts.phone || 0})`], ['computer', `Computers (${counts.computer || 0})`]].map(([k, n]) => html`<button class="btn sm${filter === k ? ' primary' : ''}" data-filter="${k}">${n}</button>`)}
+        <select data-who style="width:auto;margin-left:auto"><option value="">Every profile</option>${profiles.map(([id, name]) => html`<option value="${id}" ${String(id) === who ? 'selected' : ''}>${name}</option>`)}</select></div></div>
+      <div class="card"><h2>Sign out several at once</h2>
+        <p class="muted small">Tick devices in the list below, or pick a group here. Nothing is signed out until you confirm.</p>
+        <div class="row-btns">
+          <button class="btn sm" data-pick="stale" ${nStale ? '' : 'disabled'}>Not used in 30 days (${nStale})</button>
+          ${who ? html`<button class="btn sm" data-pick="profile">Everything ${profiles.find(([id]) => String(id) === who)?.[1]} is signed in on (${others(d.devices).filter((x) => String(x.profileId) === who).length})</button>` : ''}
+          <button class="btn sm" data-pick="shown" ${choosable.length ? '' : 'disabled'}>Everything in this list (${choosable.length})</button>
+          <button class="btn sm danger" data-everywhere ${nOthers ? '' : 'disabled'}>Sign out everywhere except here (${nOthers})</button>
+        </div></div>
+      ${picked.size ? html`<div class="bulkbar"><b>${picked.size} device${picked.size === 1 ? '' : 's'} ticked</b><span class="muted small">${summary([...picked].map((id) => d.devices.find((x) => x.id === id)).filter(Boolean))}</span>
+        <span class="grow"></span><button class="btn sm" data-clear>Untick all</button><button class="btn sm danger" data-bulk>Sign out ${picked.size}</button></div>` : ''}
+      <div class="card"><table class="tbl devices"><thead><tr><th class="tick"><input type="checkbox" data-all title="Tick everything in this list" ${allOn ? 'checked' : ''} ${choosable.length ? '' : 'disabled'}></th><th></th><th>Device</th><th>Profile</th><th>App</th><th>Connects through</th><th>Last used</th><th>Signed in</th><th></th></tr></thead><tbody>
+      ${list.map((x) => html`<tr class="${picked.has(x.id) ? 'picked' : ''}">
+        <td class="tick">${x.current ? '' : html`<input type="checkbox" data-one="${x.id}" ${picked.has(x.id) ? 'checked' : ''} aria-label="Tick ${x.label}">`}</td>
         <td class="ico">${ICON[x.kind] || '🌐'}</td>
         <td><b>${x.label}</b>${x.current ? html` <span class="chip on">This browser</span>` : ''}${x.ip ? html`<br><small class="muted">${x.ip}</small>` : ''}</td>
         <td>${x.profile}</td>
         <td>${x.app ? html`${x.app}${d.newestApp && x.app !== d.newestApp ? html` <span class="chip warn" title="An older app: reinstall from /get/android">older</span>` : ''}` : html`<span class="muted">—</span>`}</td>
         <td>${x.via ? html`<span title="${VIA[x.via]?.[1] || ''}">${VIA[x.via]?.[0] || x.via}</span>` : html`<span class="muted">Not since this update</span>`}</td>
-        <td>${ago(x.seen)}</td><td class="muted">${ago(x.signedIn)}</td>
+        <td>${ago(x.seen)}${stale(x) ? html` <span class="chip">idle</span>` : ''}</td><td class="muted">${ago(x.signedIn)}</td>
         <td>${x.current ? '' : html`<button class="btn sm danger" data-out="${x.id}">Sign out</button>`}</td></tr>`)}
       </tbody></table>${list.length ? '' : html`<p class="muted">No devices here.</p>`}</div>`);
+    const all = main.querySelector('[data-all]');
+    if (all) all.indeterminate = someOn && !allOn;
+  }
+  /** "2 TVs, 1 phone · Jus, Guest" */
+  function summary(list) {
+    const kinds = list.reduce((a, x) => { const k = { tv: 'TV', phone: 'phone', tablet: 'phone', computer: 'computer' }[x.kind] || 'browser'; a[k] = (a[k] || 0) + 1; return a; }, {});
+    const names = [...new Set(list.map((x) => x.profile))];
+    return `${Object.entries(kinds).map(([k, n]) => `${n} ${k}${n > 1 ? 's' : ''}`).join(', ')} · ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` and ${names.length - 4} more` : ''}`;
+  }
+  function signOut(list, title) {
+    if (!list.length) return;
+    confirmBox(title || `Sign out ${list.length} device${list.length === 1 ? '' : 's'}?`, `${summary(list)}. Each will need to sign in again to use HallFlix. This browser stays signed in.`, `Sign out ${list.length}`, async () => {
+      try {
+        const r = await api('POST', '/api/studio/devices/signout', { ids: list.map((x) => x.id) });
+        toast(`Signed out ${r.signedOut} device${r.signedOut === 1 ? '' : 's'}`);
+        for (const x of list) picked.delete(x.id);
+        if (await load()) draw();
+      } catch (err) { fail(err); }
+    });
   }
   main.addEventListener('click', async (e) => {
     const f = e.target.closest('[data-filter]');
     if (f) { filter = f.dataset.filter; draw(); return; }
+    const p = e.target.closest('[data-pick]');
+    if (p) {
+      const group = { stale: others(d.devices).filter(stale), profile: others(d.devices).filter((x) => String(x.profileId) === who), shown: others(shown()) }[p.dataset.pick];
+      picked.clear(); for (const x of group) picked.add(x.id);
+      draw(); return;
+    }
+    if (e.target.closest('[data-clear]')) { picked.clear(); draw(); return; }
+    if (e.target.closest('[data-bulk]')) { signOut([...picked].map((id) => d.devices.find((x) => x.id === id)).filter(Boolean)); return; }
+    if (e.target.closest('[data-everywhere]')) { signOut(others(d.devices), 'Sign out every other device?'); return; }
     const b = e.target.closest('[data-out]');
     if (!b) return;
     confirmBox('Sign this device out?', 'It will need to sign in again to use HallFlix.', 'Sign out', async () => {
-      try { await api('POST', `/api/studio/devices/${b.dataset.out}/signout`); toast('Signed out'); draw(); } catch (err) { fail(err); }
+      try { await api('POST', `/api/studio/devices/${b.dataset.out}/signout`); picked.delete(b.dataset.out); toast('Signed out'); if (await load()) draw(); } catch (err) { fail(err); }
     });
   });
-  await draw();
+  main.addEventListener('change', (e) => {
+    if (e.target.matches('[data-who]')) { who = e.target.value; draw(); return; }
+    if (e.target.matches('[data-one]')) { const id = e.target.dataset.one; if (e.target.checked) picked.add(id); else picked.delete(id); draw(); return; }
+    if (e.target.matches('[data-all]')) { const on = e.target.checked; for (const x of others(shown())) { if (on) picked.add(x.id); else picked.delete(x.id); } draw(); }
+  });
+  if (await load()) draw();
 }
 
 /** What the last scan of each library left out, and why. */

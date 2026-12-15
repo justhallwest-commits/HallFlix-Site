@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { q, q1, getSetting } from './db.js';
 import { cfg } from './config.js';
+import { readJson } from './http.js';
 import { status as scanStatus } from './scan.js';
 
 const admin = { admin: true };
@@ -59,6 +60,17 @@ export function routes(r) {
       signedIn: d.created_at, seen: d.seen_at, current: d.id === mineId }));
     const versions = devices.map((d) => d.app).filter(Boolean).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     return { devices, newestApp: versions[0] || null };
+  }, admin);
+
+  // Sign out many devices at once. Never the browser asking (the admin would lock themselves out mid-click).
+  r.post('/api/studio/devices/signout', async ({ req }) => {
+    const body = await readJson(req);
+    const ids = Array.isArray(body?.ids) ? [...new Set(body.ids.map(String))].filter((x) => /^[0-9a-f]{32}$/.test(x)).slice(0, 5000) : [];
+    if (!ids.length) return { signedOut: 0, kept: 0 };
+    const mine = /(?:^|;\s*)hf_token=([^;]+)/.exec(req.headers.cookie || '')?.[1] || (req.headers.authorization || '').replace(/^Bearer /, '');
+    const keep = mine ? (await q1('select md5($1::text) as id', [mine])).id : null;
+    const rows = await q('delete from sessions where md5(token) = any($1::text[]) and md5(token) is distinct from $2 returning 1', [ids, keep]);
+    return { signedOut: rows.length, kept: keep && ids.includes(keep) ? 1 : 0 };
   }, admin);
 
   r.post('/api/studio/devices/:id/signout', async ({ params }) => {
