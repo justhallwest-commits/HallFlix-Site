@@ -116,7 +116,6 @@ function coversHtml(posters, lk) {
 let lastTiles = null;
 // A new look (from the Studio's live preview, or a season starting) redraws the library tiles on Home.
 on('look', () => { const el = $('.libs-wrap'); if (el && lastTiles) { el.outerHTML = String(tilesHtml(lastTiles)); syncArrows(...$$('.libs-wrap')); } });
-const signatureArt = new Set(['movies', 'shows', 'music', 'books', 'comics']);
 function tilesHtml(list) {
   if (!list?.length) return '';
   lastTiles = list;
@@ -126,9 +125,7 @@ function tilesHtml(list) {
     const lk = libraryLook(l.id);
     // The tile's picture is its own: the tile background if one is set, else (unless the tile is told to use the library's
     // artwork) the library page's background, else the newest artwork in the library.
-    const illustrated = themeNow()?.preset === 'hallflix-signature' && signatureArt.has(l.kind)
-      && !lk.tileBackground && !lk.background && !lk.tileVideo && lk.tileUse !== 'artwork';
-    const bg = illustrated ? '/assets/signature/' + l.kind + '.svg' : tileBg(lk, l.backdrop);
+    const bg = tileBg(lk, l.backdrop);
     const style = [bg ? `--tile-bg:url("${String(bg).replace(/"/g, '%22')}")` : '', lk.accent ? `--tile-accent:${lk.accent}` : '', TILE_POS[lk.tilePos] ? `--tile-pos:${TILE_POS[lk.tilePos]}` : ''].filter(Boolean).join(';');
     const [one, many] = NOUN[l.kind] || ['title', 'titles'];
     const noun = l.count === 1 ? one : many;
@@ -151,7 +148,7 @@ function heroHtml(list) {
   const mq = palace.isOn('marquee');
   return html`<section class="hero ${mq ? 'marquee' : ''}" data-count="${list.length}"><div class="bg"></div><div class="bg"></div><div class="content"></div>
     ${mq ? raw('<i class="mq-bulbs" aria-hidden="true"></i>') : ''}
-    ${list.length > 1 ? (mq ? palace.filmStrip(list, wide) : html`<div class="dots"><button class="sig-toggle" type="button" aria-label="Pause spotlight rotation"></button>${list.map((_, i) => html`<button data-dot="${i}" aria-label="Spotlight ${i + 1}" tabindex="-1"></button>`)}</div>`) : ''}</section>`;
+    ${list.length > 1 ? (mq ? palace.filmStrip(list, wide) : html`<div class="dots"><button class="sig-toggle" type="button" aria-label="Pause spotlight rotation"></button>${list.map((_, i) => html`<button data-dot="${i}" aria-label="Spotlight ${i + 1}: ${list[i].title}" tabindex="-1"></button>`)}</div>`) : ''}</section>`;
 }
 function startHero(list) {
   clearInterval(heroTimer);
@@ -164,6 +161,7 @@ function startHero(list) {
       for (const dot of $$('.dots [data-dot]', hero)) dot.tabIndex = 0;
     }
     const sync = () => {
+      hero.classList.toggle('rotation-paused', paused);
       toggle.textContent = paused ? '▶' : 'Ⅱ';
       toggle.setAttribute('aria-label', (paused ? 'Start' : 'Pause') + ' spotlight rotation');
     };
@@ -181,12 +179,24 @@ function startHero(list) {
     requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add('on')));
     const c = $('.content', hero);
     const hadFocus = c.contains(document.activeElement);
+    const signature = document.body.classList.contains('signature');
     c.classList.remove('swap');
     const mq = hero.classList.contains('marquee');
     c.innerHTML = String(html`<div class="sig-caption">Spotlight · ${i + 1} / ${list.length}</div>${mq ? palace.nowShowing(it) : ''}${it.logo ? html`<img class="logo-art banner-logo" src="${it.logo}" alt="${it.title}">` : html`<h1 class="${mq ? 'mq-title' : ''}">${it.title}</h1>`}
       ${metaLine(it)}<p class="overview">${it.tagline || it.overview || ''}</p>
       <div class="actions"><a class="btn primary" href="#/watch/${it.kind === 'movie' ? it.id : ''}" data-play="${it.id}">${icons.play} Play</a>
       <a class="btn" href="#/title/${it.id}">${icons.info} More info</a></div>`);
+    // A broken title treatment should never leave the feature anonymous.
+    const logo = $('.banner-logo', c);
+    if (signature && logo) {
+      const fallback = () => {
+        const heading = document.createElement('h1');
+        heading.textContent = it.title;
+        logo.replaceWith(heading);
+      };
+      logo.addEventListener('error', fallback, { once: true });
+      if (logo.complete && !logo.naturalWidth) fallback();
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('swap')));
     if (hadFocus) $('.btn.primary', c)?.focus();
     $$('.dots [data-dot], .filmstrip button', hero).forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-current', String(k === i)); if (d.closest('.filmstrip')) d.setAttribute('aria-selected', k === i); });
@@ -199,7 +209,7 @@ function startHero(list) {
   hero.show = show;
   show(0);
   if (list.length > 1) heroTimer = setInterval(() => {
-    if (paused && document.body.classList.contains('signature')) return;
+    if (toggle && paused && document.body.classList.contains('signature')) return;
     if (document.body.classList.contains('tv') && performance.now() - (window.hfLastKey || 0) < 12000) return; /* TVs: the banner never changes while you are moving around */ if (feel.trailerPlaying() && (hero.beats = (hero.beats || 0) + 1) < 5) return; hero.beats = 0; if (!hero.matches(':hover') && !hero.contains(document.activeElement) && !document.hidden && !$('#overlay').childElementCount && $('#player').hidden && !$('.surprise')) show(i + 1); }, 9000);
 }
 

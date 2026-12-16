@@ -144,7 +144,7 @@ export const PRESETS = [
   P('HallFlix Signature', 'Cinematic spotlight, illustrated libraries and luminous cyan controls on midnight violet', {
     interface: 'classic', colors: { bg: '#090914', surface: '#18182c', text: '#f8f8ff', muted: '#bcbdd5', accent: '#26d9ff', accent2: '#a875ff' },
     fonts: { display: 'Outfit', body: 'Inter' }, radius: 14, glow: 0.32, glowStyle: 'ambient', focusRing: 'line',
-    heroHeight: 76, homeTiles: { layout: 'row', width: 284, height: 51 },
+    heroHeight: 60, homeTiles: { layout: 'row', width: 284, height: 44 },
     tileCovers: { show: 'no' }, designs: { tabBar: true, posterTitles: true, posterFrame: true } }),
   P('Midnight Cinema', 'Navy and warm gold, like a late showing', {
     colors: { bg: '#070b16', surface: '#111a2e', text: '#f5efe0', muted: '#9aa3b8', accent: '#e8b84a', accent2: '#c7772e' },

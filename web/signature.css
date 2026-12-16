@@ -1,6 +1,7 @@
 /* Signature is a Studio preset. Keep shared markup inert for other looks. */
 .sig-completion, .sig-caption, .sig-open, .hero .dots .sig-toggle { display: none; }
 body.signature {
+  --sig-action: var(--accent);
   --sig-line: rgba(190,207,255,.16);
   --sig-glass: rgba(var(--surface-rgb),.84);
   --sig-light: linear-gradient(105deg,var(--accent),var(--accent2) 75%,#f064c8);
@@ -119,6 +120,86 @@ body.signature {
   .signature .hero .content .sig-caption { display: none; }
   .signature .hero::before { background: linear-gradient(0deg,var(--bg),rgba(var(--bg-rgb),.72) 44%,transparent 95%); }
   .signature .nav .links a { padding-inline: 4px; }
+}
+/* The home spotlight grows for wrapped metadata and long translated titles. */
+body.signature:not(.tv) .nav .links a.on {
+  color: #06141c; background: var(--accent); text-shadow: none; font-weight: 700;
+}
+.signature:not(.tv) #view > .hero:not(.marquee) {
+  display: flex; align-items: flex-end; height: auto; max-height: none;
+  min-height: max(445px,var(--hero-h)); padding: max(100px,calc(42px + var(--logo-h))) var(--pad) 56px;
+}
+.signature:not(.tv) #view > .hero:not(.marquee) + .rows { margin-top: -6px; }
+.signature:not(.tv) #view > .hero:not(.marquee) .content {
+  position: relative; inset: auto; width: min(56vw,780px);
+}
+.signature #view > .hero:not(.marquee)::before {
+  background: linear-gradient(0deg,var(--bg),transparent 25%),
+    linear-gradient(90deg,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.54) 33%,transparent 72%);
+}
+.signature .hero.rotation-paused .bg.on { animation-play-state: paused; }
+.signature #view > .hero .sig-caption { color: white; font-size: 12px; letter-spacing: .28em; }
+.signature #view > .hero .banner-logo {
+  max-width: min(100%,calc(485px * var(--banner-logo-k,1)));
+  max-height: calc(clamp(102px,17vh,185px) * var(--banner-logo-k,1));
+}
+.signature #view > .hero:not(.marquee) h1 {
+  font-size: clamp(42px,5.6vw,94px); line-height: .99; overflow-wrap: anywhere;
+  font-weight: 800; letter-spacing: -.045em; text-shadow: 0 3px 22px #0007;
+}
+.signature #view > .hero .meta { color: #f8f8ff; gap: 6px 0; font-size: clamp(14px,1.12vw,18px); }
+.signature #view > .hero .meta > span + span {
+  margin-left: 13px; padding-left: 13px; border-left: 1px solid #ffffff66;
+}
+.signature #view > .hero .meta .score { color: var(--sig-action); }
+.signature #view > .hero .overview {
+  font-size: clamp(15px,1.18vw,19px); line-height: 1.45; max-width: 64ch;
+  -webkit-line-clamp: 2; margin: 12px 0 24px;
+}
+.signature #view > .hero .actions { gap: 14px; }
+.signature #view > .hero .btn {
+  padding: 12px clamp(20px,2vw,36px); font-size: clamp(16px,1.25vw,21px);
+  min-height: 50px; font-weight: 700; backdrop-filter: blur(14px);
+}
+.signature #view > .hero .btn.primary { min-width: 148px; background: linear-gradient(110deg,#50fff0,var(--sig-action)); }
+.signature #view > .hero .btn:not(.primary) { background: #ffffff24; border-color: #ffffff50; }
+.signature:not(.tv) #view > .hero .dots { bottom: 56px; top: auto; }
+.signature:not(.tv) #view > .hero:not(.marquee) .clip-sound { bottom: 118px; }
+.signature #homerows .libs-wrap.as-row { margin-bottom: 8px; }
+.signature #homerows .row h2 { font-size: clamp(20px,1.95vw,32px); margin-bottom: 14px; }
+.signature #homerows .row.keep .scroller { scroll-snap-type: x proximity; }
+.signature #homerows .row.keep .card.wide {
+  width: clamp(240px,22vw,470px); scroll-snap-align: start;
+}
+.signature #homerows .row.keep .label.under { font-size: clamp(15px,1.15vw,19px); font-weight: 650; }
+.signature #homerows .row.keep .label.under small { font-size: 13px; font-weight: 400; margin-top: 3px; }
+.signature #homerows .row.keep .bar { left: 10px; right: 10px; bottom: 9px; background: #ffffff54; }
+.signature #homerows .row.keep .bar i { border-radius: inherit; }
+@media (min-width: 1100px) {
+  .signature:not(.tv) #homerows .row.keep .scroller { gap: 14px; }
+  .signature:not(.tv) #homerows .row.keep .card.wide { width: calc((100% - 42px) / 4); }
+  :root:not([data-libs-cols]) .signature:not(.tv) #homerows .as-row .libs[data-count="5"] > .tile-slab {
+    flex-basis: calc((100% - 4 * var(--libs-gap-eff)) / 5);
+  }
+}
+@media (max-width: 850px) {
+  .signature:not(.tv) #view > .hero:not(.marquee) {
+    min-height: max(460px,var(--hero-h)); padding-top: 124px; padding-bottom: 36px;
+  }
+  .signature:not(.tv) #view > .hero:not(.marquee) .content { width: 100%; }
+  .signature #view > .hero:not(.marquee)::before {
+    background: linear-gradient(0deg,var(--bg),rgba(var(--bg-rgb),.74) 38%,transparent 86%);
+  }
+  .signature:not(.tv) #view > .hero .dots { top: max(74px,calc(35px + var(--logo-h))); bottom: auto; }
+  .signature:not(.tv) #view > .hero:not(.marquee) .clip-sound {
+    top: max(77px,calc(38px + var(--logo-h))); bottom: auto; left: var(--pad);
+  }
+  .signature #view > .hero .meta > span + span { margin-left: 7px; padding-left: 7px; }
+  .signature #view > .hero .btn { padding: 10px 16px; min-height: 46px; }
+  .signature #view > .hero .btn.primary { min-width: 112px; }
+  .signature #view > .hero .actions { gap: 9px; }
+  .signature #view > .hero .overview { margin-bottom: 16px; }
+  .signature #homerows .row.keep .card.wide { width: min(75vw,320px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .signature :is(.hero,.sheet,.card,.nav,.lib-tile),

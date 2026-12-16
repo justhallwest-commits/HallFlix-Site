@@ -1523,10 +1523,20 @@ pages.look = async (main, sub = '', opts = {}) => {
     } else if (t.dataset.preset) {
       const p = L.presets.find((x) => x.id === t.dataset.preset);
       // On a device, a preset becomes that device's look (its name, logo, backgrounds and sign-in page still follow Everywhere).
-      if (dev) theme.devices[dev] = { ...clone(p.theme), preset: p.id };
+      // Signature changes the browsing UI while retaining custom library presentation.
+      const current = dev ? theme.devices[dev] || {} : theme;
+      const tiles = {};
+      if (p.id === 'hallflix-signature') {
+        for (const key of ['tileLogo', 'tileCovers', 'tiles3d']) {
+          if (current[key]) tiles[key] = clone(current[key]);
+          else if (dev && theme[key]) tiles[key] = clone(theme[key]);
+        }
+        tiles.homeTiles = { ...p.theme.homeTiles, ...theme.homeTiles, ...current.homeTiles, layout: 'row' };
+      }
+      if (dev) theme.devices[dev] = { ...clone(p.theme), ...tiles, preset: p.id };
       else {
         const keep = { siteName: theme.siteName, logo: theme.logo, background: theme.background, login: theme.login, devices: theme.devices };
-        theme = { ...merge(clone(L.defaults), p.theme), ...keep, preset: p.id };
+        theme = { ...merge(clone(L.defaults), p.theme), ...keep, ...tiles, preset: p.id };
       }
       dirty = true; draw(); send();
     } else if (t.hasAttribute('data-undo')) route();
