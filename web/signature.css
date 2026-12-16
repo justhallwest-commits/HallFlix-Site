@@ -362,3 +362,63 @@ body.signature:not(.tv) #player .controls {
 .signature .rd-btn { border-radius:14px; }
 .signature .rd-btn:is(:hover,:focus-visible) { outline:2px solid var(--sig-action); }
 .signature .cx-strip .on { box-shadow:0 0 0 3px var(--sig-action); }
+
+/* Optional library treatment. Leave the user's backdrop and Home tile independent. */
+body[data-library-frame] {
+  --edge-light:#ff35cb; --metal:#ffc458; --trim:#44e8f7;
+  --plate:linear-gradient(180deg,#261832f5,#100b1bf2 72%,#381534ef);
+  --cut-frame:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
+}
+body[data-library-frame=glass] {
+  --edge-light:#74f7ff; --metal:#96e7ff; --trim:#b6a3ff;
+  --plate:linear-gradient(120deg,#10182ddb,#201535a8);
+  --cut-frame:inset(0 round 22px);
+}
+body[data-library-frame] #view :is(.lib-head,.vlib-bar) {
+  position:relative; inset:auto; margin:0 var(--pad) 22px; padding:14px 24px;
+  background:var(--plate); color:white; clip-path:var(--cut-frame); backdrop-filter:blur(15px);
+  box-shadow:inset 0 2px var(--trim),inset 0 -2px var(--edge-light); align-items:center;
+}
+body[data-library-frame=gold] #view :is(.lib-head h1,.vlib-bar h1,.row h2) {
+  font-family:var(--font-display); text-transform:uppercase; font-style:italic; font-weight:900;
+  color:#fff; text-shadow:0 3px 5px #070310;
+}
+body[data-library-frame=gold] #view :is(.lib-head h1,.vlib-bar h1)::before {
+  content:""; display:inline-block; width:.84em; height:.56em; margin-right:.48em;
+  transform:skew(-28deg); background:repeating-linear-gradient(90deg,var(--edge-light) 0 .21em,transparent .21em .29em);
+  filter:drop-shadow(0 0 6px #f09);
+}
+body[data-library-frame] #view .vlib.home.has-hero { padding-top:calc(92px + env(safe-area-inset-top)); }
+body[data-library-frame] #view .vlib.home .hero:not(.marquee) {
+  isolation:isolate; height:auto; max-height:none; min-height:320px;
+  margin:0 var(--pad) 26px; padding:26px 30px 70px;
+  display:flex; align-items:center; border:2px solid var(--metal); clip-path:var(--cut-frame);
+  background:var(--plate); color:white;
+}
+body[data-library-frame] #view .vlib.home .hero:not(.marquee) + .rows { margin-top:0; }
+body[data-library-frame] #view .vlib .hero:not(.marquee) .content { position:relative; inset:auto; width:49%; }
+body[data-library-frame] #view .vlib .hero:not(.marquee) :is(.bg,.trailer) { left:43%; width:57%; }
+body[data-library-frame] #view .vlib .hero:not(.marquee)::before { background:linear-gradient(90deg,#100c1e 0 39%,transparent 68%); }
+body[data-library-frame] #view .vlib .hero:not(.marquee) h1 { font-size:clamp(26px,3.5vw,52px); overflow-wrap:anywhere; }
+body[data-library-frame] #view .vlib .hero:not(.marquee) .banner-logo { max-width:95%; max-height:112px; }
+body[data-library-frame] #view .vlib .hero:not(.marquee) .dots { bottom:12px; top:auto; right:24px; }
+body[data-library-frame] #view .vlib .hero:not(.marquee) .clip-sound { bottom:12px; left:28px; right:auto; }
+body[data-library-frame] #view .card .art { box-shadow:0 0 0 1px var(--trim),0 8px 22px #0008; }
+body[data-library-frame=gold] #view .card .art { border-radius:3px; }
+body[data-library-frame=gold] #view .row:not(.ranked) .card:not(.wide) .art {
+  clip-path:var(--cut-frame); border:2px solid var(--trim);
+}
+body[data-library-frame] #view .card:is(:focus-visible,:hover) .art {
+  border-color:var(--edge-light); box-shadow:0 0 0 3px var(--edge-light),0 0 20px var(--edge-light);
+}
+body[data-library-frame] #view .card:is(:focus-visible,:hover) { filter:drop-shadow(0 0 6px var(--edge-light)); }
+body[data-library-frame] #view .vlib .tabs button.on { background:var(--edge-light); color:#0c0613; font-weight:800; }
+body[data-library-frame] #view .row h2 { width:fit-content; max-width:100%; background:var(--plate); padding:7px var(--pad); border-right:4px solid var(--edge-light); }
+@media(max-width:760px) {
+  body[data-library-frame] #view :is(.lib-head,.vlib-bar) { gap:10px; padding:14px; margin-bottom:14px; }
+  body[data-library-frame] #view .vlib.home .hero:not(.marquee) { padding:145px 16px 65px; }
+  body[data-library-frame] #view .vlib .hero:not(.marquee) .content { width:100%; }
+  body[data-library-frame] #view .vlib .hero:not(.marquee) :is(.bg,.trailer) { left:0; width:100%; height:62%; }
+  body[data-library-frame] #view .vlib .hero:not(.marquee)::before { background:linear-gradient(0deg,#100c1e 0 42%,transparent 88%); }
+  body[data-library-frame] #view .vlib .hero:not(.marquee) .dots { max-width:58%; }
+}

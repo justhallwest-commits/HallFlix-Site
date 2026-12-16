@@ -144,8 +144,8 @@ export async function artwork(main, k, sub = '') {
   { const o = subOf(sub); if (['titles', 'libraries', 'screensaver', 'folders'].includes(o.tab)) st.tab = o.tab; for (const f of ['library', 'kind', 'q', 'missing']) if (o[f]) st[f] = o[f]; }
   const libs = (await api('GET', '/api/studio/meta/catalog')).libraries.filter((l) => l.kind !== 'prerolls');
   const KIND = { '': 'Everything', movie: 'Movies', show: 'Shows', episode: 'Episodes', book: 'Books', series: 'Comic series', album: 'Albums', artist: 'Artists' };
-  const frame = (inner) => html`${k.head('Artwork', 'Posters, backdrops, logos and thumbs for every title, library tiles, and your screensaver pictures. Add them from your computer, a web link, the NAS or TMDb.')}
-    <div class="tabs" data-arttabs>${[['titles', 'Titles'], ['libraries', 'Library tiles'], ['screensaver', 'Screensaver'], ['folders', 'NAS folders']].map(([id, n]) => html`<button data-at="${id}" class="${st.tab === id ? 'on' : ''}">${n}</button>`)}</div>${inner}`;
+  const frame = (inner) => html`${k.head('Artwork', 'Posters, backdrops, logos and thumbs for every title, library backgrounds and tiles, and your screensaver pictures. Add them from your computer, a web link, the NAS or TMDb.')}
+    <div class="tabs" data-arttabs>${[['titles', 'Titles'], ['libraries', 'Backgrounds & tiles'], ['screensaver', 'Screensaver'], ['folders', 'NAS folders']].map(([id, n]) => html`<button data-at="${id}" class="${st.tab === id ? 'on' : ''}">${n}</button>`)}</div>${inner}`;
   const go = (tab) => { st.tab = tab; st.editing = null; k.noteTab?.(tab === 'titles' ? '#artwork' : `#artwork/${tab}`); draw(); };
 
   const drawTitles = async (append = false) => {
@@ -226,29 +226,84 @@ export async function artwork(main, k, sub = '') {
     };
   };
 
-  // ----- library tiles
+  // Artwork stays separate from the optional library presentation.
   const drawLibraries = async () => {
-    const all = (await api('GET', '/api/studio/look')).libraries;
-    main.innerHTML = String(frame(html`<p class="muted" style="margin-bottom:14px">The picture behind each library's tile on the Home screen (and its page), and an optional logo in place of its name. A short MP4 or WebM loop works as a tile picture too.</p>
-      <div class="lib-tiles">${all.map((l) => html`<div class="card lib-art" data-lib="${l.id}"><div class="tile-prev" style="${l.look?.background && !/\.(mp4|webm)/i.test(l.look.background) ? bg(l.look.background) : ''}">${l.look?.logo ? html`<img src="${l.look.logo}" alt="">` : html`<b>${l.name}</b>`}</div>
-        <div class="tools"><button class="btn sm" data-pic="background">${l.look?.background ? 'Change picture' : 'Add picture'}</button><button class="btn sm" data-pic="logo">${l.look?.logo ? 'Change logo' : 'Add logo'}</button>
-          ${l.look?.background ? html`<button class="btn sm danger" data-clear="background">Remove picture</button>` : ''}${l.look?.logo ? html`<button class="btn sm danger" data-clear="logo">Remove logo</button>` : ''}</div></div>`)}</div>`));
-    for (const c of $$('[data-lib]', main)) dropZone(c, async (srcs) => save(c.dataset.lib, 'background', srcs[0]));
-    async function save(id, key, source) {
-      const l = all.find((x) => x.id === +id);
-      const look = { ...(l.look || {}) };
-      if (source) look[key] = (await api('POST', '/api/studio/art/resolve', { source })).url; else look[key] = '';
-      await api('PUT', `/api/studio/libraries/${id}`, { look }); toast('Saved', 1200); drawLibraries();
-    }
-    main.onclick = async (e) => {
-      const b = e.target.closest('[data-pic],[data-clear]'); if (!b) return;
-      const id = b.closest('[data-lib]').dataset.lib;
-      try {
-        if (b.dataset.clear) return save(id, b.dataset.clear, null);
-        const srcs = await chooseSource(k, { title: b.dataset.pic === 'logo' ? 'Library logo' : 'Library tile picture', ratio: b.dataset.pic === 'logo' ? '800/310' : '16/9' });
-        if (srcs?.length) await save(id, b.dataset.pic, srcs[0]);
-      } catch (err) { k.fail(err); }
+    const { libraries, theme, defaults } = await api('GET', '/api/studio/look');
+    if (st.tab !== 'libraries') return;
+    const video = url => /\.(mp4|webm|m4v|mov)(\?|$)/i.test(url || '');
+    const preview = (url, label) => video(url)
+      ? html`<video src="${url}" muted playsinline preload="metadata"></video>`
+      : url ? html`<img class="art-photo" src="${url}" loading="lazy" alt="">` : html`<small>${label}</small>`;
+    const frames = [['', 'Current theme'], ['gold', 'Arena Gold'], ['glass', 'Midnight Glass']];
+    const card = l => {
+      const a = l.look || {};
+      const tile = a.tileBackground || (a.tileUse !== 'artwork' && !video(a.background) && a.background) || l.art;
+      const page = a.background || theme?.background?.image;
+      return html`<article class="card lib-art" data-lib="${l.id}">
+        <h2>${l.name}</h2>
+        <div class="art-pair">
+          <div data-zone="background"><h3>Library background</h3>
+            <div class="art-stage" data-frame="${a.arenaFrame || ''}" style="--shade:${a.dim ?? theme?.background?.dim ?? defaults?.background?.dim ?? .6};--focus:${['top','bottom'].includes(a.position) ? a.position : 'center'}">
+              ${preview(page, 'Using app background')}<b>${l.name}</b>
+            </div>
+            <div class="tools"><button class="btn sm" data-pic="background">${a.background ? 'Change' : 'Add'} background</button>
+            ${a.background ? html`<button class="btn sm danger" data-clear="background">Reset background</button>` : ''}</div>
+          </div>
+          <div data-zone="tileBackground"><h3>Home tile</h3>
+            <div class="art-stage">${preview(tile, 'Automatic artwork')}${a.logo ? html`<img class="art-logo" src="${a.logo}" alt="Library logo">` : html`<b>${l.name}</b>`}</div>
+            <div class="tools"><button class="btn sm" data-pic="tileBackground">${a.tileBackground ? 'Change' : 'Add'} tile</button>
+            ${a.tileBackground ? html`<button class="btn sm danger" data-clear="tileBackground">Reset tile</button>` : ''}
+            <button class="btn sm" data-pic="logo">${a.logo ? 'Change' : 'Add'} logo</button>
+            ${a.logo ? html`<button class="btn sm danger" data-clear="logo">Remove logo</button>` : ''}</div>
+            ${!a.tileBackground ? html`<small>Follows ${a.tileUse === 'artwork' || !a.background || video(a.background) ? 'library artwork' : 'the page background'} until you add a tile.</small>` : ''}
+          </div>
+        </div>
+        <div class="tools"><label>Library style <select data-frame-choice>${frames.map(([id,name]) => html`<option value="${id}" ${id === (a.arenaFrame || '') ? 'selected' : ''}>${name}</option>`)}</select></label>
+        <a class="btn sm" href="#look/lib-${l.id}">Dim, blur &amp; position</a>
+        <a class="btn sm" href="/#/library/${l.id}" target="_blank" rel="noopener">View library ↗</a></div>
+      </article>`;
     };
+    main.innerHTML = String(frame(html`<p class="muted">Drop a picture on either preview or choose a source. Changes save immediately. A custom Home tile stays independent of your page background. Seasonal overrides may temporarily take priority.</p>
+      <div class="art-libraries">${libraries.map(card)}</div>`));
+    const wire = el => {
+      const id = el.dataset.lib;
+      const save = async (key, source) => {
+        if (el.inert) return;
+        el.inert = true;
+        try {
+          const value = key === 'arenaFrame' ? source : source ? (await api('POST', '/api/studio/art/resolve', { source })).url : '';
+          const latest = (await api('GET', '/api/studio/look')).libraries.find(l => String(l.id) === id);
+          if (!latest) throw new Error('Library no longer available');
+          const look = { ...latest.look, [key]: value };
+          await api('PUT', `/api/studio/libraries/${id}`, { look });
+          toast('Saved', 1200);
+          if (el.isConnected) {
+            const node = document.createElement('div');
+            node.innerHTML = String(card({ ...latest, look }));
+            const updated = node.firstElementChild;
+            el.replaceWith(updated);
+            wire(updated);
+          }
+        } catch (err) {
+          $('[data-frame-choice]', el).value = $('.art-stage', el).dataset.frame;
+          k.fail(err);
+        } finally { el.inert = false; }
+      };
+      for (const zone of $$('[data-zone]', el)) dropZone(zone, sources => save(zone.dataset.zone, sources[0]));
+      $('[data-frame-choice]', el).onchange = e => save('arenaFrame', e.target.value);
+      el.onclick = async e => {
+        const b = e.target.closest('[data-pic],[data-clear]');
+        if (!b) return;
+        if (b.dataset.clear) return save(b.dataset.clear, null);
+        const key = b.dataset.pic;
+        try {
+          const title = { logo: 'Library logo', background: 'Library background', tileBackground: 'Home tile' }[key];
+          const srcs = await chooseSource(k, { title, ratio: key === 'logo' ? '800/310' : '16/9' });
+          if (srcs?.length) await save(key, srcs[0]);
+        } catch (err) { k.fail(err); }
+      };
+    };
+    for (const el of $$('.lib-art', main)) wire(el);
   };
 
   // ----- screensaver

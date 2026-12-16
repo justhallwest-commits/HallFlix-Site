@@ -241,6 +241,8 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   const hall = hallOf(libraryId, look, t);
   if (hall) body.classList.add(`hall-${hall}`);
   const signedOut = !state.profile || !!state.signinPreview;
+  if (!signedOut && ['gold', 'glass'].includes(lib.arenaFrame)) body.dataset.libraryFrame = lib.arenaFrame;
+  else delete body.dataset.libraryFrame;
   // TVs: lay the page out at the chosen width, and keep the extras that cost a Fire TV Stick the most off unless asked for.
   const TV = t.tv || {};
   if (isTV()) {

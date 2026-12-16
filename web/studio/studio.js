@@ -1040,7 +1040,7 @@ pages.look = async (main, sub = '', opts = {}) => {
           ${image(libs[lib.id], 'tileVideo', 'Tile video: plays on the Home tile while it is pointed at or in focus (MP4 or WebM, short and silent)')}
           ${check(libs[lib.id], 'useAccent', 'Give this library its own accent colours')}
           ${libs[lib.id].useAccent ? html`${color(libs[lib.id], 'accent', 'Accent')}${color(libs[lib.id], 'accent2', 'Second accent')}` : ''}</div>
-        <div class="card"><h2>${lib.name} tile</h2><p class="muted small">The ${lib.name} tile on Home has its own background, separate from the background of the ${lib.name} page above. Drag the logo to where it should sit, and set its size.</p>
+        <div class="card"><h2>${lib.name} tile</h2><a class="btn sm" href="#artwork/libraries">Backgrounds &amp; tiles in Artwork</a><p class="muted small">The ${lib.name} tile on Home has its own background, separate from the background of the ${lib.name} page above. Drag the logo to where it should sit, and set its size.</p>
           ${image(libs[lib.id], 'tileBackground', 'Tile background: a picture (or a short video) for the Home tile only')}
           ${choose(libs[lib.id], 'tileUse', 'With no tile background, the tile shows', [['', 'The library page’s background'], ['artwork', 'The newest artwork in the library']])}
           ${choose(libs[lib.id], 'tilePos', 'Which part of the picture shows', [['', 'Centre, a little high (usual)'], ['center', 'Centre'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']])}
