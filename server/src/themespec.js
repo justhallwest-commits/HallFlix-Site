@@ -26,6 +26,7 @@ const RULES = {
   texture: { enum: OPTIONS.textures },
   cardShape: { enum: OPTIONS.cardShapes },
   heroHeight: { min: 40, max: 100 },
+  'signature.interval': { min: 5, max: 30 },
   'background.dim': { min: 0, max: 0.95 },
   'background.blur': { min: 0, max: 30 },
   'login.dim': { min: 0, max: 0.95 },

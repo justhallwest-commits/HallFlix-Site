@@ -37,6 +37,38 @@
           "type": "string",
           "default": "neon-marquee"
         },
+        "signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 30,
+              "default": 9
+            },
+            "intro": {
+              "type": "boolean",
+              "default": true
+            },
+            "spoilers": {
+              "type": "boolean",
+              "default": false
+            },
+            "artOnly": {
+              "type": "boolean",
+              "default": false
+            },
+            "compact": {
+              "type": "boolean",
+              "default": false
+            },
+            "finish": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
         "interface": {
           "enum": [
             "futuristic",
