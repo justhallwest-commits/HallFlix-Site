@@ -56,6 +56,13 @@
                 "classic",
                 "line",
                 "fan",
+                "spotlight",
+                "split",
+                "diamonds",
+                "versus",
+                "honeycomb",
+                "comic",
+                "arc",
                 ""
               ],
               "default": "classic"

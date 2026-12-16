@@ -68,10 +68,7 @@
   width:var(--unit); margin:0; top:0;
   transform:translateY(calc(var(--depth,0)*4%)) rotate(calc(var(--tilt,0)*3deg));
 }
-.arena[data-layout="versus"][data-roster] .ar-tile-in,
-.arena[data-layout="versus"][data-roster] .ar-tile::before {
-  clip-path:polygon(12% 0,100% 0,88% 100%,0 100%);
-}
+
 .arena[data-layout="versus"][data-roster] .ar-tile.on {
   transform:translateY(-12%) scale(1.16); z-index:4;
 }
@@ -83,4 +80,137 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .arena[data-roster] .ar-tile { transition:none; animation:none; }
+}
+
+/* The roster attribute is set only for the bottom strip in Versus mode. */
+.login.arena[data-roster] .ar-tile-in,
+.login.arena[data-roster] .ar-tile::before {
+  clip-path:var(--shape,polygon(12% 0,100% 0,88% 100%,0 100%));
+}
+.login.arena[data-roster] .ar-tile.on .ar-badge { bottom:-7%; }
+.login.arena[data-roster] .ar-tile:focus-visible:not(.on) { outline:2px solid white; }
+.login.arena[data-roster] .ar-tile.on { z-index:5; }
+.login.arena[data-roster="versus"] .ar-tile {
+  --shape:polygon(21% 0,100% 0,79% 100%,0 100%);
+  margin-inline:calc(var(--unit)*-.035);
+}
+.login.arena[data-roster="versus"] .ar-rival:not(.on)::before { background:var(--ar-gold); }
+.login.arena[data-roster="versus"] .ar-tile.on { transform:translateY(-7%) scale(1.32,1.16); }
+
+/* Interlocking silhouettes with room above and below the enlarged selection. */
+.login.arena:is([data-roster="diamonds"],[data-roster="honeycomb"]) .ar-grid {
+  --unit:min(var(--ar-tile-w),27vw,19vh);
+  padding-block:calc(var(--unit)*.33);
+  background-size:100% calc(var(--unit)*1.32);
+}
+.login.arena[data-roster="diamonds"] .ar-tile {
+  --shape:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  aspect-ratio:1.12; margin-inline:calc(var(--unit)*-.055); transform:translateY(-9%);
+}
+.login.arena[data-roster="diamonds"] .ar-tile:nth-child(even) { transform:translateY(9%); }
+.login.arena[data-roster="diamonds"] .ar-tile.on { transform:scale(1.14); }
+.login.arena[data-roster="diamonds"] .ar-tile.on .hf-edge { inset:16%; rotate:45deg; }
+.login.arena[data-roster="diamonds"] .ar-tile.on .ar-badge { bottom:3%; }
+.login.arena[data-roster="honeycomb"] .ar-tile {
+  --shape:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+  --lift:-26%; aspect-ratio:1.46; margin-inline:calc(var(--unit)*-.115);
+  transform:translateY(var(--lift)) scale(var(--zoom,1));
+}
+.login.arena[data-roster="honeycomb"] .ar-tile:nth-child(even) { --lift:26%; }
+.login.arena[data-roster="honeycomb"] .ar-tile.on { --zoom:1.12; }
+.login.arena[data-roster="honeycomb"] .ar-tile.on::before { background:linear-gradient(120deg,white,var(--ar-own),var(--ar-gold)); }
+.login.arena[data-roster="honeycomb"] .ar-tile.on .hf-edge { inset:2% 14%; }
+
+/* Split Grid keeps the counter between two groups, even for uneven counts. */
+.login.arena[data-roster="split"] .ar-grid:not([hidden]) {
+  display:grid; --unit:min(var(--ar-tile-w),24vw,17vh);
+  grid-template-columns:repeat(var(--half),var(--unit)) calc(var(--unit)*1.6) repeat(var(--half),var(--unit));
+  gap:calc(var(--unit)*.06); align-content:center; background-size:100% 100%;
+  padding-block:calc(var(--unit)*.15);
+}
+.login.arena[data-roster="split"] .ar-grid::after {
+  content:attr(data-count); grid-column:var(--middle); grid-row:1 / span 2;
+  text-align:center; font:italic 900 calc(var(--unit)*.25)/1.6 var(--ar-font);
+  border-block:2px solid var(--ar-own); background:linear-gradient(90deg,transparent,#66154c,transparent);
+}
+.login.arena[data-roster="split"] .ar-tile.on { transform:scale(1.08); }
+.login.arena[data-roster="split"] .ar-tile.on .ar-badge { bottom:0; left:18%; }
+
+/* Center the active tile in a scrollable track without changing tab order. */
+.login.arena:is([data-roster="spotlight"],[data-roster="arc"]) .ar-grid:not([hidden]) {
+  --unit:min(var(--ar-tile-w),max(86px,var(--fit)),18vh);
+  display:grid; grid-template-columns:repeat(var(--slots),var(--unit)); align-content:center;
+}
+.login.arena:is([data-roster="spotlight"],[data-roster="arc"]) .ar-tile {
+  grid-row:1; --shape:polygon(15% 0,85% 0,100% 20%,100% 80%,85% 100%,15% 100%,0 80%,0 20%);
+}
+.login.arena[data-roster="spotlight"] .ar-tile:not(.on) {
+  transform:perspective(400px) rotateY(var(--turn)) scale(var(--scale)); opacity:var(--scale);
+}
+.login.arena[data-roster="spotlight"] .ar-tile.on { transform:scale(1.19); }
+.login.arena[data-roster="arc"] .ar-grid:not([hidden]) {
+  --unit:min(var(--ar-tile-w),max(82px,var(--fit)),14vh);
+  background-size:100% 100%; padding-block:calc(var(--unit)*1.13) calc(var(--unit)*.42);
+}
+.login.arena[data-roster="arc"] .ar-tile { aspect-ratio:1.36; }
+.login.arena[data-roster="arc"] .ar-tile:not(.on) {
+  transform:translateY(calc(var(--rise)*-130% + 12%)) rotate(var(--turn));
+}
+.login.arena[data-roster="arc"] .ar-tile:not(.on)::before { background:linear-gradient(white,var(--ar-gold)); }
+.login.arena[data-roster="arc"] .ar-tile.on { transform:scale(1.38); }
+.login.arena:is([data-roster="arc"],[data-roster="spotlight"]) .ar-tile:hover:not(.on) { filter:brightness(1.35); }
+.login.arena[data-roster].ar-still .ar-tile { transition:none; animation:none; }
+
+.login.arena[data-roster="comic"] .ar-grid {
+  padding-block:calc(var(--unit)*.34);
+  background-size:100% 100%;
+}
+.login.arena[data-roster="comic"] .ar-grid:before {
+  content:"";
+  position:absolute;
+  inset:13% 0 5%;
+  background:radial-gradient(ellipse,#16071f 22%,transparent 90%),repeating-conic-gradient(from 10deg,#f634af 0 .45deg,transparent .5deg 2deg,#ffeaba 2.2deg 2.35deg,transparent 2.5deg 5deg);
+  mask:linear-gradient(transparent,#000 25%,#000 75%,transparent);
+}
+.login.arena[data-roster="comic"] .ar-tile {
+  aspect-ratio:1.25;
+  margin-inline:calc(var(--unit)*-.037);
+  --shape:polygon(18% 7%,100% 0,84% 100%,0 92%);
+  transform:translateY(7%);
+}
+.login.arena[data-roster="comic"] .ar-tile:nth-child(3n+2) {
+  --shape:polygon(15% 0,94% 10%,100% 93%,0 100%);
+  transform:rotate(-3deg);
+}
+.login.arena[data-roster="comic"] .ar-tile:nth-child(3n) {
+  --shape:polygon(0 7%,100% 0,83% 100%,6% 91%);
+  transform:translateY(5%) rotate(2deg);
+}
+.login.arena[data-roster="comic"] .ar-tile:not(.on):before {
+  background:#fff6e5;
+}
+.login.arena[data-roster="comic"] .ar-tile.on {
+  transform:rotate(-5deg) scale(1.17);
+  filter:drop-shadow(calc(var(--unit)*0.03125) calc(var(--unit)*0.0375) #080413) drop-shadow(0 0 calc(var(--unit)*0.025) #ff209e);
+}
+.login.arena[data-roster="comic"] .ar-tile.on .ar-tile-in {
+  inset:calc(var(--unit)*0.0425);
+}
+.login.arena[data-roster="comic"] .ar-tile-in:after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(#ff54b5 19%,transparent 22%) 0 0/calc(var(--unit)*0.04) calc(var(--unit)*0.04);
+  mask:linear-gradient(140deg,black,transparent 42%,transparent 64%,black);
+}
+.login.arena[data-roster="comic"] .ar-tile.on:after {
+  content:"";
+  position:absolute;
+  inset:-18%;
+  opacity:1;
+  filter:none;
+  border-radius:0;
+  background:var(--ar-gold);
+  z-index:-1;
+  clip-path:polygon(0 44%,23% 39%,6% 4%,40% 23%,53% 0,64% 26%,98% 8%,80% 46%,100% 51%,77% 63%,93% 94%,59% 77%,38% 100%,33% 78%,0 89%,20% 55%);
 }

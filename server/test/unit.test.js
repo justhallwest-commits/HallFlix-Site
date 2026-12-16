@@ -319,6 +319,20 @@ test('theme contract: bad values are fixed or left out, and every built-in look 
     { background: { image: '/plugins/neon/assets/bg.jpg' }, logo: { image: '/plugins/neon/logo.png' }, login: { image: 'https://x.test/a.jpg' }, splash: { image: '/uploads/s.png' }, css: 'a{background:url(assets/x.png)}' });
 });
 
+test('character select roster choices preserve sign-in media and profile art', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  for (const image of ['/uploads/city.jpg', '/uploads/city.mp4']) {
+    const login = { image, style: 'arena', arena: { layout: 'versus', cast: { 1: { tile: '/uploads/me.png' } } } };
+    for (const roster of ['classic', 'line', 'fan', 'spotlight', 'split', 'diamonds', 'versus', 'honeycomb', 'comic', 'arc']) {
+      const { theme, problems } = checkTheme({ login, ink: { roster } });
+      assert.deepEqual(problems, []);
+      assert.equal(theme.ink.roster, roster);
+      assert.equal(theme.login.image, image);
+      assert.deepEqual(theme.login.arena.cast, login.arena.cast);
+    }
+  }
+});
+
 test('theme contract: character select art keeps only safe, known fields', async () => {
   const { checkTheme } = await import('../src/themespec.js');
   const { theme, problems } = checkTheme({ login: { style: 'arena', arena: { tileWidth: 999, cast: {

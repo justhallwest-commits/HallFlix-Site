@@ -26,7 +26,7 @@ const RULES = {
   texture: { enum: OPTIONS.textures },
   cardShape: { enum: OPTIONS.cardShapes },
   heroHeight: { min: 40, max: 100 },
-  'ink.roster': { enum: ['classic', 'line', 'fan'] },
+  'ink.roster': { enum: ['classic', 'line', 'fan', 'spotlight', 'split', 'diamonds', 'versus', 'honeycomb', 'comic', 'arc'] },
   'ink.style': { enum: ['off', 'rush', 'burst', 'gilded'] },
   'signature.interval': { min: 5, max: 30 },
   'background.dim': { min: 0, max: 0.95 },

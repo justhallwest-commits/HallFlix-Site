@@ -13,6 +13,41 @@ import * as feel from './feel.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.max(lo, Math.min(hi, n)) : d; };
+const bottomRosters = new Set(['line', 'fan', 'spotlight', 'split', 'diamonds', 'versus', 'honeycomb', 'comic', 'arc']);
+const rotating = el => ['arc', 'spotlight'].includes(el.dataset.roster);
+
+// The center slot always belongs to the active profile. Reflow the others around it
+// without reordering the buttons, so keyboard focus follows the same profile.
+function positionTile(tile, roster, offset, count) {
+  const index = Number(tile.dataset.i);
+  if (roster === 'split') {
+    const half = Math.ceil(count / 2);
+    const side = index >= half;
+    const columns = Math.ceil(half / 2);
+    const n = index % half;
+    tile.style.gridColumn = String(1 + (side ? columns + 1 : 0) + n % columns);
+    tile.style.gridRow = String(1 + Math.floor(n / columns));
+  } else if (roster === 'versus') {
+    tile.classList.toggle('ar-rival', index >= Math.ceil(count / 2));
+  } else if (roster === 'fan') {
+    tile.style.setProperty('--tilt', String(Math.max(-3, Math.min(3, offset))));
+    tile.style.setProperty('--depth', String(Math.min(3, Math.abs(offset))));
+  } else if (roster === 'spotlight' || roster === 'arc') {
+    const slot = (offset + count) % count;
+    const distance = slot > count / 2 ? slot - count : slot;
+    const center = Math.floor((count - 1) / 2) + 1;
+    tile.style.gridColumn = String(center + distance);
+    if (roster === 'spotlight') {
+      tile.style.setProperty('--turn', Math.max(-42, Math.min(42, -distance * 12)) + 'deg');
+      tile.style.setProperty('--scale', String(Math.max(.72, 1 - .065 * Math.abs(distance))));
+    } else {
+      const angle = count <= 2 ? 0 : (slot - count / 2) * Math.PI / (count - 2);
+      tile.style.setProperty('--rise', String(Math.max(0, Math.cos(angle))));
+      tile.style.setProperty('--turn', angle * 14 + 'deg');
+    }
+  }
+}
+
 const LAST = 'hf_arena_last';
 let live = null; // the screen on show now: listeners from an earlier one (the Studio preview redraws) step aside
 
@@ -167,7 +202,19 @@ export function mountArena({ profiles, preview, signIn, others }) {
     s.setProperty('--ar-rows', String(Math.max(1, Math.ceil(profiles.length / cols))));
     if (first) first.style.gridColumnStart = A.layout === 'roster' && extra && A.figureSide !== 'right' ? String(cols - extra + 1) : '';
     const roster = t.ink?.roster;
-    if (roster === 'line' || roster === 'fan') el.dataset.roster = roster;
+    if (el.dataset.layout === 'versus' && bottomRosters.has(roster)) {
+      el.dataset.roster = roster;
+      const grid = $('.ar-grid', el);
+      const count = profiles.length;
+      const half = Math.ceil(count / 4);
+      if (roster === 'split') {
+        grid.style.setProperty('--half', String(Math.max(1, half)));
+        grid.style.setProperty('--middle', String(half + 1));
+      } else if (rotating(el)) {
+        grid.style.setProperty('--slots', String(Math.max(1, count)));
+        grid.style.setProperty('--fit', (88 / Math.max(1, count)) + 'vw');
+      }
+    }
     el.classList.toggle('ar-grey', A.grey !== false);
     el.classList.toggle('ar-still', t.login?.tileMotion === false);
     $('.ar-head h1', el).textContent = A.title || '';
@@ -205,19 +252,15 @@ export function mountArena({ profiles, preview, signIn, others }) {
     const p = profiles[i], a = artOf(p, A), el = $('.login.arena');
     if (!el) return;
     el.style.setProperty('--ar-own', a.accent || 'var(--ar-frame)');
+    if (!changed) return;
+    if (el.dataset.roster === 'split') $('.ar-grid', el).dataset.count = (i + 1) + ' / ' + profiles.length;
     for (const t of $$('.ar-tile', el)) {
       const offset = +t.dataset.i - i;
       t.classList.toggle('on', offset === 0);
       t.setAttribute('aria-selected', String(offset === 0));
-      if (el.dataset.roster === 'fan' && changed) {
-        t.style.setProperty('--tilt', String(Math.max(-3, Math.min(3, offset))));
-        t.style.setProperty('--depth', String(Math.min(3, Math.abs(offset))));
-      }
+      positionTile(t, el.dataset.roster, offset, profiles.length);
     }
-    if (changed && el.dataset.roster && el.dataset.layout === 'versus') {
-      $('.ar-tile.on', el).scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-    if (!changed) return;
+
     const fig = $('.ar-figure', el), pin = $('.ar-portrait-in', el);
     fig.innerHTML = String(a.full
       ? html`<img src="${a.full}" alt="" draggable="false" style="--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}">`
@@ -227,6 +270,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     // Fit long names on the plate.
     $('.ar-name', el).style.setProperty('--ar-len', String(Math.max(8, a.name.length)));
     fitName($('.ar-name', el));
+    $('.ar-tile.on', el).scrollIntoView({ block: 'nearest', inline: rotating(el) ? 'center' : 'nearest', behavior: 'instant' });
     if (!first) {
       const fx = A.switchFx || 'glitch';
       if (fx === 'glitch' && !matchMedia('(prefers-reduced-motion: reduce)').matches) glitch(el, [fig, pin], Math.max(0.1, Math.min(1.5, (Number(A.glitchStrength) || 100) / 100)));
@@ -298,14 +342,24 @@ export function mountArena({ profiles, preview, signIn, others }) {
   const wire = () => {
     const el = $('.login.arena');
     const grid = $('.ar-grid', el);
+    // Moving a rotating strip under a stationary pointer would trigger further selections.
+    // Select on the first click there, then confirm with the active tile or Confirm.
+    grid.addEventListener('keydown', e => {
+      if (!el.dataset.roster || !e.target.matches('.ar-tile') || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const next = (+e.target.dataset.i + (e.key === 'ArrowLeft' ? -1 : 1) + profiles.length) % profiles.length;
+      grid.querySelector('[data-i="' + next + '"]').focus({ preventScroll: true });
+    });
     let wasOn = false;
     grid.addEventListener('pointerdown', (e) => { const t = e.target.closest('.ar-tile'); wasOn = !!t && +t.dataset.i === cur; });
     // A mouse previews a profile by pointing at it, like a fighting game's cursor; a click picks it.
-    grid.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const t = e.target.closest('.ar-tile'); if (t) select(+t.dataset.i); });
+    grid.addEventListener('pointerover', (e) => { if (rotating(el) || e.pointerType !== 'mouse') return; const t = e.target.closest('.ar-tile'); if (t) select(+t.dataset.i); });
     grid.addEventListener('focusin', (e) => { const t = e.target.closest('.ar-tile'); if (t) select(+t.dataset.i); });
     grid.addEventListener('click', (e) => {
       const t = e.target.closest('.ar-tile'); if (!t) return;
       const i = +t.dataset.i;
+      if (rotating(el) && e.detail && !wasOn) { select(i); return; }
       // Keyboard and remote (detail 0) and mouse pick straight away; a tap picks a profile already showing, else shows it.
       if (e.detail === 0 || e.pointerType === 'mouse' || wasOn || matchMedia('(hover: hover) and (pointer: fine)').matches) { select(i, { quiet: true }); confirm(); }
       else select(i);

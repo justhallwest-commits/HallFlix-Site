@@ -831,14 +831,28 @@ const rowsCard = (o, lib, wholePanel = false, wholeHeight = 60) => {
 
 // The character select screen (login.style "arena"): its words, colours and sizes, then each profile's art.
 const castOpen = new Set(); // which profiles' art sections are open, kept across redraws
+const bottomRoster = theme => choose(theme, 'ink.roster', 'Bottom roster (Versus layout)', [
+  ['classic', 'Staggered'],
+  ['line', 'Lineup'],
+  ['fan', 'Fan'],
+  ['spotlight', 'Spotlight'],
+  ['split', 'Split Grid'],
+  ['diamonds', 'Diamonds'],
+  ['versus', 'Versus'],
+  ['honeycomb', 'Honeycomb'],
+  ['comic', 'Comic Panels'],
+  ['arc', 'Tournament Arc'],
+]);
+
 function arenaCards(theme, people) {
   const A = theme.login?.arena || {};
   const c = (id) => `login.arena.cast.${id}`;
   const has = (id) => { const x = A.cast?.[id] || {}; return ['full', 'portrait', 'tile'].filter((k) => x[k]).length; };
   return html`<div class="card"><h2>Character select screen</h2>
-      <p class="muted small">Profiles are picked like characters in a fighting game. Pointing at a tile (or moving to it with the remote) shows that profile; clicking it or pressing OK asks for the PIN.
+      <p class="muted small">Profiles are picked like characters in a fighting game. Use the arrow keys to browse and press OK to confirm. In Spotlight and Tournament Arc, click once to center a profile and again to confirm. Other layouts preview on hover.
         Back on the grid opens the other ways to sign in.</p>
-      ${choose(theme, 'login.arena.layout', 'Layout', [['versus', 'Versus: the art, a framed close-up and name, and a honeycomb of tiles below'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other']])}
+      ${choose(theme, 'login.arena.layout', 'Layout', [['versus', 'Versus: art and close-up with a bottom roster'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other']])}
+      ${A.layout !== 'roster' ? bottomRoster(theme) : ''}
       ${text(theme, 'login.arena.title', 'Title at the top', 'CHOOSE YOUR PROFILE')}${image(theme, 'login.arena.titleImage', 'A picture instead of the title (a logo, for example)')}${text(theme, 'login.arena.pinTitle', 'Heading when asking for the PIN', 'ENTER YOUR PIN')}
       ${text(theme, 'login.arena.back', 'Left button', 'BACK')}${text(theme, 'login.arena.confirm', 'Right button', 'CONFIRM')}
       ${choose(theme, 'login.arena.font', 'Font', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
@@ -1059,7 +1073,7 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Arcade outlines</h2>
           <p class="muted small">Add corner accents to profile portraits and the selected fighter. Your own portrait frame takes priority. Images and backgrounds stay unchanged.</p>
           ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
-          ${choose(theme, 'ink.roster', 'Bottom roster (Versus)', [['classic', 'Staggered'], ['line', 'Lineup'], ['fan', 'Fan']])}
+          ${bottomRoster(theme)}
           ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}
         </div>
         ${theme.preset === 'hallflix-signature' ? html`<div class="card"><h2>HallFlix Signature</h2>
