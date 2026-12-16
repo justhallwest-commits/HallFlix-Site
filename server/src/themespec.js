@@ -61,6 +61,7 @@ const RULES = {
   'login.arena.gold': { color: true },
   'login.arena.plate': { color: true },
   'login.arena.figureSize': { min: 40, max: 160 },
+  'login.arena.figureOpacity': { min: 5, max: 100 }, // how solid the full-length art is (100 = fully)
   'login.arena.figureSide': { enum: ['left', 'right'] },
   'login.arena.tileWidth': { min: 90, max: 240 },
   'login.arena.title': { maxLength: 60 },
@@ -204,7 +205,7 @@ const fail = (problems, path, why) => problems.push(`${path}: ${why}`);
 // The character select screen's art for each profile (login.arena.cast[profileId]). Only these fields are kept;
 // pictures are links (uploads, the NAS or the web), numbers are clamped, and the name is cut to 40 characters.
 const CAST_PICS = ['full', 'portrait', 'tile'];
-const CAST_NUMS = { fullX: [-60, 60], fullY: [-60, 60], fullSize: [30, 200], portraitX: [0, 100], portraitY: [0, 100], portraitZoom: [100, 400],
+const CAST_NUMS = { fullX: [-60, 60], fullY: [-60, 60], fullSize: [30, 200], fullOpacity: [5, 100], portraitX: [0, 100], portraitY: [0, 100], portraitZoom: [100, 400],
   tileX: [0, 100], tileY: [0, 100], tileZoom: [100, 400] };
 const PIC_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
 function cleanCast(cast, problems) {

@@ -2,7 +2,8 @@
 // Laid out like a fighting game's select screen: a title bar, the chosen profile's full-length art on one side, a framed
 // close-up with a name plate on the other, a honeycomb of profile tiles, and Back / Confirm along the bottom.
 // Every picture comes from the look (login.arena.cast[profileId]), so each profile's art is set in the Studio:
-//   full      the full-length character (a transparent PNG or WebP looks best), with fullX / fullY / fullSize and flip
+//   full      the full-length character (a transparent PNG or WebP looks best), with fullX / fullY / fullSize,
+//             fullOpacity (how solid it is, times the screen's figureOpacity) and flip
 //   portrait  the close-up in the gold frame, with portraitX / portraitY (which part shows) and portraitZoom
 //   tile      the picture in the grid, with tileX / tileY and tileZoom
 //   name      the name on the plate (empty = the profile's name); accent: this profile's own frame colour
@@ -72,7 +73,7 @@ function artOf(p, A) {
     name: (c.name || p.name || '').trim(),
     accent: HEX.test(c.accent || '') ? c.accent : '',
     full, flip: !!c.flip,
-    fullX: num(c.fullX, 0, -60, 60), fullY: num(c.fullY, 0, -60, 60), fullSize: num(c.fullSize, 100, 30, 200),
+    fullX: num(c.fullX, 0, -60, 60), fullY: num(c.fullY, 0, -60, 60), fullSize: num(c.fullSize, 100, 30, 200), fullOpacity: num(c.fullOpacity, 100, 5, 100),
     portrait, portraitX: num(c.portraitX, 50, 0, 100), portraitY: num(c.portraitY, fromFull ? 8 : 30, 0, 100), portraitZoom: num(c.portraitZoom, fromFull ? 240 : 100, 100, 400),
     tile: c.tile || c.portrait || p.avatar || full || '',
     tileX: num(c.tileX, 50, 0, 100), tileY: num(c.tileY, c.tile ? 40 : !c.portrait && !p.avatar && full ? 6 : 35, 0, 100),
@@ -196,6 +197,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     s.setProperty('--ar-font', A.font ? `'${A.font === 'System' ? 'system-ui' : A.font}', var(--font-display)` : 'var(--font-display)');
     s.setProperty('--ar-tile-w', `${num(A.tileWidth, 150, 90, 240)}px`);
     s.setProperty('--ar-fig', String(num(A.figureSize, 100, 40, 160) / 100));
+    s.setProperty('--ar-figop', String(num(A.figureOpacity, 100, 5, 100) / 100)); // how solid the full-length art is
     s.setProperty('--ar-cols', String(Math.round(num(A.columns, 4, 2, 8))));
     // Roster: like a fighting game's roster, a short row goes at the top, against the outer edge.
     const cols = Math.round(num(A.columns, 4, 2, 8)), extra = profiles.length % cols, first = $('.ar-tile', el);
@@ -262,6 +264,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     }
 
     const fig = $('.ar-figure', el), pin = $('.ar-portrait-in', el);
+    fig.style.setProperty('--fo', String(a.fullOpacity / 100)); // this character's own see-through-ness, on top of the screen's
     fig.innerHTML = String(a.full
       ? html`<img src="${a.full}" alt="" draggable="false" style="--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}">`
       : html`<b class="ar-ghost">${(a.name[0] || '?').toUpperCase()}</b>${preview ? html`<small class="ar-hint">Add ${a.name}’s full-length art in the Studio</small>` : ''}`);
