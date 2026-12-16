@@ -37,3 +37,50 @@
   [data-ink]:not(.tv) .hf-edge { animation:ink-arrive .18s ease-out; }
 }
 @keyframes ink-arrive { from { opacity:0; transform:scale(.94); } to { transform:scale(1); } }
+
+/* Keep the bottom edge free for the nameplate, including during portrait swaps. */
+[data-ink] .ar-portrait > .hf-edge::after {
+  top:-12.9%; bottom:auto; transform:scaleX(-1);
+}
+.login.arena .ar-name {
+  isolation:isolate; grid-template-columns:minmax(0,1fr);
+  flex-shrink:0; height:auto; min-height:clamp(44px,9vh,96px);
+}
+.login.arena .ar-name span {
+  width:max-content; max-width:81%; padding:6px 0; text-align:center;
+  white-space:normal; overflow-wrap:anywhere; line-height:1.12;
+}
+.login.arena .ar-name span { font-size:clamp(14px,min(6.4vh,4.2vw),64px); }
+@media (max-width:760px) {
+  .login.arena .ar-name span { font-size:min(8vw,40px); }
+}
+
+/* One scrollable strip. The active tile stays upright as the fan pivots around it. */
+.arena[data-layout="versus"][data-roster] .ar-grid {
+  --unit:min(var(--ar-tile-w),29vw,23vh);
+  background:linear-gradient(transparent,rgba(18,10,30,.89) 14%,rgba(18,10,30,.89) 86%,transparent)
+    center / 100% calc(var(--unit)*1.04) no-repeat;
+  flex-wrap:nowrap; align-items:center; justify-content:safe center;
+  overflow-x:auto; overflow-y:hidden; scroll-padding-inline:calc(var(--unit)*.19);
+  padding:calc(var(--unit)*.26) calc(var(--unit)*.2) calc(var(--unit)*.19);
+}
+.arena[data-layout="versus"][data-roster] .ar-tile {
+  width:var(--unit); margin:0; top:0;
+  transform:translateY(calc(var(--depth,0)*4%)) rotate(calc(var(--tilt,0)*3deg));
+}
+.arena[data-layout="versus"][data-roster] .ar-tile-in,
+.arena[data-layout="versus"][data-roster] .ar-tile::before {
+  clip-path:polygon(12% 0,100% 0,88% 100%,0 100%);
+}
+.arena[data-layout="versus"][data-roster] .ar-tile.on {
+  transform:translateY(-12%) scale(1.16); z-index:4;
+}
+.arena[data-layout="versus"][data-roster] .ar-reticle { display:none; }
+.arena[data-layout="versus"][data-roster] .ar-tile.on .ar-badge {
+  display:block; position:absolute; z-index:3; bottom:-12%; left:50%; transform:translateX(-50%) skew(-12deg);
+  background:#130c20; color:white; border-bottom:2px solid var(--ar-own);
+  font:italic 900 calc(var(--unit)*.098)/1.3 var(--ar-font); padding:0 .65em;
+}
+@media (prefers-reduced-motion:reduce) {
+  .arena[data-roster] .ar-tile { transition:none; animation:none; }
+}

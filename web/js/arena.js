@@ -107,7 +107,9 @@ export function mountArena({ profiles, preview, signIn, others }) {
   let cur = 0, mode = 'pick', pinFor = null;
   try { const last = +localStorage.getItem(LAST); const i = profiles.findIndex((p) => p.id === last); if (i >= 0) cur = i; } catch { /* private mode */ }
 
+  let plateObserver;
   const shell = () => {
+    plateObserver?.disconnect();
     app.innerHTML = String(html`<div class="login arena" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${A.layout === 'roster' ? 'roster' : 'versus'}">
       ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${tvSrc(themeNow()?.login?.logo) || logoUrl()}" alt="">` : ''}
       <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${tvSrc(A.headerImage)}" alt="">` : html`<i class="ar-plate"></i>`}
@@ -132,6 +134,12 @@ export function mountArena({ profiles, preview, signIn, others }) {
         <button class="ar-btn go" data-go><span></span><i>»</i></button></footer>
     </div>`);
     paintChrome();
+    const plate = $('.ar-name', app);
+    if (window.ResizeObserver) {
+      plateObserver = new ResizeObserver(() => fitName(plate));
+      plateObserver.observe(plate);
+    }
+    document.fonts?.ready.then(() => fitName(plate));
     select(cur, { quiet: true, first: true });
     // Load and decode every profile's art up front, so moving between profiles never waits on a big picture mid-switch.
     setTimeout(() => {
@@ -158,6 +166,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
     const cols = Math.round(num(A.columns, 4, 2, 8)), extra = profiles.length % cols, first = $('.ar-tile', el);
     s.setProperty('--ar-rows', String(Math.max(1, Math.ceil(profiles.length / cols))));
     if (first) first.style.gridColumnStart = A.layout === 'roster' && extra && A.figureSide !== 'right' ? String(cols - extra + 1) : '';
+    const roster = t.ink?.roster;
+    if (roster === 'line' || roster === 'fan') el.dataset.roster = roster;
     el.classList.toggle('ar-grey', A.grey !== false);
     el.classList.toggle('ar-still', t.login?.tileMotion === false);
     $('.ar-head h1', el).textContent = A.title || '';
@@ -172,6 +182,20 @@ export function mountArena({ profiles, preview, signIn, others }) {
     $('[data-go] span', el).textContent = A.confirm || 'CONFIRM';
   };
 
+  function fitName(plate) {
+    if (!plate.clientWidth) return;
+    const text = plate.firstElementChild;
+    text.style.fontSize = '';
+    text.style.whiteSpace = 'nowrap';
+    const size = parseFloat(getComputedStyle(text).fontSize);
+    const available = plate.clientWidth * 0.81;
+    const width = text.scrollWidth;
+    text.style.whiteSpace = '';
+    if (width > available) {
+      text.style.fontSize = Math.max(Math.min(14, size), Math.floor(size * available / width)) + 'px';
+    }
+  }
+
   /** Show profile i: its full art, its close-up and its name, and mark its tile. */
   const select = (i, { quiet = false, first = false } = {}) => {
     if (!profiles.length) return;
@@ -181,7 +205,18 @@ export function mountArena({ profiles, preview, signIn, others }) {
     const p = profiles[i], a = artOf(p, A), el = $('.login.arena');
     if (!el) return;
     el.style.setProperty('--ar-own', a.accent || 'var(--ar-frame)');
-    for (const t of $$('.ar-tile', el)) { const on = +t.dataset.i === i; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); }
+    for (const t of $$('.ar-tile', el)) {
+      const offset = +t.dataset.i - i;
+      t.classList.toggle('on', offset === 0);
+      t.setAttribute('aria-selected', String(offset === 0));
+      if (el.dataset.roster === 'fan' && changed) {
+        t.style.setProperty('--tilt', String(Math.max(-3, Math.min(3, offset))));
+        t.style.setProperty('--depth', String(Math.min(3, Math.abs(offset))));
+      }
+    }
+    if (changed && el.dataset.roster && el.dataset.layout === 'versus') {
+      $('.ar-tile.on', el).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
     if (!changed) return;
     const fig = $('.ar-figure', el), pin = $('.ar-portrait-in', el);
     fig.innerHTML = String(a.full
@@ -191,6 +226,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     $('.ar-name span', el).textContent = a.name;
     // Fit long names on the plate.
     $('.ar-name', el).style.setProperty('--ar-len', String(Math.max(8, a.name.length)));
+    fitName($('.ar-name', el));
     if (!first) {
       const fx = A.switchFx || 'glitch';
       if (fx === 'glitch' && !matchMedia('(prefers-reduced-motion: reduce)').matches) glitch(el, [fig, pin], Math.max(0.1, Math.min(1.5, (Number(A.glitchStrength) || 100) / 100)));

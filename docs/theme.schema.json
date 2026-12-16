@@ -51,6 +51,15 @@
               ],
               "default": "off"
             },
+            "roster": {
+              "enum": [
+                "classic",
+                "line",
+                "fan",
+                ""
+              ],
+              "default": "classic"
+            },
             "media": {
               "type": "boolean",
               "default": true

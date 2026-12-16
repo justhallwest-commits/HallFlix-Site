@@ -1059,6 +1059,7 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Arcade outlines</h2>
           <p class="muted small">Add corner accents to profile portraits and the selected fighter. Your own portrait frame takes priority. Images and backgrounds stay unchanged.</p>
           ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
+          ${choose(theme, 'ink.roster', 'Bottom roster (Versus)', [['classic', 'Staggered'], ['line', 'Lineup'], ['fan', 'Fan']])}
           ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}
         </div>
         ${theme.preset === 'hallflix-signature' ? html`<div class="card"><h2>HallFlix Signature</h2>
