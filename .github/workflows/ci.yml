@@ -5,23 +5,27 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env: { POSTGRES_USER: hallflix, POSTGRES_PASSWORD: hallflix, POSTGRES_DB: hallflix_test }
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U hallflix" --health-interval 5s --health-timeout 5s --health-retries 10
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg poppler-utils libarchive-tools
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg poppler-utils libarchive-tools postgresql-16
+      # Use an isolated runner-local cluster so tests don't depend on a Docker Hub pull.
+      - name: Start PostgreSQL 16 for tests
+        run: |
+          sudo pg_createcluster 16 hallflix --port=55432 --start
+          sudo -u postgres psql -p 55432 -v ON_ERROR_STOP=1 -c "CREATE ROLE hallflix LOGIN PASSWORD 'hallflix'"
+          sudo -u postgres createdb -p 55432 --owner=hallflix hallflix_test
+          PGPASSWORD=hallflix psql -h 127.0.0.1 -p 55432 -U hallflix -d hallflix_test -c 'SELECT version()'
       - run: npm install
         working-directory: server
       - run: npm test
         working-directory: server
-        env: { DATABASE_URL: "postgres://hallflix:hallflix@127.0.0.1:5432/hallflix_test" }
+        env: { DATABASE_URL: "postgres://hallflix:hallflix@127.0.0.1:55432/hallflix_test" }
 
   image:
     needs: test
