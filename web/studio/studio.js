@@ -1056,6 +1056,15 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Colours</h2>${color(theme, 'colors.bg', 'Background')}${color(theme, 'colors.surface', 'Panels')}${color(theme, 'colors.text', 'Text')}${color(theme, 'colors.muted', 'Quiet text')}${color(theme, 'colors.accent', 'Accent')}${color(theme, 'colors.accent2', 'Second accent')}</div>
         <div class="card"><h2>Type and shape</h2>${select(theme, 'interface', 'Interface style', L.options.interfaces)}${select(theme, 'fonts.display', 'Title font', L.options.fonts)}${select(theme, 'fonts.body', 'Reading font', L.options.fonts)}
           ${range(theme, 'radius', theme.interface === 'classic' ? 'Card corners' : 'Corner cut', 0, 28, 1)}${select(theme, 'cardShape', 'Card shape', L.options.cardShapes)}${range(theme, 'heroHeight', 'Banner height', 40, 100, 5)}</div>
+        ${theme.preset === 'hallflix-signature' ? html`<div class="card"><h2>HallFlix Signature</h2>
+          <p class="muted small">Use your library images and videos from each library tab. Artwork only hides overlaid names and covers on tiles with an image.</p>
+          ${range(theme, 'signature.interval', 'Spotlight rotation (seconds)', 5, 30, 1, 9)}
+          ${check(theme, 'signature.artOnly', 'Artwork only on library tiles')}
+          ${check(theme, 'signature.compact', 'Smaller poster cards in browsing rows')}
+          ${check(theme, 'signature.spoilers', 'Hide unwatched episode images, names and descriptions')}
+          ${check(theme, 'signature.finish', 'Estimated finish time in the video player')}
+          ${check(theme, 'signature.intro', 'Animated profile welcome when no welcome video is set')}
+        </div>` : ''}
         ${designsCard(theme)}
         ${lightCard(theme)}
         <div class="card"><h2>Texture and effects</h2>${select(theme, 'texture', 'Texture', L.options.textures)}${select(theme, 'effect', 'Moving effect', L.options.effects)}${select(theme, 'effectDensity', 'How many', L.options.densities)}

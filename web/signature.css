@@ -207,3 +207,158 @@ body.signature:not(.tv) .nav .links a.on {
     animation: none !important; transition: none !important; scroll-behavior: auto !important;
   }
 }
+
+/* Library and poster presentation */
+.signature .sig-in-progress {
+  margin-left:auto; border:1px solid var(--sig-line); border-radius:999px; padding:9px 13px;
+  color:var(--text); background:var(--surface); font:600 13px var(--font-body); cursor:pointer;
+}
+.signature .sig-in-progress[aria-pressed="true"] { background:var(--sig-action); color:#07111c; }
+.signature .sig-started .card[data-started="false"] { display:none; }
+.signature .row[data-row="continue"] h2 { align-items:center; flex-wrap:wrap; }
+.signature .row[data-row="continue"] .card[data-started="false"] .art::after {
+  content:"Up next"; position:absolute; left:10px; top:10px; padding:5px 8px; background:#090914dd;
+  color:white; font:600 12px var(--font-body); border-radius:8px;
+}
+.signature.sig-art-only .lib-tile[data-has-art="true"] :is(.tile-text,.tile-stack) { display:none; }
+.signature .lib-tile .tile-art { transition: transform .5s ease, filter .3s ease; }
+.signature .lib-tile:is(:hover,:focus-visible) .tile-art { filter:saturate(1.15); }
+.signature .lib-tile .tile-count em { background:var(--sig-action); color:#081426; border-radius:20px; padding:3px 8px; }
+.signature.sig-compact .row:not(.ranked) .card:not(.wide,.square) { width:clamp(105px,10vw,166px); }
+.signature .card .art .fallback {
+  overflow-wrap:anywhere; align-content:center; gap:6px;
+  background: radial-gradient(ellipse at 85% 10%,hsl(var(--hue,220) 70% 45% / .52),transparent 68%),
+    repeating-radial-gradient(ellipse at 10% 120%,transparent 0 12px,#ffffff0d 13px 14px),#14142c;
+}
+.signature .card .art .fallback::before {
+  content:''; width:28px; height:3px; background:var(--sig-light); border-radius:4px;
+}
+.signature .card.book .art::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(90deg,#0006,transparent 3%,#fff3 4%,#0002 6%,transparent 9%);
+}
+.signature .sig-pct {
+  position:absolute; left:10px; top:10px; border-radius:8px; padding:4px 7px;
+  background:#080b1bd9; color:white; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums;
+}
+.signature .card.wide .playdot span { background:var(--sig-action); color:#08091c; box-shadow:0 6px 26px #0009; }
+.signature .card .label.under small { margin-top:4px; }
+.signature .row.keep .art .bar { height:5px; background:#fff6; }
+.signature .row.keep .art .bar i { background:var(--sig-light); }
+.signature .card.wide .art img { transition:transform .45s ease, opacity .35s ease; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .signature .card.wide:hover .art img { transform:scale(1.055); }
+}
+.signature .sig-loading {
+  position:fixed; z-index:12; inset:0; pointer-events:none; background:var(--bg);
+  padding:105px var(--pad); display:grid; gap:16px; grid-template-columns:repeat(6,1fr); align-content:start;
+}
+.sig-loading i { background:linear-gradient(110deg,var(--surface) 25%,#31334c 45%,var(--surface) 65%);
+  background-size:250% 100%; aspect-ratio:2/3; border-radius:var(--radius); }
+.sig-loading i:first-child { grid-column:1/-1; aspect-ratio:auto; height:38vh; }
+@media (prefers-reduced-motion:no-preference) {
+  .sig-loading i { animation:sigShine 1.6s linear infinite; }
+}
+@keyframes sigShine { to { background-position:-250% 0; } }
+
+/* Details, discovery and navigation */
+.signature .sig-tools,.signature .sig-filters { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-block:14px 22px; }
+.signature :is(.sig-tools,.sig-filters) :is(button,a) {
+  display:inline-flex; align-items:center; min-height:44px; border-radius:100px; padding:9px 16px;
+  background:var(--surface); color:var(--text); border:1px solid var(--sig-line); font:600 14px var(--font-body); cursor:pointer;
+}
+.signature :is(.sig-tools,.sig-filters) :is(button,a):is(:hover,:focus-visible,[aria-pressed=true]) {
+  color:var(--sig-action); border-color:var(--sig-action); background:rgba(var(--accent-rgb),.1);
+}
+.signature .sig-resume { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:14px; margin-right:auto; }
+.signature .sig-resume progress { accent-color:var(--sig-action); width:clamp(82px,13vw,160px); height:8px; }
+.signature .sheet .dgrid > div { border-top:1px solid var(--sig-line); padding-top:16px; min-width:0; }
+.signature .sheet .dgrid dd { overflow-wrap:anywhere; }
+.signature .sheet .cast a { padding:8px; border-radius:16px; }
+.signature .sheet .cast a:is(:hover,:focus-visible) { background:var(--surface); }
+.signature .sheet :is(.cast,.stabs) { scroll-margin-top:24px; }
+.signature .sheet .episode .episode-name { display:inline; }
+.signature .sig-safe .episode:not(.watched) :is(.still img,.episode-name,p) { display:none; }
+.signature .sig-safe .episode:not(.watched) .t > span::before { content:'Unwatched episode'; }
+.signature .sig-safe .episode:not(.watched) .still { background:linear-gradient(120deg,#20294a,#443470); }
+.signature .sig-safe .episode:not(.watched) .eplay { opacity:1; }
+.signature .sig-search > :is(p,h2,.sig-filters) { margin-inline:var(--pad); }
+.signature .sig-search h1 { overflow-wrap:anywhere; }
+.signature .sig-search > p { color:var(--muted); line-height:1.6; }
+.signature .sig-search .grid { padding-bottom:90px; }
+body.signature.tabbar-on:not(.tv) .tabbar {
+  background:rgba(var(--bg-rgb),.94); border-top:1px solid var(--sig-line); backdrop-filter:blur(20px);
+}
+body.signature.tabbar-on:not(.tv) .tabbar .on { color:var(--accent); background:rgba(var(--accent-rgb),.1); border-radius:16px; }
+body.signature.tabbar-on:not(.tv) .tabbar .on::after { display:none; }
+.signature .tb-panel a { min-height:48px; border-radius:14px; }
+.signature .tb-panel a:focus-visible { outline:2px solid var(--accent); }
+.signature .tb-panel { border:1px solid var(--sig-line); border-radius:24px 24px 0 0; }
+.signature .nav .avatar { box-shadow:0 0 0 2px var(--accent2); }
+@media(max-width:640px) {
+  .signature .sig-loading { grid-template-columns:repeat(3,1fr); gap:10px; }
+  .signature .sig-tools button { flex:1 0 auto; justify-content:center; }
+  .signature .sig-resume { flex-basis:100%; }
+  .signature .sig-search .sig-filters { flex-wrap:nowrap; overflow:auto; scrollbar-width:none; padding-bottom:6px; }
+  .signature .sig-filters :is(button,a) { white-space:nowrap; flex:none; }
+  .signature .sheet .season-bar { flex-wrap:wrap; }
+  .signature .sheet .episode .t { overflow-wrap:anywhere; }
+}
+
+/* Playback */
+.sig-finish { display:none; }
+.signature #player .sig-finish:not(:empty) {
+  display:block; margin-left:auto; white-space:nowrap; padding:8px 14px; color:white;
+  border:1px solid #ffffff30; border-radius:999px; background:#080918bb; font:600 14px var(--font-body);
+}
+.signature #player .scrub .pos { background:var(--sig-light); }
+.signature #player .scrub .knob { background:white; box-shadow:0 0 0 4px rgba(var(--accent-rgb),.4); }
+.signature #player .scrub .thumb { border-radius:10px; overflow:hidden; }
+body.signature:not(.tv) #player .controls {
+  padding:6px 10px; background:#0c0e20dc; border:1px solid #ffffff26; border-radius:20px;
+  backdrop-filter:blur(20px); box-shadow:0 12px 32px #0005;
+}
+.signature #player .controls .pbtn { border-radius:50px; }
+.signature #player .controls [data-act="toggle"] { color:#06091c; background:var(--sig-action); }
+.signature #player .controls .time { font-variant-numeric:tabular-nums; }
+.signature #player :is(.pbtn,.scrub):focus-visible { outline:2px solid var(--sig-action); outline-offset:2px; }
+@media(max-width:760px) {
+  .signature #player .sig-finish:not(:empty) { display:none; }
+  body.signature:not(.tv) #player .controls { flex-wrap:wrap; gap:2px; padding:4px; justify-content:center; }
+}
+
+/* Profile welcome and reading/listening surfaces */
+.signature .who button .avatar { border-radius:30%; box-shadow:0 0 0 2px var(--sig-line),0 14px 36px #0006; }
+.signature .who button:is(:hover,:focus-visible) .avatar { box-shadow:0 0 0 3px var(--sig-action),0 0 32px rgba(var(--accent2-rgb),.52); }
+.signature .sig-intro {
+  position:fixed; inset:0; z-index:9999; display:grid; place-items:center; align-content:center; gap:20px; width:100%;
+  background:radial-gradient(ellipse at center,#212447,#080912 70%); color:white;
+  font:700 clamp(22px,4vw,42px) var(--font-display); border:0; cursor:pointer;
+  animation:sigFade 1.5s ease both;
+}
+.sig-intro > img { max-width:min(56vw,300px); max-height:26vh; object-fit:contain; animation:sigReveal .85s ease both; }
+.sig-intro .avatar { display:grid; place-items:center; width:68px; height:68px; border-radius:50%; overflow:hidden; box-shadow:0 0 0 2px var(--sig-action); }
+.sig-intro .avatar img { width:100%; height:100%; object-fit:cover; }
+@keyframes sigFade { 0%,70% { opacity:1; } 100% { opacity:0; } }
+@keyframes sigReveal { from { opacity:0; transform:scale(.85); filter:blur(8px); } to { opacity:1; transform:none; filter:none; } }
+.signature #nowplaying .np-art { position:relative; box-shadow:0 20px 60px #0008; border-radius:22px; overflow:hidden; }
+.signature #nowplaying .np-art::after { content:''; position:absolute; bottom:0; left:0; width:var(--sig-track,0%); height:5px; background:var(--sig-light); }
+.signature .tracks li { border-radius:12px; }
+.signature .tracks li:is(:hover,:focus-within) { background:rgba(var(--accent-rgb),.1); }
+.signature .m-sheet .m-kind { letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+.signature .m-sheet .m-cover { box-shadow:0 12px 42px #0008; }
+.signature .np-seek button.np-t1 {
+  min-height:40px; color:inherit; background:none; border:none; font:inherit;
+  text-decoration:underline dotted; text-underline-offset:4px; cursor:pointer;
+}
+.signature #reader .sig-mark {
+  flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:50%;
+  color:#fff; border:1px solid #ffffff44; background:#111329ab; cursor:pointer;
+}
+.signature #reader .sig-mark svg { width:19px; height:19px; }
+.signature #reader .rd-range { min-width:48px; }
+.signature #reader .rd-where { overflow:hidden; text-overflow:ellipsis; }
+.signature .rd-bottom::before { content:''; position:absolute; top:0; left:0; width:var(--sig-read,0%); height:3px; background:var(--sig-light); }
+.signature .rd-btn { border-radius:14px; }
+.signature .rd-btn:is(:hover,:focus-visible) { outline:2px solid var(--sig-action); }
+.signature .cx-strip .on { box-shadow:0 0 0 3px var(--sig-action); }

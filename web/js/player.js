@@ -150,6 +150,7 @@ async function startEntry(p, idx) {
   for (const s of p.slots) s.video.playbackRate = entry.kind === 'main' ? p.speed : 1;
   p.cues = []; p.subSel = null; $('.subs', p.root).textContent = ''; $('.subs', p.root).dataset.t = '';
   p.started = false;
+  if (document.body.classList.contains('signature')) updateBar(p);
   await play(p);
   if (entry.kind === 'main') { emit('player:start', { itemId: entry.itemId, title: entry.title }); mediaSession(p, entry); loadThumbs(p, entry, 0); partyReady(p); loadChapters(p, entry); autoSubs(p, entry); }
   // Get the next item ready while this one plays.
@@ -384,6 +385,21 @@ function updateBar(p) {
   let buf = 0;
   for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 1) buf = Math.max(buf, v.buffered.end(i));
   $('.buf', p.root).style.width = `${dur ? Math.min(100, ((slot.offset + buf) / dur) * 100) : 0}%`;
+  const seek = $('.scrub', p.root);
+  seek.setAttribute('aria-valuenow', String(Math.round(pct)));
+  seek.setAttribute('aria-valuetext', dur ? fmtTime(t) + ' of ' + fmtTime(dur) : fmtTime(t));
+  const finish = $('.sig-finish', p.root);
+  if (finish && document.body.classList.contains('signature')) {
+    const remaining = Math.max(0, dur - t);
+    const end = Date.now() + remaining * 1000 / (p.speed || 1);
+    const minute = Math.floor(end / 60000);
+    const visible = dur > 0 && Number.isFinite(end) && slot.entry?.kind === 'main' && themeNow()?.signature?.finish !== false;
+    if (!visible) { finish.textContent = ''; p.finishMinute = null; }
+    else if (minute !== p.finishMinute) {
+      p.finishMinute = minute;
+      finish.textContent = 'Ends around ' + new Date(end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+  }
   $('.time', p.root).textContent = dur ? `${fmtTime(t)} / ${fmtTime(dur)}` : fmtTime(t);
   $('.pre .left', p.root).textContent = slot.entry?.kind === 'preroll' && dur ? `Your title starts in ${Math.max(0, Math.ceil(remainingPrerolls(p)))}s` : '';
   checkMarks(p, now(p));
@@ -579,7 +595,7 @@ export async function openPlayer(itemId, opts = {}) {
     <div class="subs"></div>
     <div class="center"><div class="spinner"></div><button class="bigplay" data-act="toggle" aria-label="Play">${icons.play}</button></div>
     <div class="ui">
-      <div class="bar-top"><button class="pbtn" data-act="back" aria-label="Back">${icons.back}</button><h2><span class="title"></span><small class="sub"></small></h2></div>
+      <div class="bar-top"><button class="pbtn" data-act="back" aria-label="Back">${icons.back}</button><h2><span class="title"></span><small class="sub"></small></h2><span class="sig-finish"></span></div>
       <div class="bar-bottom">
         <div class="scrub" tabindex="0" role="slider" aria-label="Seek"><div class="track"><div class="buf"></div><div class="pos"></div></div><div class="knob"></div><div class="tip"><i class="thumb" hidden></i><span></span></div></div>
         <div class="controls">
@@ -734,6 +750,7 @@ export async function openPlayer(itemId, opts = {}) {
   p.tick = setInterval(() => {
     if (p.closed) return;
     p.beat = (p.beat || 0) + 1;
+    if (p.beat % 15 === 0 && activeVideo().paused && document.body.classList.contains('signature')) updateBar(p);
     if (p.beat % 10 === 0 && !activeVideo().paused) report(p);
     if (p.beat % 2 === 0) remoteReport(p);
     if (typeof p.sleep === 'number' && Date.now() >= p.sleep) { p.sleep = keep.sleep = null; activeVideo().pause(); showControls(p, 8000); toast('Sleep timer: paused. Press play to keep watching.', 6000); }

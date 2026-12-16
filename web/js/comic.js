@@ -393,6 +393,7 @@ export function comicReader(el, d, kit) {
       const avg = r.times.reduce((a, b) => a + b, 0) / r.times.length, mins = Math.round(((total - hi) * avg) / 60);
       txt += mins >= 1 ? ` · ${mins} min left` : ' · under a minute left';
     }
+    el.style.setProperty('--sig-read', Math.round(100 * hi / Math.max(total, 1)) + '%');
     $('.rd-where', el).textContent = txt;
     for (const b of $$('.cx-strip .on', el)) b.classList.remove('on');
     for (const p of shown) strip.children[p]?.classList.add('on');

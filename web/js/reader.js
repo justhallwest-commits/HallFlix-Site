@@ -43,7 +43,7 @@ function frame(el, d, extra) {
     <header class="rd-top"><button class="rd-btn" data-act="close" aria-label="Back">${icons.back}</button>
       <div class="rd-title"><b>${d.title}</b><small>${d.series?.title || d.author || ''}</small></div>
       <button class="rd-btn" data-act="marks" aria-label="Bookmarks">${raw(RIBBON)}</button>${extra}</header>
-    <footer class="rd-bottom"><input type="range" class="rd-range" min="1" value="1" aria-label="Page"><span class="rd-where"></span></footer>
+    <footer class="rd-bottom">${document.body.classList.contains('signature') ? html`<button type="button" class="sig-mark" data-act="addmark" aria-label="Bookmark current page" title="Bookmark current page">${raw(RIBBON)}</button>` : ''}<input type="range" class="rd-range" min="1" value="1" aria-label="Page"><span class="rd-where"></span></footer>
     <div class="rd-panel" hidden></div><div class="rd-end" hidden></div><div class="rd-warm" aria-hidden="true"></div>`);
 }
 const RIBBON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v18l-5-4-5 4z"/></svg>';
@@ -211,6 +211,7 @@ function book(el, d) {
     range.value = String(pos); range.style.setProperty('--p', `${(pos / Math.max(1, d.spine.length * 100)) * 100}%`);
     const toc = [...d.toc].reverse().find((t) => d.spine.indexOf(t.href.split('#')[0]) <= r.chapter && d.spine.indexOf(t.href.split('#')[0]) >= 0);
     const pct = Math.round(((r.chapter + (r.pages > 1 ? r.page / (r.pages - 1) : 1)) / d.spine.length) * 100);
+    el.style.setProperty('--sig-read', Math.min(100, pct) + '%');
     $('.rd-where', el).textContent = `${toc ? `${toc.label} · ` : ''}${Math.min(100, pct)}%`;
     r.save();
   };

@@ -1,5 +1,6 @@
 // HallFlix web app entry: boot, routing, and the plugin API.
 import { initLean } from './lean.js';
+import * as signature from './signature.js';
 import { $, api, state, applyLook, on, emit, toast, html, raw, themeNow, isTV } from './core.js';
 import * as views from './views.js';
 import { openPlayer, closePlayer, playerOpen, deviceId, deviceName } from './player.js';
@@ -204,10 +205,11 @@ async function boot() {
       if (e.origin !== location.origin || !e.data) return;
       if (e.data.type === 'hallflix-look') {
         if ('device' in e.data) state.device = e.data.device || 'none';
-        const before = JSON.stringify(themeNow()?.designs || {});
+        const layout = () => JSON.stringify([themeNow()?.designs, themeNow()?.preset, themeNow()?.signature]);
+        const before = layout();
         applyLook(e.data.look, e.data.library ?? undefined);
         // HallFlix designs change what pages are made of (doors, the marquee, the ticket…), not just their colours: redraw.
-        if (state.profile && !state.signinPreview && JSON.stringify(themeNow()?.designs || {}) !== before) { views.markStale(); route(); }
+        if (state.profile && !state.signinPreview && layout() !== before) { views.markStale(); route(); }
       }
       if (e.data.type === 'hallflix-go') {
         if (e.data.hash === '#/signin') signinPreview();
@@ -226,6 +228,7 @@ async function boot() {
   // Tell the Android app the home address (Studio → Settings → Apps) so it can try it first next time.
   if (typeof b.directUrl === 'string') { try { window.HallFlixNative?.setDirect?.(b.directUrl); } catch { /* older app */ } }
   await welcome();
+  if (!themeNow()?.splash?.video && themeNow()?.splash?.when !== 'never') signature.welcome();
   loadPlugins(b.plugins);
   views.shell();
   initMore();

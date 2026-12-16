@@ -180,7 +180,11 @@ export const tabBarHtml = (canSearch) => html`<nav class="tabbar" aria-label="Ma
 /** Light up the tab for this page. */
 export function markTab(name) {
   const k = name === 'home' || name === 'room' ? 'home' : name === 'search' ? 'search' : name === 'library' ? 'libs' : ['me', 'list', 'wrapped'].includes(name) ? 'me' : '';
-  for (const b of $$('.tabbar [data-tb]')) b.classList.toggle('on', b.dataset.tb === k);
+  for (const b of $$('.tabbar [data-tb]')) {
+    const active = b.dataset.tb === k;
+    b.classList.toggle('on', active);
+    if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  }
 }
 /** Libraries: a sheet of every library (and the doors, when the Lobby has them) from the bottom of the screen. */
 export async function librariesSheet() {
@@ -195,6 +199,10 @@ export async function librariesSheet() {
   requestAnimationFrame(() => sheet.classList.add('on'));
   const close = () => { sheet.classList.remove('on'); setTimeout(() => sheet.remove(), 250); };
   sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('a')) close(); });
+  const opener = document.activeElement;
+  sheet.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); opener?.focus(); }
+  });
   $('a', sheet)?.focus();
 }
 export function wireTabBar() {

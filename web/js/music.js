@@ -531,7 +531,9 @@ function progress() {
   const r = $('#nowplaying [data-range]');
   if (r && S.seeking == null) { r.max = String(Math.max(1, Math.round(len))); r.value = String(Math.round(t)); r.style.setProperty('--p', `${pct}%`); }
   const a = $('#nowplaying .np-t0'), z = $('#nowplaying .np-t1');
-  if (a) a.textContent = fmtTime(t); if (z) z.textContent = `-${fmtTime(Math.max(0, len - t))}`;
+  const art = $('#nowplaying .np-art');
+  if (art && document.body.classList.contains('signature')) art.style.setProperty('--sig-track', pct + '%');
+  if (a) a.textContent = fmtTime(t); if (z) z.textContent = S.totalTime ? fmtTime(len) : `-${fmtTime(Math.max(0, len - t))}`;
 }
 
 // ---------- Now Playing ----------
@@ -551,7 +553,7 @@ function drawFull() {
         <div class="np-head"><img class="np-thumb" src="${t.poster || ''}" alt="" ${t.poster ? '' : raw('hidden')}><div class="np-titles"><h1>${t.title}</h1>
           <p class="np-sub">${t.author ? (t.artistId ? html`<a href="#/title/${t.artistId}" data-close>${t.author}</a>` : html`<span>${t.author}</span>`) : ''}${t.album ? html` · <a href="#/title/${t.albumId}" data-close>${t.album}</a>` : ''}</p></div>
           <button class="np-heart" data-like="${t.id}"></button><button class="np-tool" data-tmenu aria-label="More for this song">${I.more}</button></div>
-        <div class="np-seek"><span class="np-t0"></span><input type="range" min="0" step="1" data-range aria-label="Seek"><span class="np-t1"></span></div>
+        <div class="np-seek"><span class="np-t0"></span><input type="range" min="0" step="1" data-range aria-label="Seek">${document.body.classList.contains('signature') ? html`<button class="np-t1" type="button" aria-label="Show total track time" aria-pressed="${String(!!S.totalTime)}"></button>` : html`<span class="np-t1"></span>`}</div>
         <div class="np-controls">
           <button class="np-mode ${S.shuffle ? 'on' : ''}" data-act="shuffle" aria-label="Shuffle" title="Shuffle">${icons.shuffle}</button>
           <button data-act="prev" aria-label="Previous">${icons.rew}</button>
@@ -660,6 +662,13 @@ export function initMusic() {
     if (menuEl && !e.target.closest('.tk-menu')) closeMenu();
     const zone = e.target.closest('#nowbar, #nowplaying');
     if (!zone) return;
+    const trackTime = e.target.closest('button.np-t1');
+    if (trackTime) {
+      S.totalTime = !S.totalTime;
+      trackTime.setAttribute('aria-pressed', String(S.totalTime));
+      progress();
+      return;
+    }
     const act = e.target.closest('[data-act]');
     if (act) { e.preventDefault(); actions[act.dataset.act]?.(act); return; }
     const like = e.target.closest('[data-like]');

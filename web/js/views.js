@@ -1,5 +1,6 @@
 // Screens: first-run setup, sign-in, home, libraries, search and the title sheet.
 import { $, $$, api, html, raw, esc, icons, state, applyLook, styleLogin, logoUrl, libraryLook, avatarStyle, fmtRuntime, toast, emit, on, themeNow, libTitle, tvPic, pic, wide } from './core.js';
+import * as signature from './signature.js';
 import * as browse from './browse.js';
 import * as feel from './feel.js';
 import * as media from './media.js';
@@ -46,7 +47,7 @@ function shelfCard(it, read = false) {
     : it.kind === 'album' ? [it.author, it.year].filter(Boolean).join(' · ') : it.kind === 'comic' && it.number != null ? `#${it.number}` : it.author || it.year || '';
   const href = reading && read ? `#/read/${it.id}` : `#/title/${it.id}`; // only Continue reading jumps straight into the book
   return html`<a class="card ${square ? 'square' : 'book'} k-${it.kind}" href="${href}" data-id="${it.id}" title="${it.title}">
-    <div class="art"><div class="fallback">${it.title}${it.author && it.kind !== 'album' ? html`<small>${it.author}</small>` : ''}</div>
+    <div class="art"><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${it.title}${it.author && it.kind !== 'album' ? html`<small>${it.author}</small>` : ''}</div>
       ${it.poster ? html`<img loading="lazy" decoding="async" src="${it.poster}"${pic(it.poster)} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
       ${it.kind === 'album' ? html`<button class="playdot" data-playalbum="${it.id}" aria-label="Play ${it.title}" tabindex="-1"><span>${icons.play}</span></button>` : ''}
       <div class="label">${it.title}<small>${sub}</small></div>
@@ -64,9 +65,10 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
   // Titles under posters (HallFlix designs): the name and year sit below the picture, always, the way Plex and Apple TV do.
   const under = palace.isOn('posterTitles');
   const label = html`<div class="label ${under ? 'under' : ''}">${title}<small>${sub}${ep && left ? ` · ${left}` : ''}</small></div>`;
-  return html`<a class="card ${wide || ep ? 'wide' : ''} ${under ? 'titled' : ''}" href="#/${wide || ep ? 'watch' : 'title'}/${it.id}" data-id="${it.id}" title="${title}">
-    <div class="art"><div class="fallback">${title}</div>
-      ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')">` : ''}
+  return html`<a class="card ${wide || ep ? 'wide' : ''} ${under ? 'titled' : ''}" href="#/${wide || ep ? 'watch' : 'title'}/${it.id}" data-id="${it.id}" title="${title}" data-kind="${it.kind}" data-started="${String(!!it.progress?.position)}">
+    <div class="art"><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${title}</div>
+      ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
+      ${signature.active() && pct ? html`<span class="sig-pct">${Math.floor(pct)}%</span>` : ''}
       ${!wide && !ep ? html`<span class="sig-open" aria-hidden="true">Details ↗</span>` : ''}
       ${wide || ep ? html`<div class="playdot"><span>${icons.play}</span></div>` : ratings.badge(it)}
       ${under ? '' : label}
@@ -74,7 +76,7 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
 }
 
 const rowHtml = (r) => html`<section class="row ${r.shape === 'wide' ? 'keep' : ''} ${r.shape === 'square' ? 'squares' : ''} ${r.shape === 'ranked' ? 'ranked' : ''}" data-row="${r.id}">
-  <h2>${r.title}${r.library ? html`<a href="#/library/${r.library}">See all ›</a>` : ''}</h2>
+  <h2>${r.title}${signature.active() && r.id === 'continue' && r.items.some(i => i.progress?.position > 0) && r.items.some(i => !i.progress?.position) ? html`<button class="sig-in-progress" aria-pressed="false">In progress only</button>` : ''}${r.library ? html`<a href="#/library/${r.library}">See all ›</a>` : ''}</h2>
   <button class="arrow l" hidden aria-label="Scroll left" tabindex="-1">‹</button>
   <div class="scroller">${r.items.map((it, i) => (r.shape === 'ranked' ? html`<div class="rank"><span class="num" aria-hidden="true">${i + 1}</span>${cardHtml(it)}</div>` : cardHtml(it, { wide: r.shape === 'wide', read: r.id === 'reading' })))}</div>
   <button class="arrow r" aria-label="Scroll right" tabindex="-1">›</button></section>`;
@@ -133,7 +135,7 @@ function tilesHtml(list) {
     const video = isVid(lk.tileVideo) ? lk.tileVideo : isVid(lk.tileBackground) ? lk.tileBackground : lk.tileUse !== 'artwork' && !lk.tileBackground && isVid(lk.background) ? lk.background : '';
     // The slab carries the tile's thickness and 3D turn; the tile inside holds the layers that move at different depths.
     const bright = Number.isFinite(+lk.tileBrightness) && +lk.tileBrightness > 0 ? `;--tile-bright:${Math.max(20, Math.min(160, +lk.tileBrightness)) / 100}` : '';
-    return html`<div class="tile-slab"><a class="lib-tile" href="#/library/${l.id}" style="${style}${bright}" aria-label="${l.name}, ${l.count} ${noun}" ${video ? raw(`data-video="${esc(video)}"`) : ''}>
+    return html`<div class="tile-slab"><a class="lib-tile" data-has-art="${String(!!bg)}" href="#/library/${l.id}" style="${style}${bright}" aria-label="${l.name}, ${l.count} ${noun}" ${video ? raw(`data-video="${esc(video)}"`) : ''}>
       <span class="tile-fill"></span><span class="tile-art"></span>
       ${coversHtml(l.posters, lk)}
       ${(() => { const ls = logoStyle(lk); return html`<span class="tile-text placed ${lk.logo ? 'has-logo' : ''}" data-align="${ls.align}" style="${ls.style}">${lk.logo ? html`<img class="tile-logo" src="${lk.logo}" alt="">` : html`<b class="tile-name">${l.name}</b>`}
@@ -210,7 +212,7 @@ function startHero(list) {
   show(0);
   if (list.length > 1) heroTimer = setInterval(() => {
     if (toggle && paused && document.body.classList.contains('signature')) return;
-    if (document.body.classList.contains('tv') && performance.now() - (window.hfLastKey || 0) < 12000) return; /* TVs: the banner never changes while you are moving around */ if (feel.trailerPlaying() && (hero.beats = (hero.beats || 0) + 1) < 5) return; hero.beats = 0; if (!hero.matches(':hover') && !hero.contains(document.activeElement) && !document.hidden && !$('#overlay').childElementCount && $('#player').hidden && !$('.surprise')) show(i + 1); }, 9000);
+    if (document.body.classList.contains('tv') && performance.now() - (window.hfLastKey || 0) < 12000) return; /* TVs: the banner never changes while you are moving around */ if (feel.trailerPlaying() && (hero.beats = (hero.beats || 0) + 1) < 5) return; hero.beats = 0; if (!hero.matches(':hover') && !hero.contains(document.activeElement) && !document.hidden && !$('#overlay').childElementCount && $('#player').hidden && !$('.surprise')) show(i + 1); }, signature.active() ? Math.max(5, Math.min(30, +signature.settings().interval || 9)) * 1000 : 9000);
 }
 
 /** Show or hide each row's arrows. All the measuring happens before any change, so the page is laid out once, not once per row. */
@@ -245,10 +247,13 @@ export function shell() {
   palace.wireTabBar();
   addEventListener('scroll', () => $('.nav')?.classList.toggle('solid', scrollY > 30), { passive: true });
   let timer;
+  $('.search input')?.addEventListener('focus', e => {
+    if (signature.active() && !e.target.value && !location.hash.startsWith('#/search')) location.hash = '#/search';
+  });
   $('.search input')?.addEventListener('input', (e) => {
     clearTimeout(timer);
     const qv = e.target.value.trim();
-    timer = setTimeout(() => { location.hash = qv ? `#/search/${encodeURIComponent(qv)}` : '#/'; }, 160);
+    timer = setTimeout(() => { location.hash = qv ? `#/search/${encodeURIComponent(qv)}` : signature.active() ? '#/search' : '#/'; }, 160);
   });
   app().addEventListener('click', onClick);
   // Rows scrolled sideways update their arrows at most once a frame.
@@ -268,6 +273,16 @@ export function shell() {
 
 async function onClick(e) {
   const t = e.target;
+  const filter = t.closest('.sig-in-progress');
+  if (filter) {
+    const row = filter.closest('.row');
+    const selected = filter.getAttribute('aria-pressed') !== 'true';
+    filter.setAttribute('aria-pressed', String(selected));
+    row.classList.toggle('sig-started', selected);
+    $('.scroller', row).scrollLeft = 0;
+    syncArrows(row);
+    return;
+  }
   const arrow = t.closest('.arrow');
   if (arrow) { const sc = $('.scroller', arrow.parentElement); sc.scrollBy({ left: (arrow.classList.contains('l') ? -1 : 1) * sc.clientWidth * 0.86 }); return; }
   const dot = t.closest('[data-dot]');
@@ -335,7 +350,13 @@ function toggleMenu() {
   for (const a of $$('.menu a')) a.addEventListener('click', () => $('.menu')?.remove());
 }
 
-function setNav(key) { for (const a of $$('.nav .links a')) a.classList.toggle('on', a.dataset.nav === key); }
+function setNav(key) {
+  for (const a of $$('.nav .links a')) {
+    const current = a.dataset.nav === key;
+    a.classList.toggle('on', current);
+    if (current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+}
 
 // ---------- pages ----------
 // Pages behind a menu feature: a profile with the feature turned off lands on Home instead.
@@ -348,9 +369,15 @@ export async function show(name, arg) {
   const keepY = base && base.name === name && base.arg === arg ? scrollY : 0;
   feel.stopTrailer();
   if (name !== 'home') feel.wash(null);
+  if (signature.active() && name !== 'search') {
+    const searchBox = $('.search input');
+    if (searchBox && document.activeElement !== searchBox) searchBox.value = '';
+  }
   const same = base?.name === name && base?.arg === arg;
   const keepF = (k, d = '') => (same ? base[k] ?? d : d);
   base = { name, arg, sort: keepF('sort', 'title'), genre: keepF('genre'), status: keepF('status'), decade: keepF('decade'), cert: keepF('cert'), letter: keepF('letter'), tab: keepF('tab'), mood: name === 'home' ? base?.mood || '' : '' };
+  const routeState = base;
+  const doneLoading = signature.loading(view());
   const draw = async () => {
    try {
     if (name === 'library') await library(+arg);
@@ -367,23 +394,31 @@ export async function show(name, arg) {
     else if (name === 'room') { setNav('home'); applyLook(state.look, null); await palace.room(view(), decodeURIComponent(arg || ''), { cardHtml }); syncArrows(...$$('.row')); }
     else await home();
    } catch (e) {
+     if (base !== routeState) return;
      const v = view(); // gone if the page was swapped out meanwhile (the Studio preview jumping to the sign-in page)
      if (v) v.innerHTML = String(html`<div class="page"><div class="empty"><h2>Something went wrong</h2><p>${e.message}</p></div></div>`);
    }
-   scrollTo(0, keepY);
+   if (base === routeState) scrollTo(0, keepY);
   };
   // Pages cross-fade into each other where the browser can do it cheaply; TVs and reduced-motion get a plain swap.
-  const smooth = document.startViewTransition && !same && !document.body.classList.contains('tv') && !matchMedia('(prefers-reduced-motion: reduce)').matches && !state.preview;
+  const smooth = !signature.active() && document.startViewTransition && !same && !document.body.classList.contains('tv') && !matchMedia('(prefers-reduced-motion: reduce)').matches && !state.preview;
   if (smooth) { try { await document.startViewTransition(draw).updateCallbackDone; } catch { /* drawn anyway */ } } else await draw();
+  doneLoading();
+  if (base !== routeState) return;
+  if (signature.active() && !same && !state.preview && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('tv')) {
+    view()?.animate?.([{opacity: .65}, {opacity: 1}], { duration: 180 });
+  }
   palace.markTab(name);
   emit('route', { name, arg });
 }
 
 async function home() {
+  const request = base;
   setNav('home'); applyLook(state.look, null);
   palace.forgetDoors(); // counts change as things are watched and added
   const [data, doors] = await Promise.all([api('GET', `/api/home${document.body.classList.contains('tv') ? '?lite=1' : ''}`),
     palace.isOn('doors') ? palace.loadDoors().catch(() => []) : []]);
+  if (base !== request) return;
   const rows = [...data.rows];
   for (const x of extraRows) {
     try { const items = typeof x.load === 'function' ? await x.load() : x.items; if (items?.length) rows.splice(Math.min(rows.length, x.position ?? rows.length), 0, { id: x.id, title: x.title, items, shape: x.shape }); }
@@ -521,15 +556,23 @@ async function loadLibrary(reset) {
 }
 
 async function search(term) {
+  const request = base;
   setNav(''); applyLook(state.look, null);
   const input = $('.search input');
   if (input && document.activeElement !== input) input.value = term;
+  if (!term.trim() && signature.active()) {
+    signature.discover(view(), '', null, cardHtml);
+    input?.focus();
+    return;
+  }
   if (!term.trim()) { // opened from the TV's Search button: ready to type
     view().innerHTML = String(html`<div class="page"><div class="lib-head"><h1>Search</h1></div><div class="empty"><p>Type a title, a person or a genre, or describe what you want, like “funny movies from the 90s under two hours”.</p></div></div>`);
     input?.focus();
     return;
   }
   const d = await api('GET', `/api/search?q=${encodeURIComponent(term)}`);
+  if (request !== base) return;
+  if (signature.active()) return signature.discover(view(), term, d, cardHtml);
   view().innerHTML = String(html`<div class="page"><div class="lib-head"><h1>Results for “${term}”</h1></div>
     ${d.understood?.length ? html`<p class="understood">Showing ${d.understood.map((u) => html`<span class="chip on">${u}</span>`)}</p>` : ''}
     ${d.items.length ? html`<div class="grid">${d.items.map((it) => cardHtml(it))}</div>` : html`<div class="empty"><p>No titles, people or genres match that. You can also describe what you want, like “funny movies from the 90s under two hours”.</p></div>`}</div>`);
@@ -612,6 +655,7 @@ export async function title(id) {
         </div></section>
     </div></article>`);
   document.body.classList.add('locked');
+  signature.details(o, d, pct);
   feel.grow($('.sheet', o)); feel.tint($('.sheet', o), d.backdrop || d.poster);
   // Ratings come a moment later (the first time, HallFlix asks the rating services).
   ratings.load(d.id).then((r) => {
@@ -637,7 +681,7 @@ export async function title(id) {
       const aired = e.premiered ? new Date(`${e.premiered}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
       return html`<div class="ep-wrap">${state.profile.admin ? html`<button class="ep-manage" data-remove="${e.id}" aria-label="Remove or delete episode ${e.number}" title="Remove or delete this episode">${raw(TRASH)}</button>` : ''}${canDownload() ? html`<button class="ep-dl" data-dl="${e.id}" aria-label="Download episode ${e.number}" title="Download to watch offline">${raw(DL_ICON)}<span hidden>Download</span></button>` : ''}<a class="episode ${e.id === (d.focus || d.playId) ? 'focus' : ''} ${e.progress?.watched ? 'watched' : ''}" href="#/watch/${e.id}"><div class="n">${e.number}</div>
         <div class="still">${e.still ? html`<img loading="lazy" src="${e.still}" alt="">` : ''}<span class="eplay">${icons.play}</span>${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${e.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>
-        <div><div class="t"><span>${e.title}${next ? html` <em class="upnext-tag">${resuming ? 'Resume' : 'Up next'}</em>` : ''}</span><small>${fmtRuntime(e.runtime)}</small></div>
+        <div><div class="t"><span><span class="episode-name">${e.title}</span>${next ? html` <em class="upnext-tag">${resuming ? 'Resume' : 'Up next'}</em>` : ''}</span><small>${fmtRuntime(e.runtime)}</small></div>
           <div class="epmeta">${[aired, e.score ? `★ ${e.score.toFixed(1)}` : ''].filter(Boolean).join(' · ')}</div><p>${e.overview || ''}</p></div></a></div>`; })}`);
     markSaved(o);
   };
