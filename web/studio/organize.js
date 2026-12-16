@@ -51,7 +51,9 @@ const ADVANCED = [
   /^ranked\.(strength|scrollbar)$/, /^tv\.(rowItems|rows)$/, /^login\.arena\.(glitchStrength|figureSize|edge)$/,
   /^login\.(blurWhere|darkWhere|dark)$/, /(^|\.)css$/,
 ];
-export const isAdvanced = (path) => ADVANCED.some((r) => r.test(path || ''));
+// Asked-for settings that match a pattern above but belong in plain sight.
+const ALWAYS_SHOWN = [/^login\.arena\.figureOpacity$/, /^login\.arena\.cast\.[^.]+\.fullOpacity$/];
+export const isAdvanced = (path) => !ALWAYS_SHOWN.some((r) => r.test(path || '')) && ADVANCED.some((r) => r.test(path || ''));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').replace(/[:：]\s*$/, '').trim();

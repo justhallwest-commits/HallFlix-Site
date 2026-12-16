@@ -36,9 +36,9 @@ export const DEFAULT_THEME = {
     // How profiles are chosen: the usual row of pictures, or "arena", a fighting-game character select screen.
     style: 'classic',
     // The character select screen. `cast` holds each profile's art, keyed by profile id: { name, full, fullX, fullY,
-    // fullSize, flip, portrait, portraitX, portraitY, portraitZoom, tile, tileX, tileY, tileZoom, accent }.
+    // fullSize, fullOpacity, flip, portrait, portraitX, portraitY, portraitZoom, tile, tileX, tileY, tileZoom, accent }.
     arena: { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', font: '', frame: '#ff2bd6', edge: '#22d3ee',
-      gold: '#f0a531', plate: '#120c1c', figureSize: 100, figureSide: 'left', tileWidth: 150, grey: true, header: true, bar: true, nameplate: true,
+      gold: '#f0a531', plate: '#120c1c', figureSize: 100, figureOpacity: 100, figureSide: 'left', tileWidth: 150, grey: true, header: true, bar: true, nameplate: true,
       emblem: '', headerImage: '', barImage: '', portraitFrame: '',
       // layout: 'versus' (art and framed close-up over a honeycomb) or 'roster' (art on one side, a grid of portrait tiles on the other).
       layout: 'versus', columns: 4, badge: 'P1', titleImage: '', cast: {} } },

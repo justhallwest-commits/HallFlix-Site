@@ -333,6 +333,18 @@ test('character select roster choices preserve sign-in media and profile art', a
   }
 });
 
+test('theme contract: full-length art opacity, for the whole screen and each character', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const ok = checkTheme({ login: { style: 'arena', arena: { figureOpacity: 40, cast: { 1: { full: '/uploads/hero.png', fullOpacity: 75 } } } } });
+  assert.deepEqual(ok.problems, []);
+  assert.equal(ok.theme.login.arena.figureOpacity, 40);
+  assert.equal(ok.theme.login.arena.cast[1].fullOpacity, 75);
+  const bad = checkTheme({ login: { arena: { figureOpacity: 0, cast: { 1: { fullOpacity: 500 } } } } });
+  assert.ok(bad.problems.length >= 1);
+  assert.ok(bad.theme.login?.arena?.figureOpacity === undefined || bad.theme.login.arena.figureOpacity >= 5, 'never invisible');
+  assert.ok((bad.theme.login?.arena?.cast?.[1]?.fullOpacity ?? 100) <= 100);
+});
+
 test('theme contract: character select art keeps only safe, known fields', async () => {
   const { checkTheme } = await import('../src/themespec.js');
   const { theme, problems } = checkTheme({ login: { style: 'arena', arena: { tileWidth: 999, cast: {

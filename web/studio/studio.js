@@ -864,7 +864,7 @@ function arenaCards(theme, people) {
       ${color(theme, 'login.arena.frame', 'Neon (the chosen tile, title bar, crosshair)')}${color(theme, 'login.arena.edge', 'Edges (tiles and buttons)')}
       ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
       ${choose(theme, 'login.arena.figureSide', 'Full-length art on the', [['left', 'Left (close-up on the right)'], ['right', 'Right (close-up on the left)']])}
-      ${range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
+      ${range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%): lower lets the background show through', 5, 100, 1, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
       ${A.layout === 'roster' ? html`${range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4)}${text(theme, 'login.arena.badge', 'Badge on the chosen tile (empty = none)', 'P1')}
         <p class="muted small">In the roster layout the close-up is not shown: each tile shows the close-up (or the tile picture), so tall pictures fit best. On phones it lays out like Versus.</p>` : ''}</div>
     <div class="card"><h2>Your own graphics (optional)</h2>
@@ -878,7 +878,7 @@ function arenaCards(theme, people) {
         ${text(theme, `${c(p.id)}.name`, 'Name on the plate', p.name)}${color(theme, `${c(p.id)}.accent`, 'Own neon colour (empty = the screen’s)')}
         <h3 class="sub">Full-length art</h3>
         ${image(theme, `${c(p.id)}.full`, 'The whole character, standing (a transparent PNG cut-out looks best)')}
-        ${range(theme, `${c(p.id)}.fullSize`, 'Size (%)', 30, 200, 1, 100)}${range(theme, `${c(p.id)}.fullX`, 'Move left or right', -60, 60, 1, 0)}${range(theme, `${c(p.id)}.fullY`, 'Move up or down', -60, 60, 1, 0)}
+        ${range(theme, `${c(p.id)}.fullSize`, 'Size (%)', 30, 200, 1, 100)}${range(theme, `${c(p.id)}.fullOpacity`, 'Opacity (%), on top of the screen’s', 5, 100, 1, 100)}${range(theme, `${c(p.id)}.fullX`, 'Move left or right', -60, 60, 1, 0)}${range(theme, `${c(p.id)}.fullY`, 'Move up or down', -60, 60, 1, 0)}
         ${check(theme, `${c(p.id)}.flip`, 'Mirror it (face the other way)')}
         <h3 class="sub">Close-up</h3>
         ${image(theme, `${c(p.id)}.portrait`, 'The face in the gold frame (wide pictures fit best)')}

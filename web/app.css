@@ -2144,7 +2144,8 @@ body.has-nowbar .tk-bulk { bottom: calc(86px + env(safe-area-inset-bottom)); }
 .ar-logo { position: fixed; top: 10px; left: 14px; height: min(var(--logo-size, 60px), 8vh); z-index: 6; filter: var(--glow-drop); }
 
 /* The full-length art: behind the tiles, standing on the bottom bar. */
-.login.arena .ar-figure { grid-column: 1; grid-row: 2 / 4; z-index: 1; pointer-events: none; min-height: 0; }
+.login.arena .ar-figure { grid-column: 1; grid-row: 2 / 4; z-index: 1; pointer-events: none; min-height: 0;
+  opacity: calc(var(--ar-figop, 1) * var(--fo, 1)); /* Studio: full-length art opacity (the screen's, times the character's) */ }
 .login.arena[data-side="right"] .ar-figure { grid-column: 2; }
 .ar-figure img { position: absolute; left: 50%; bottom: 0; height: calc(100% * var(--ar-fig) * var(--fs, 1)); max-width: none; width: auto;
   transform: translate(calc(-50% + var(--fx, 0%)), var(--fy, 0%)) scaleX(var(--flip, 1)); transform-origin: 50% 100%;
