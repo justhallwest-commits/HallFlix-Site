@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <radialGradient id="halo" cx="74%" cy="40%" r="69%"><stop stop-color="#ab32f6"/><stop offset=".62" stop-color="#1a183b"/><stop offset="1" stop-color="#090914"/></radialGradient>
+    <linearGradient id="ink" x2=".65" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#ff93b9"/><stop offset="1" stop-color="#ab32f6"/></linearGradient>
+    <pattern id="screen" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#ff93b9"/></pattern>
+  </defs>
+  <path fill="url(#halo)" d="M0 0h640v360H0z"/>
+  <circle cx="480" cy="158" r="183" fill="url(#screen)" opacity=".32"/>
+  <g fill="none" stroke="#ff93b9" opacity=".28" transform="rotate(-32 480 158)">
+    <ellipse cx="480" cy="158" rx="365" ry="128"/><ellipse cx="480" cy="158" rx="320" ry="136"/>
+    <circle cx="220" cy="68" r="5" fill="#ff93b9"/>
+  </g>
+  <g transform="translate(467 163) rotate(-11)" fill="#100e29" stroke="#ff93b9" stroke-width="6" stroke-linejoin="round"><path stroke="url(#ink)" d="M-114-73l65 19 7-58 42 44 86-57-29 76 69 4-41 48 45 61-79-7 4 57-66-40-70 37 9-61-66-8 53-48Z"/><path fill="url(#ink)" d="M15-62l-57 76h40l-16 51 63-86H6Z"/></g>
+</svg>

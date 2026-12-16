@@ -229,6 +229,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   } catch { /* private mode */ }
   root.setProperty('--banner-logo-k', String(Math.max(30, Math.min(250, +t.bannerLogo || 100)) / 100));
   // HallFlix's own designs (palace.js): a class for each one that's on, and the Hall of the library being shown.
+  body.classList.toggle('signature', t.preset === 'hallflix-signature');
   const DZ = t.designs || {};
   body.className = body.className.replace(/\b(dz|hall)-\S+/g, '').trim();
   for (const k of ['doors', 'tabBar', 'marquee', 'halls', 'ticket', 'score', 'roster', 'vhs', 'posterTitles', 'posterFrame']) if (DZ[k] === true) body.classList.add(`dz-${k}`);

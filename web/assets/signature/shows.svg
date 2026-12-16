@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <radialGradient id="halo" cx="74%" cy="40%" r="69%"><stop stop-color="#683dff"/><stop offset=".62" stop-color="#1a183b"/><stop offset="1" stop-color="#090914"/></radialGradient>
+    <linearGradient id="ink" x2=".65" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#f285fe"/><stop offset="1" stop-color="#683dff"/></linearGradient>
+    <pattern id="screen" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#f285fe"/></pattern>
+  </defs>
+  <path fill="url(#halo)" d="M0 0h640v360H0z"/>
+  <circle cx="480" cy="158" r="183" fill="url(#screen)" opacity=".32"/>
+  <g fill="none" stroke="#f285fe" opacity=".28" transform="rotate(-32 480 158)">
+    <ellipse cx="480" cy="158" rx="365" ry="128"/><ellipse cx="480" cy="158" rx="320" ry="136"/>
+    <circle cx="220" cy="68" r="5" fill="#f285fe"/>
+  </g>
+  <g transform="translate(467 163) rotate(-11)" fill="#100e29" stroke="#f285fe" stroke-width="6" stroke-linejoin="round"><rect stroke="url(#ink)" x="-116" y="-79" width="232" height="158" rx="22"/><rect x="-98" y="-61" width="156" height="122" rx="14"/><path d="M-42-29L6 0l-48 29Z M-74 80l-12 18M74 80l12 18M-12-80l-36-38M-12-80l46-39"/><circle cx="86" cy="-32" r="10"/><path d="M78 12h16M78 30h16M78 48h16"/></g>
+</svg>

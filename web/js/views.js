@@ -67,6 +67,7 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
   return html`<a class="card ${wide || ep ? 'wide' : ''} ${under ? 'titled' : ''}" href="#/${wide || ep ? 'watch' : 'title'}/${it.id}" data-id="${it.id}" title="${title}">
     <div class="art"><div class="fallback">${title}</div>
       ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')">` : ''}
+      ${!wide && !ep ? html`<span class="sig-open" aria-hidden="true">Details ↗</span>` : ''}
       ${wide || ep ? html`<div class="playdot"><span>${icons.play}</span></div>` : ratings.badge(it)}
       ${under ? '' : label}
       ${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${it.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>${under ? label : ''}</a>`;
@@ -115,6 +116,7 @@ function coversHtml(posters, lk) {
 let lastTiles = null;
 // A new look (from the Studio's live preview, or a season starting) redraws the library tiles on Home.
 on('look', () => { const el = $('.libs-wrap'); if (el && lastTiles) { el.outerHTML = String(tilesHtml(lastTiles)); syncArrows(...$$('.libs-wrap')); } });
+const signatureArt = new Set(['movies', 'shows', 'music', 'books', 'comics']);
 function tilesHtml(list) {
   if (!list?.length) return '';
   lastTiles = list;
@@ -124,7 +126,9 @@ function tilesHtml(list) {
     const lk = libraryLook(l.id);
     // The tile's picture is its own: the tile background if one is set, else (unless the tile is told to use the library's
     // artwork) the library page's background, else the newest artwork in the library.
-    const bg = tileBg(lk, l.backdrop);
+    const illustrated = themeNow()?.preset === 'hallflix-signature' && signatureArt.has(l.kind)
+      && !lk.tileBackground && !lk.background && !lk.tileVideo && lk.tileUse !== 'artwork';
+    const bg = illustrated ? '/assets/signature/' + l.kind + '.svg' : tileBg(lk, l.backdrop);
     const style = [bg ? `--tile-bg:url("${String(bg).replace(/"/g, '%22')}")` : '', lk.accent ? `--tile-accent:${lk.accent}` : '', TILE_POS[lk.tilePos] ? `--tile-pos:${TILE_POS[lk.tilePos]}` : ''].filter(Boolean).join(';');
     const [one, many] = NOUN[l.kind] || ['title', 'titles'];
     const noun = l.count === 1 ? one : many;
@@ -147,12 +151,25 @@ function heroHtml(list) {
   const mq = palace.isOn('marquee');
   return html`<section class="hero ${mq ? 'marquee' : ''}" data-count="${list.length}"><div class="bg"></div><div class="bg"></div><div class="content"></div>
     ${mq ? raw('<i class="mq-bulbs" aria-hidden="true"></i>') : ''}
-    ${list.length > 1 ? (mq ? palace.filmStrip(list, wide) : html`<div class="dots">${list.map((_, i) => html`<button data-dot="${i}" aria-label="Spotlight ${i + 1}" tabindex="-1"></button>`)}</div>`) : ''}</section>`;
+    ${list.length > 1 ? (mq ? palace.filmStrip(list, wide) : html`<div class="dots"><button class="sig-toggle" type="button" aria-label="Pause spotlight rotation"></button>${list.map((_, i) => html`<button data-dot="${i}" aria-label="Spotlight ${i + 1}" tabindex="-1"></button>`)}</div>`) : ''}</section>`;
 }
 function startHero(list) {
   clearInterval(heroTimer);
   const hero = $('.hero');
   if (!hero) return;
+  const toggle = $('.sig-toggle', hero);
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (toggle) {
+    if (document.body.classList.contains('signature')) {
+      for (const dot of $$('.dots [data-dot]', hero)) dot.tabIndex = 0;
+    }
+    const sync = () => {
+      toggle.textContent = paused ? '▶' : 'Ⅱ';
+      toggle.setAttribute('aria-label', (paused ? 'Start' : 'Pause') + ' spotlight rotation');
+    };
+    toggle.onclick = () => { paused = !paused; sync(); };
+    sync();
+  }
   let i = -1, layer = 0;
   const show = (n) => {
     i = (n + list.length) % list.length;
@@ -166,13 +183,13 @@ function startHero(list) {
     const hadFocus = c.contains(document.activeElement);
     c.classList.remove('swap');
     const mq = hero.classList.contains('marquee');
-    c.innerHTML = String(html`${mq ? palace.nowShowing(it) : ''}${it.logo ? html`<img class="logo-art banner-logo" src="${it.logo}" alt="${it.title}">` : html`<h1 class="${mq ? 'mq-title' : ''}">${it.title}</h1>`}
+    c.innerHTML = String(html`<div class="sig-caption">Spotlight · ${i + 1} / ${list.length}</div>${mq ? palace.nowShowing(it) : ''}${it.logo ? html`<img class="logo-art banner-logo" src="${it.logo}" alt="${it.title}">` : html`<h1 class="${mq ? 'mq-title' : ''}">${it.title}</h1>`}
       ${metaLine(it)}<p class="overview">${it.tagline || it.overview || ''}</p>
       <div class="actions"><a class="btn primary" href="#/watch/${it.kind === 'movie' ? it.id : ''}" data-play="${it.id}">${icons.play} Play</a>
       <a class="btn" href="#/title/${it.id}">${icons.info} More info</a></div>`);
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('swap')));
     if (hadFocus) $('.btn.primary', c)?.focus();
-    $$('.dots button, .filmstrip button', hero).forEach((d, k) => { d.classList.toggle('on', k === i); if (d.closest('.filmstrip')) d.setAttribute('aria-selected', k === i); });
+    $$('.dots [data-dot], .filmstrip button', hero).forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-current', String(k === i)); if (d.closest('.filmstrip')) d.setAttribute('aria-selected', k === i); });
     hero.dataset.showing = it.id;
     // Fetch the next title's picture now, so it is ready when the banner moves on (no picture popping in mid-fade).
     const nx = list[(i + 1) % list.length];
@@ -181,7 +198,9 @@ function startHero(list) {
   };
   hero.show = show;
   show(0);
-  if (list.length > 1) heroTimer = setInterval(() => { if (document.body.classList.contains('tv') && performance.now() - (window.hfLastKey || 0) < 12000) return; /* TVs: the banner never changes while you are moving around */ if (feel.trailerPlaying() && (hero.beats = (hero.beats || 0) + 1) < 5) return; hero.beats = 0; if (!hero.matches(':hover') && !hero.contains(document.activeElement) && !document.hidden && !$('#overlay').childElementCount && $('#player').hidden && !$('.surprise')) show(i + 1); }, 9000);
+  if (list.length > 1) heroTimer = setInterval(() => {
+    if (paused && document.body.classList.contains('signature')) return;
+    if (document.body.classList.contains('tv') && performance.now() - (window.hfLastKey || 0) < 12000) return; /* TVs: the banner never changes while you are moving around */ if (feel.trailerPlaying() && (hero.beats = (hero.beats || 0) + 1) < 5) return; hero.beats = 0; if (!hero.matches(':hover') && !hero.contains(document.activeElement) && !document.hidden && !$('#overlay').childElementCount && $('#player').hidden && !$('.surprise')) show(i + 1); }, 9000);
 }
 
 /** Show or hide each row's arrows. All the measuring happens before any change, so the page is laid out once, not once per row. */
@@ -540,9 +559,10 @@ export async function title(id) {
     ['Run time', runtime], ['Rated', d.rating], [d.kind === 'show' ? 'Network' : 'Studio', (d.studios || []).join(', ')],
     ['Seasons', d.seasons ? `${d.seasons.filter((x) => x.number > 0).length || d.seasons.length} (${d.episodeCount} episodes)` : ''], ['Genres', d.genres.join(', ')],
   ].filter(([, v]) => v);
-  o.innerHTML = String(html`<article class="sheet" data-id="${d.id}">
+  o.innerHTML = String(html`<article class="sheet" data-kind="${d.kind}" data-id="${d.id}">
     <button class="btn round close" data-x aria-label="Close">${icons.x}</button>
     <div class="top" style="${d.backdrop ? `background-image:url('${wide(d.backdrop)}')` : ''}"><div class="in">
+      <div class="sig-caption">${d.kind === 'show' ? 'Series' : 'Movie'}${resuming ? ' · Continue watching' : ''}</div>
       ${d.logo ? html`<img class="logo-art" src="${d.logo}" alt="${d.title}">` : html`<h1>${d.title}</h1>`}
       <div class="topmeta">${metaLine(d, [d.kind === 'show' ? `${d.seasons.length} season${d.seasons.length === 1 ? '' : 's'}` : ''].filter(Boolean))}
         ${badges.length ? html`<span class="badges">${badges.map((b) => html`<span class="fmt">${b}</span>`)}</span>` : ''}</div>
@@ -570,7 +590,7 @@ export async function title(id) {
       <div class="stabs" role="tablist">${tabs.map(([k, n], i) => html`<button role="tab" data-stab="${k}" class="${i ? '' : 'on'}" aria-selected="${!i}">${n}</button>`)}</div>
       ${d.seasons ? html`<section class="spane" data-pane="episodes">
         ${d.seasons.length > 1 ? (palace.isOn('vhs') ? palace.vhsShelf(d, season) : html`<div class="seasons" role="tablist">${d.seasons.map((s) => html`<button data-season="${s.id}" class="${s === season ? 'on' : ''}">${s.title}</button>`)}</div>`) : ''}
-        <div class="season-bar"><span class="muted season-info"></span><button class="linkbtn" data-seasonseen></button>${canDownload() ? html`<button class="linkbtn" data-dlseason>${raw(DL_ICON)} Download season</button>` : ''}</div>
+        <div class="season-bar"><span class="muted season-info"></span><progress class="sig-completion" aria-label="Season watched"></progress><button class="linkbtn" data-seasonseen></button>${canDownload() ? html`<button class="linkbtn" data-dlseason>${raw(DL_ICON)} Download season</button>` : ''}</div>
         <div class="episodes ${palace.isOn('vhs') ? 'vhs-eps' : ''}"></div></section>` : ''}
       ${d.similar.length ? html`<section class="spane" data-pane="similar" ${tabs[0][0] === 'similar' ? '' : raw('hidden')}><div class="similar">${d.similar.map((it) => cardHtml(it))}</div></section>` : ''}
       <section class="spane details" data-pane="details" ${tabs[0][0] === 'details' ? '' : raw('hidden')}>
@@ -596,6 +616,9 @@ export async function title(id) {
   const eps = (s) => {
     cur = s;
     const watchedN = s.episodes.filter((e) => e.progress?.watched).length;
+    const completion = $('.sig-completion', o);
+    completion.max = s.episodes.length || 1;
+    completion.value = watchedN;
     $('.season-info', o).textContent = `${s.episodes.length} episode${s.episodes.length === 1 ? '' : 's'}${watchedN ? ` · ${watchedN === s.episodes.length ? 'all watched' : `${watchedN} watched`}` : ''}`;
     $('[data-seasonseen]', o).textContent = watchedN === s.episodes.length ? 'Mark season as unwatched' : 'Mark season as watched';
     $('.episodes', o).innerHTML = String(html`${s.episodes.map((e) => {

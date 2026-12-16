@@ -1,0 +1,128 @@
+/* Signature is a Studio preset. Keep shared markup inert for other looks. */
+.sig-completion, .sig-caption, .sig-open, .hero .dots .sig-toggle { display: none; }
+body.signature {
+  --sig-line: rgba(190,207,255,.16);
+  --sig-glass: rgba(var(--surface-rgb),.84);
+  --sig-light: linear-gradient(105deg,var(--accent),var(--accent2) 75%,#f064c8);
+  --sig-ease: 220ms cubic-bezier(.22,.8,.28,1);
+}
+.signature .nav {
+  background: linear-gradient(180deg,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.72));
+  border-bottom: 1px solid var(--sig-line);
+  backdrop-filter: blur(20px);
+}
+.signature .nav .links { gap: 4px; }
+.signature .nav .links a {
+  border: 0; border-radius: 999px; padding: 10px 14px;
+  transition: background var(--sig-ease), color var(--sig-ease);
+}
+.signature .nav .links a:is(.on,:hover,:focus-visible) {
+  background: rgba(var(--accent-rgb),.13); color: var(--accent);
+}
+.signature :is(.nav,.hero,.sheet,.row,.libs,.grid) :focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 3px;
+}
+.signature :is(.hero,.sheet) .btn {
+  min-height: 44px; background: var(--sig-glass); border: 1px solid var(--sig-line);
+  transition: box-shadow var(--sig-ease), transform var(--sig-ease);
+}
+.signature :is(.hero,.sheet) .btn:not(.round) { border-radius: 12px; }
+.signature :is(.hero,.sheet) .btn.primary {
+  color: #070916; background: linear-gradient(105deg,#9af4ff,var(--accent));
+  font-weight: 750; box-shadow: 0 6px 28px rgba(var(--accent-rgb),.18);
+}
+.signature :is(.hero,.sheet) .btn:is(:hover,:focus-visible,.on) {
+  box-shadow: 0 0 0 2px var(--accent),0 6px 24px rgba(var(--accent-rgb),.2);
+}
+.signature .hero::before, .signature .sheet .top::after {
+  background: linear-gradient(0deg,var(--bg),transparent 48%),
+              linear-gradient(90deg,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.63) 38%,transparent 82%);
+}
+.signature .hero .content { width: min(55vw,650px); }
+.signature .sig-caption {
+  display: flex; align-items: center; gap: 12px; color: var(--accent);
+  font: 700 12px/1.5 var(--font-body,sans-serif); text-transform: uppercase;
+  letter-spacing: .17em; margin-bottom: 14px; text-shadow: 0 1px 6px #000;
+}
+.signature .sig-caption::before { content: ""; width: 36px; height: 3px; background: var(--sig-light); }
+.signature :is(.hero,.sheet .top) h1 { letter-spacing: -.035em; line-height: 1.02; text-wrap: balance; }
+.signature .hero .overview { max-width: 54ch; }
+.signature .hero .dots {
+  display: flex; align-items: center; padding: 4px 12px 4px 4px; gap: 3px;
+  border: 1px solid var(--sig-line); border-radius: 40px; background: rgba(7,8,20,.78);
+  max-width: 32vw; overflow-x: auto; scrollbar-width: none;
+}
+.signature .hero .dots .sig-toggle {
+  display: block; flex: 0 0 40px; height: 40px; color: white;
+  background: rgba(255,255,255,.1); border-radius: 50%; margin-right: 6px;
+}
+.signature .hero .dots [data-dot] { background: none; width: 20px; min-width: 14px; height: 36px; box-shadow: none; }
+.signature .hero .dots [data-dot]::after {
+  content: ""; display: block; height: 4px; border-radius: 8px; background: #87899c;
+}
+.signature .hero .dots [data-dot].on { width: 36px; }
+.signature .hero .dots [data-dot].on::after { background: var(--sig-light); }
+.signature .row h2 { letter-spacing: -.025em; }
+.signature .row h2 a { color: var(--accent); letter-spacing: normal; }
+.signature .card .art, .signature .lib-tile {
+  box-shadow: 0 0 0 1px var(--sig-line),0 8px 22px #0004;
+  transition: box-shadow var(--sig-ease),transform var(--sig-ease);
+}
+.signature .card:is(:hover,:focus-visible) .art, .signature .lib-tile:is(:hover,:focus-visible) {
+  box-shadow: 0 0 0 2px var(--accent),0 8px 30px rgba(var(--accent2-rgb),.32);
+}
+.signature .card .fallback {
+  background: radial-gradient(ellipse at 90% 0,rgba(var(--accent2-rgb),.42),transparent 70%),
+    repeating-linear-gradient(125deg,transparent 0 14px,#ffffff08 15px 16px),var(--surface);
+}
+.signature .sig-open {
+  display: block; position: absolute; bottom: 12px; left: 10px; z-index: 2;
+  padding: 7px 12px; border-radius: 30px; background: #090914ed; color: white;
+  font-size: 13px; opacity: 0; transform: translateY(5px); pointer-events: none;
+  transition: opacity var(--sig-ease),transform var(--sig-ease);
+}
+.signature .card.titled:is(:hover,:focus-visible) .sig-open { opacity: 1; transform: none; }
+.signature :is(.card,.episode) .bar { height: 5px; background: #070716cc; }
+.signature :is(.card,.episode) .bar i { background: var(--sig-light); }
+.signature .sheet { width: min(1100px,100%); }
+.signature .sheet .top {
+  display: flex; align-items: end; aspect-ratio: auto; min-height: clamp(340px,52vw,550px);
+  padding: 78px clamp(18px,4vw,44px) 24px;
+}
+.signature .sheet .top .in { position: relative; inset: auto; width: 100%; }
+.signature .sheet .facts {
+  border: 1px solid var(--sig-line); background: var(--sig-glass); border-radius: 16px;
+  padding: 16px 20px; align-self: start; line-height: 1.85; overflow-wrap: anywhere;
+}
+.signature .sheet .overview { max-width: 68ch; font-size: 16px; line-height: 1.7; }
+.signature .sheet .fmt { color: var(--accent); border-color: rgba(var(--accent-rgb),.36); }
+.signature .sheet .episode {
+  border: 1px solid var(--sig-line); border-radius: 14px; margin-block: 8px;
+  transition: background var(--sig-ease), border-color var(--sig-ease);
+}
+.signature .sheet .episode:is(.focus,:hover,:focus-visible) {
+  background: rgba(var(--accent-rgb),.08); border-color: rgba(var(--accent-rgb),.55);
+}
+.signature .sheet .episode .still { border-radius: 9px; }
+.signature .sheet .stabs button.on::after { background: var(--sig-light); }
+.signature .sheet .seasons button.on { background: var(--accent); color: var(--bg); }
+.signature .sheet .sig-completion {
+  display: block; width: min(24vw,144px); height: 6px; border: 0; border-radius: 8px;
+  overflow: hidden; accent-color: var(--accent); background: var(--surface);
+}
+.signature .sig-completion::-webkit-progress-bar { background: var(--surface); }
+.signature .sig-completion::-webkit-progress-value { background: var(--sig-light); }
+@media (max-width: 850px), (max-height: 620px) {
+  .signature .hero .content { width: calc(100% - 2 * var(--pad)); }
+  .signature .hero .dots { top: calc(var(--nav-h,68px) + 10px); bottom: auto; max-width: 65vw; }
+  .signature .hero .overview { -webkit-line-clamp: 2; }
+  .signature .hero .content .sig-caption { display: none; }
+  .signature .hero::before { background: linear-gradient(0deg,var(--bg),rgba(var(--bg-rgb),.72) 44%,transparent 95%); }
+  .signature .nav .links a { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signature :is(.hero,.sheet,.card,.nav,.lib-tile),
+  .signature :is(.hero,.sheet,.card,.nav,.lib-tile) * {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
