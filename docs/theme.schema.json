@@ -37,6 +37,26 @@
           "type": "string",
           "default": "neon-marquee"
         },
+        "ink": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "style": {
+              "enum": [
+                "off",
+                "rush",
+                "burst",
+                "gilded",
+                ""
+              ],
+              "default": "off"
+            },
+            "media": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
         "signature": {
           "type": "object",
           "additionalProperties": false,

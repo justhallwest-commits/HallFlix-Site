@@ -1,0 +1,39 @@
+/* Transparent decorations only. All media and positioning remain in their existing elements. */
+[data-ink="rush"] { --corner:url("/assets/frames/rush.svg"); --ink:#ff289e; }
+[data-ink="burst"] { --corner:url("/assets/frames/burst.svg"); --ink:#43efff; }
+[data-ink="gilded"] { --corner:url("/assets/frames/gilded.svg"); --ink:#ffca64; }
+.hf-edge { display:none; }
+[data-ink] .hf-edge {
+  display:block; pointer-events:none; position:absolute; inset:0; color:var(--ink);
+  z-index:3; opacity:1;
+}
+[data-ink] .hf-edge::before,[data-ink] .hf-edge::after {
+  content:""; position:absolute; width:69%; height:58%; background:var(--corner) center/100% 100% no-repeat;
+}
+[data-ink] .hf-edge::before { left:-8.6%; top:-12.9%; }
+[data-ink] .hf-edge::after { right:-8.6%; bottom:-12.9%; transform:rotate(180deg); }
+[data-ink] .ar-portrait:has(.ar-pframe) > .hf-edge { display:none; }
+[data-ink] .ar-tile:not(.on) .hf-edge { display:none; }
+[data-ink] .ar-tile .hf-edge { z-index:1; }
+[data-ink] .who button .hf-edge { inset:6px 6px auto; aspect-ratio:1; }
+[data-ink] .who button:not(:hover,:focus-visible) .hf-edge { opacity:.36; }
+[data-ink] .card > .hf-edge { bottom:auto; aspect-ratio:2/3; }
+[data-ink] .card.square > .hf-edge { aspect-ratio:1; }
+[data-ink] .card.wide > .hf-edge,body[data-ink].wide-cards .row:not(.keep) .card > .hf-edge { aspect-ratio:16/9; }
+[data-ink] .card > .hf-edge::before,[data-ink] .card > .hf-edge::after { width:54%; height:28%; }
+[data-ink] .card > .hf-edge::before { left:-6.75%; top:-6.2%; }
+[data-ink] .card > .hf-edge::after { right:-6.75%; bottom:-6.2%; }
+[data-ink] :is(.card,.tile-slab) > .hf-edge { display:none; }
+[data-ink][data-ink-media] :is(.card,.tile-slab):is(:hover,:focus-within) > .hf-edge { display:block; }
+[data-ink][data-ink-media] .tile-slab > .hf-edge { z-index:6; }
+[data-ink][data-ink-media] :is(.card,.tile-slab):is(:hover,:focus-within) .hf-edge { filter:drop-shadow(0 0 4px #11051e); }
+[data-ink][data-ink-media] #view .row h2 { font-style:italic; text-shadow:0 2px 3px #090718; }
+[data-ink][data-ink-media] #view .row h2::before {
+  content:""; display:inline-block; width:1.15em; height:.66em; flex:none;
+  transform:skew(-26deg); background:repeating-linear-gradient(90deg,var(--ink) 0 .26em,transparent .26em .39em);
+}
+[data-ink][data-ink-media] :is(.sheet .stabs,.vlib .tabs) button.on { box-shadow:inset 0 -3px var(--ink); }
+@media(prefers-reduced-motion:no-preference) {
+  [data-ink]:not(.tv) .hf-edge { animation:ink-arrive .18s ease-out; }
+}
+@keyframes ink-arrive { from { opacity:0; transform:scale(.94); } to { transform:scale(1); } }

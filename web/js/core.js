@@ -232,6 +232,9 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   body.classList.toggle('signature', t.preset === 'hallflix-signature');
   body.classList.toggle('sig-art-only', !!t.signature?.artOnly);
   body.classList.toggle('sig-compact', !!t.signature?.compact);
+  if (['rush', 'burst', 'gilded'].includes(t.ink?.style)) body.dataset.ink = t.ink.style;
+  else delete body.dataset.ink;
+  body.toggleAttribute('data-ink-media', t.ink?.media !== false);
   const DZ = t.designs || {};
   body.className = body.className.replace(/\b(dz|hall)-\S+/g, '').trim();
   for (const k of ['doors', 'tabBar', 'marquee', 'halls', 'ticket', 'score', 'roster', 'vhs', 'posterTitles', 'posterFrame']) if (DZ[k] === true) body.classList.add(`dz-${k}`);

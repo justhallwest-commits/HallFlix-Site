@@ -113,13 +113,13 @@ export function mountArena({ profiles, preview, signIn, others }) {
       <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${tvSrc(A.headerImage)}" alt="">` : html`<i class="ar-plate"></i>`}
         <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${tvSrc(A.titleImage)}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
       <div class="ar-figure" aria-hidden="true"></div>
-      <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div>${A.portraitFrame ? html`<img class="ar-pframe" src="${tvSrc(A.portraitFrame)}" alt="">` : ''}</div>
+      <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div><span class="hf-edge" aria-hidden="true"></span>${A.portraitFrame ? html`<img class="ar-pframe" src="${tvSrc(A.portraitFrame)}" alt="">` : ''}</div>
         <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div></section>
       <div class="ar-grid" role="listbox" aria-label="Profiles">${profiles.map((p, i) => {
         const a = artOf(p, A);
         return html`<button class="ar-tile" role="option" data-i="${i}" aria-label="${a.name}" style="${a.accent ? `--ar-own:${a.accent}` : ''}">
           <span class="ar-tile-in">${a.tile ? fillPic(a.tile, a.tileX, a.tileY, a.tileZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`}</span>
-          <span class="ar-reticle">${emblem(A)}</span>${A.badge ? html`<span class="ar-badge">${A.badge}</span>` : ''}</button>`;
+          <span class="hf-edge" aria-hidden="true"></span><span class="ar-reticle">${emblem(A)}</span>${A.badge ? html`<span class="ar-badge">${A.badge}</span>` : ''}</button>`;
       })}</div>
       <form class="ar-pin" hidden autocomplete="on"><h2></h2><p class="ar-hi"></p>
         <label class="ar-field" data-namefield hidden><span>Name</span><input name="name" autocomplete="username"></label>
