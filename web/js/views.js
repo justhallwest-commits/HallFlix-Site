@@ -16,6 +16,7 @@ import { titleDue, showTitle } from './titlescreen.js';
 /** How the welcome ident sounds: its own audio, silent with the sign-in music carrying on, or silent. */
 export const splashAudio = (S = {}) => (['own', 'music', 'silent'].includes(S.audio) ? S.audio : S.sound === false ? 'silent' : 'own');
 import { initRows } from './rows.js';
+import * as palace from './palace.js';
 import { effectsOff, startEffect } from './effects.js';
 
 export const extraRows = []; // rows added by plugins through HallFlix.addHomeRow()
@@ -60,12 +61,15 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
   const left = pct ? `${fmtRuntime(it.progress.duration - it.progress.position)} left` : '';
   const title = ep ? it.show.title : it.title;
   const sub = ep ? `S${it.show.season} E${it.show.episode} · ${it.title}` : wide ? left || it.year || '' : [it.year, it.rating].filter(Boolean).join(' · ');
-  return html`<a class="card ${wide || ep ? 'wide' : ''}" href="#/${wide || ep ? 'watch' : 'title'}/${it.id}" data-id="${it.id}" title="${title}">
+  // Titles under posters (HallFlix designs): the name and year sit below the picture, always, the way Plex and Apple TV do.
+  const under = palace.isOn('posterTitles');
+  const label = html`<div class="label ${under ? 'under' : ''}">${title}<small>${sub}${ep && left ? ` · ${left}` : ''}</small></div>`;
+  return html`<a class="card ${wide || ep ? 'wide' : ''} ${under ? 'titled' : ''}" href="#/${wide || ep ? 'watch' : 'title'}/${it.id}" data-id="${it.id}" title="${title}">
     <div class="art"><div class="fallback">${title}</div>
       ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')">` : ''}
       ${wide || ep ? html`<div class="playdot"><span>${icons.play}</span></div>` : ratings.badge(it)}
-      <div class="label">${title}<small>${sub}${ep && left ? ` · ${left}` : ''}</small></div>
-      ${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${it.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div></a>`;
+      ${under ? '' : label}
+      ${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${it.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>${under ? label : ''}</a>`;
 }
 
 const rowHtml = (r) => html`<section class="row ${r.shape === 'wide' ? 'keep' : ''} ${r.shape === 'square' ? 'squares' : ''} ${r.shape === 'ranked' ? 'ranked' : ''}" data-row="${r.id}">
@@ -139,8 +143,11 @@ function tilesHtml(list) {
 
 function heroHtml(list) {
   if (!list.length) return '';
-  return html`<section class="hero" data-count="${list.length}"><div class="bg"></div><div class="bg"></div><div class="content"></div>
-    ${list.length > 1 ? html`<div class="dots">${list.map((_, i) => html`<button data-dot="${i}" aria-label="Spotlight ${i + 1}" tabindex="-1"></button>`)}</div>` : ''}</section>`;
+  // The marquee (HallFlix designs): chasing bulbs round the banner and a film strip of what's showing in place of the dots.
+  const mq = palace.isOn('marquee');
+  return html`<section class="hero ${mq ? 'marquee' : ''}" data-count="${list.length}"><div class="bg"></div><div class="bg"></div><div class="content"></div>
+    ${mq ? raw('<i class="mq-bulbs" aria-hidden="true"></i>') : ''}
+    ${list.length > 1 ? (mq ? palace.filmStrip(list, wide) : html`<div class="dots">${list.map((_, i) => html`<button data-dot="${i}" aria-label="Spotlight ${i + 1}" tabindex="-1"></button>`)}</div>`) : ''}</section>`;
 }
 function startHero(list) {
   clearInterval(heroTimer);
@@ -158,13 +165,14 @@ function startHero(list) {
     const c = $('.content', hero);
     const hadFocus = c.contains(document.activeElement);
     c.classList.remove('swap');
-    c.innerHTML = String(html`${it.logo ? html`<img class="logo-art banner-logo" src="${it.logo}" alt="${it.title}">` : html`<h1>${it.title}</h1>`}
+    const mq = hero.classList.contains('marquee');
+    c.innerHTML = String(html`${mq ? palace.nowShowing(it) : ''}${it.logo ? html`<img class="logo-art banner-logo" src="${it.logo}" alt="${it.title}">` : html`<h1 class="${mq ? 'mq-title' : ''}">${it.title}</h1>`}
       ${metaLine(it)}<p class="overview">${it.tagline || it.overview || ''}</p>
       <div class="actions"><a class="btn primary" href="#/watch/${it.kind === 'movie' ? it.id : ''}" data-play="${it.id}">${icons.play} Play</a>
       <a class="btn" href="#/title/${it.id}">${icons.info} More info</a></div>`);
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('swap')));
     if (hadFocus) $('.btn.primary', c)?.focus();
-    $$('.dots button', hero).forEach((d, k) => d.classList.toggle('on', k === i));
+    $$('.dots button, .filmstrip button', hero).forEach((d, k) => { d.classList.toggle('on', k === i); if (d.closest('.filmstrip')) d.setAttribute('aria-selected', k === i); });
     hero.dataset.showing = it.id;
     // Fetch the next title's picture now, so it is ready when the banner moves on (no picture popping in mid-fade).
     const nx = list[(i + 1) % list.length];
@@ -203,8 +211,9 @@ export function shell() {
       ${can('surprise') ? html`<button class="btn round navbtn" data-surprise aria-label="Surprise me" title="Surprise me">${icons.dice}</button>` : ''}
       ${can('search') ? html`<div class="search"><i class="ico" aria-hidden="true">${icons.search}</i><input type="search" placeholder="Titles, people, genres" aria-label="Search" autocomplete="off">${browse.canListen() ? html`<button class="mic" data-mic aria-label="Search by voice" title="Search by voice">${icons.mic}</button>` : ''}</div>` : html`<div class="search-gap"></div>`}
       <button class="avatar" style="${avatarStyle(p)}" aria-label="Profile menu" data-menu>${p.avatar ? html`<img src="${p.avatar}" alt="" style="width:100%;height:100%;border-radius:8px;object-fit:cover">` : p.name[0].toUpperCase()}</button>
-    </header><main id="view"></main>`);
+    </header><main id="view"></main>${palace.tabBarHtml(can('search'))}`);
   initRows();
+  palace.wireTabBar();
   addEventListener('scroll', () => $('.nav')?.classList.toggle('solid', scrollY > 30), { passive: true });
   let timer;
   $('.search input')?.addEventListener('input', (e) => {
@@ -326,6 +335,7 @@ export async function show(name, arg) {
     else if (name === 'timeline') { setNav('timeline'); applyLook(state.look, null); await browse.timeline(view(), arg); }
     else if (name === 'collection') { setNav(''); applyLook(state.look, null); await browse.collection(view(), +arg); }
     else if (name === 'wrapped') { setNav(''); applyLook(state.look, null); await browse.wrapped(view(), arg); }
+    else if (name === 'room') { setNav('home'); applyLook(state.look, null); await palace.room(view(), decodeURIComponent(arg || ''), { cardHtml }); syncArrows(...$$('.row')); }
     else await home();
    } catch (e) {
      const v = view(); // gone if the page was swapped out meanwhile (the Studio preview jumping to the sign-in page)
@@ -336,12 +346,15 @@ export async function show(name, arg) {
   // Pages cross-fade into each other where the browser can do it cheaply; TVs and reduced-motion get a plain swap.
   const smooth = document.startViewTransition && !same && !document.body.classList.contains('tv') && !matchMedia('(prefers-reduced-motion: reduce)').matches && !state.preview;
   if (smooth) { try { await document.startViewTransition(draw).updateCallbackDone; } catch { /* drawn anyway */ } } else await draw();
+  palace.markTab(name);
   emit('route', { name, arg });
 }
 
 async function home() {
   setNav('home'); applyLook(state.look, null);
-  const data = await api('GET', `/api/home${document.body.classList.contains('tv') ? '?lite=1' : ''}`);
+  palace.forgetDoors(); // counts change as things are watched and added
+  const [data, doors] = await Promise.all([api('GET', `/api/home${document.body.classList.contains('tv') ? '?lite=1' : ''}`),
+    palace.isOn('doors') ? palace.loadDoors().catch(() => []) : []]);
   const rows = [...data.rows];
   for (const x of extraRows) {
     try { const items = typeof x.load === 'function' ? await x.load() : x.items; if (items?.length) rows.splice(Math.min(rows.length, x.position ?? rows.length), 0, { id: x.id, title: x.title, items, shape: x.shape }); }
@@ -352,7 +365,7 @@ async function home() {
       <p>${state.profile.admin ? raw('Add your movie and show folders in the Studio and they will appear here as soon as the first scan finishes.<br><br><a class="btn primary" href="/studio#libraries">Open the Studio</a>') : 'Nothing has been added yet. Check back soon.'}</p></div></div>`);
     return;
   }
-  base.home = { data, rows };
+  base.home = { data, rows, doors };
   let ann = data.announcement;
   try { if (ann && sessionStorage.getItem('hf_ann')?.startsWith(ann.text)) ann = null; } catch { /* fine */ }
   view().innerHTML = String(html`${heroHtml(data.spotlight)}<div class="${data.spotlight.length ? 'rows' : 'page'}">${browse.announcement(ann)}${browse.moodBar(data.moods, base.mood)}<div id="homerows"></div></div>`);
@@ -372,7 +385,9 @@ async function drawRows() {
     out = m.rows.length ? m.rows.map(rowHtml) : [html`<div class="empty"><p>Nothing in the library fits that mood yet.</p></div>`];
   } else {
     out = rows.map(rowHtml);
-    const extra = [[data.layout?.collectionsAt ?? -1, browse.collectionsRow(data.collections)], [data.layout?.tilesAt ?? 0, tilesHtml(data.libraries)]];
+    // The Lobby's doors sit right under the library tiles (or at the top with no tiles).
+    const at = data.layout?.tilesAt ?? 0;
+    const extra = [[data.layout?.collectionsAt ?? -1, browse.collectionsRow(data.collections)], [Math.max(0, at), palace.doorsHtml(base.home.doors)], [at, tilesHtml(data.libraries)]];
     for (const [at, piece] of extra.sort((x, y) => y[0] - x[0])) if (at >= 0 && piece) out.splice(Math.min(at, out.length), 0, piece);
   }
   if (!$('#homerows')) return;
@@ -548,14 +563,15 @@ export async function title(id) {
       <div class="facts">${d.people.length ? html`<div><b>Starring</b> ${d.people.slice(0, 4).map((x, i) => html`${i ? ', ' : ''}<a href="#/person/${encodeURIComponent(x.name)}">${x.name}</a>`)}</div>` : ''}
         ${d.genres.length ? html`<div><b>Genres</b> ${d.genres.slice(0, 3).map((g, i) => html`${i ? ', ' : ''}<span>${g}</span>`)}</div>` : ''}
         ${audio.length ? html`<div><b>Audio</b> ${audio.slice(0, 4).join(', ')}${audio.length > 4 ? ` +${audio.length - 4}` : ''}</div>` : ''}
-        ${subs.length ? html`<div><b>Subtitles</b> ${subs.slice(0, 4).join(', ')}${subs.length > 4 ? ` +${subs.length - 4}` : ''}</div>` : ''}</div></div>
-      ${d.people.length ? html`<h3 class="cast-h">Cast &amp; crew</h3>` : ''}
-      ${d.people.length ? html`<div class="cast">${d.people.map((x) => html`<a href="#/person/${encodeURIComponent(x.name)}">${x.photo ? html`<img loading="lazy" decoding="async" src="${x.photo}"${pic(x.photo)} alt="">` : html`<div class="ph">${x.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</div>`}${x.name}<small>${x.role}</small></a>`)}</div>` : ''}
+        ${subs.length ? html`<div><b>Subtitles</b> ${subs.slice(0, 4).join(', ')}${subs.length > 4 ? ` +${subs.length - 4}` : ''}</div>` : ''}</div>
+      ${palace.isOn('ticket') && !SHELF.has(d.kind) ? palace.ticketHtml(d, resume, state.libraries.find((l) => l.id === +d.library)?.name) : ''}</div>
+      ${palace.isOn('roster') && d.people.length ? palace.rosterHtml(d) : html`${d.people.length ? html`<h3 class="cast-h">Cast &amp; crew</h3>` : ''}
+      ${d.people.length ? html`<div class="cast">${d.people.map((x) => html`<a href="#/person/${encodeURIComponent(x.name)}">${x.photo ? html`<img loading="lazy" decoding="async" src="${x.photo}"${pic(x.photo)} alt="">` : html`<div class="ph">${x.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</div>`}${x.name}<small>${x.role}</small></a>`)}</div>` : ''}`}
       <div class="stabs" role="tablist">${tabs.map(([k, n], i) => html`<button role="tab" data-stab="${k}" class="${i ? '' : 'on'}" aria-selected="${!i}">${n}</button>`)}</div>
       ${d.seasons ? html`<section class="spane" data-pane="episodes">
-        ${d.seasons.length > 1 ? html`<div class="seasons" role="tablist">${d.seasons.map((s) => html`<button data-season="${s.id}" class="${s === season ? 'on' : ''}">${s.title}</button>`)}</div>` : ''}
+        ${d.seasons.length > 1 ? (palace.isOn('vhs') ? palace.vhsShelf(d, season) : html`<div class="seasons" role="tablist">${d.seasons.map((s) => html`<button data-season="${s.id}" class="${s === season ? 'on' : ''}">${s.title}</button>`)}</div>`) : ''}
         <div class="season-bar"><span class="muted season-info"></span><button class="linkbtn" data-seasonseen></button>${canDownload() ? html`<button class="linkbtn" data-dlseason>${raw(DL_ICON)} Download season</button>` : ''}</div>
-        <div class="episodes"></div></section>` : ''}
+        <div class="episodes ${palace.isOn('vhs') ? 'vhs-eps' : ''}"></div></section>` : ''}
       ${d.similar.length ? html`<section class="spane" data-pane="similar" ${tabs[0][0] === 'similar' ? '' : raw('hidden')}><div class="similar">${d.similar.map((it) => cardHtml(it))}</div></section>` : ''}
       <section class="spane details" data-pane="details" ${tabs[0][0] === 'details' ? '' : raw('hidden')}>
         <div class="dgrid">
@@ -570,10 +586,12 @@ export async function title(id) {
   // Ratings come a moment later (the first time, HallFlix asks the rating services).
   ratings.load(d.id).then((r) => {
     if (!o.contains($('.ratings-slot', o)) || $('.sheet', o)?.dataset.id !== String(d.id)) return;
-    $('.ratings-slot', o).innerHTML = String(ratings.strip(r.ratings));
+    $('.ratings-slot', o).innerHTML = String(palace.isOn('score') ? palace.scoreHtml(r.ratings, ratings.strip(r.ratings)) : ratings.strip(r.ratings));
     const L = r.links || {};
     $('.dlinks .links', o).innerHTML = String(html`${[['IMDb', L.imdb], ['TMDb', L.tmdb], ['Letterboxd', L.letterboxd], ['Trakt', L.trakt]].filter(([, u]) => u).map(([n, u]) => html`<a class="btn sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`)}`);
   }).catch(() => { /* no ratings */ });
+  palace.tickTicket(o);
+  palace.wireRoster(o, d, cardHtml);
   let cur = season;
   const eps = (s) => {
     cur = s;
@@ -601,8 +619,10 @@ export async function title(id) {
     if (e.target === o || e.target.closest('[data-x]')) { if (history.length > 1) history.back(); else location.hash = '#/'; return; }
     const st = e.target.closest('[data-stab]');
     if (st) { for (const b of $$('[data-stab]', o)) { b.classList.toggle('on', b === st); b.setAttribute('aria-selected', b === st); } for (const p of $$('.spane', o)) p.hidden = p.dataset.pane !== st.dataset.stab; return; }
+    const hs = e.target.closest('[data-hfscore]');
+    if (hs) { const all = hs.nextElementSibling; all.hidden = !all.hidden; hs.setAttribute('aria-expanded', !all.hidden); return; }
     const sb = e.target.closest('[data-season]');
-    if (sb) { for (const b of $$('[data-season]', o)) b.classList.toggle('on', b === sb); eps(d.seasons.find((x) => x.id === +sb.dataset.season)); return; }
+    if (sb) { for (const b of $$('[data-season]', o)) { b.classList.toggle('on', b === sb); if (b.matches('.vhs')) b.setAttribute('aria-selected', b === sb); } eps(d.seasons.find((x) => x.id === +sb.dataset.season)); return; }
     if (e.target.closest('[data-seasonseen]') && cur) {
       const all = cur.episodes.every((x) => x.progress?.watched);
       await api('POST', '/api/watched', { itemId: cur.id, watched: !all }).catch((err) => toast(err.message));

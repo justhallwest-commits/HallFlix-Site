@@ -37,19 +37,22 @@ let pvTimer = 0, pv = null;
 export const previewsOn = () => themeNow()?.previews !== false && local('hf_previews', '1') !== '0';
 export const setPreviews = (on) => { try { localStorage.setItem('hf_previews', on ? '1' : '0'); } catch { /* private mode */ } };
 function closePreview() { clearTimeout(pvTimer); if (pv) { pv.remove(); pv = null; } }
+// Held: pointed at, or (with the framed previews of HallFlix designs) in keyboard or remote focus.
+const framed = () => themeNow()?.designs?.posterFrame === true;
+const held = (el) => el.matches(':hover') || (framed() && el === document.activeElement);
 async function openPreview(cardEl) {
   const id = +cardEl.dataset.id;
-  if (!id || !cardEl.isConnected || !cardEl.matches(':hover')) return;
+  if (!id || !cardEl.isConnected || !held(cardEl)) return;
   let d = detail.get(id);
   if (!d) { try { d = await api('GET', `/api/items/${id}`); detail.set(id, d); if (detail.size > 60) detail.delete(detail.keys().next().value); } catch { return; } }
-  if (!cardEl.isConnected || !cardEl.matches(':hover') || !['movie', 'show'].includes(d.kind)) return;
+  if (!cardEl.isConnected || !held(cardEl) || !['movie', 'show'].includes(d.kind)) return;
   closePreview();
   const r = cardEl.getBoundingClientRect();
   const w = Math.min(420, Math.max(320, r.width * 1.9)), left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
   const resume = d.kind === 'movie' ? d.progress : d.playProgress;
   const resuming = resume && !resume.watched && resume.position > 20;
   pv = document.createElement('div');
-  pv.className = 'preview-pop';
+  pv.className = `preview-pop${framed() ? ' pp-frame' : ''}`;
   pv.style.cssText = `left:${left}px;width:${w}px;top:${Math.max(70, Math.min(innerHeight - 340, r.top + r.height / 2 - 170)) + scrollY}px;transform-origin:${r.left + r.width / 2 - left}px 50%`;
   pv.innerHTML = String(html`<a class="pp-art" href="#/title/${d.id}" style="background-image:${bgUrl(d.backdrop || d.poster)}" tabindex="-1">${d.logo ? html`<img src="${d.logo}" alt="">` : ''}</a>
     <div class="pp-body"><div class="actions"><a class="btn primary small" href="#/watch/${d.playId || ''}">${icons.play} ${resuming ? 'Resume' : 'Play'}${d.kind === 'show' && d.playLabel ? ` ${d.playLabel}` : ''}</a>
@@ -64,8 +67,20 @@ async function openPreview(cardEl) {
     if (b) { e.preventDefault(); d.inList = !d.inList; b.classList.toggle('on', d.inList); b.innerHTML = String(d.inList ? icons.check : icons.plus); await api('POST', '/api/mylist', { itemId: d.id, on: d.inList }).catch(() => {}); toast(d.inList ? 'Added to My List' : 'Removed from My List'); return; }
     if (e.target.closest('a')) closePreview();
   });
-  // A muted trailer takes over the picture after a moment.
-  if (d.trailer && /^[\w-]{6,20}$/.test(d.trailer) && themeNow()?.heroMotion === 'trailer' && !navigator.connection?.saveData) {
+  // Framed previews: a clip of the film itself (cut by the server, as the banner's are) takes over the picture.
+  if (framed() && themeNow()?.heroMotion !== 'trailer' && !navigator.connection?.saveData) {
+    pvTimer = setTimeout(async () => {
+      const r = await api('GET', `/api/clips/${d.id}`).catch(() => null);
+      if (!pv || !r?.url || pv.from !== cardEl) return;
+      const f = document.createElement('div'); f.className = 'pp-video';
+      f.innerHTML = '<video muted playsinline loop preload="auto" tabindex="-1" aria-hidden="true"></video>';
+      const v = f.querySelector('video'); v.src = r.url;
+      v.addEventListener('playing', () => f.classList.add('on'), { once: true });
+      v.addEventListener('error', () => f.remove());
+      $('.pp-art', pv).append(f);
+      v.play().catch(() => f.remove());
+    }, 1100);
+  } else if (d.trailer && /^[\w-]{6,20}$/.test(d.trailer) && themeNow()?.heroMotion === 'trailer' && !navigator.connection?.saveData) {
     pvTimer = setTimeout(() => {
       if (!pv) return;
       const f = document.createElement('div'); f.className = 'pp-video';
@@ -75,7 +90,16 @@ async function openPreview(cardEl) {
     }, 1400);
   }
 }
+const CARDS = '.row .card[href^="#/title/"]:not(.book):not(.square), .grid .card[href^="#/title/"]:not(.book):not(.square)';
 function initPreviews() {
+  // Framed previews also open on a card held in keyboard or remote focus.
+  addEventListener('focusin', (e) => {
+    if (!framed() || calm() || !previewsOn() || !$('#player').hidden) return;
+    const c = e.target.closest?.(CARDS);
+    clearTimeout(pvTimer);
+    if (pv && !pv.contains(e.target)) closePreview();
+    if (c && !c.closest('.surprise, .coll-list, .sheet')) pvTimer = setTimeout(() => openPreview(c).then(() => { if (pv) pv.from = c; }), 1200);
+  });
   addEventListener('pointerover', (e) => {
     if (e.pointerType === 'touch' || tv() || calm() || !previewsOn() || !$('#player').hidden) return;
     const c = e.target.closest?.('.row .card[href^="#/title/"]:not(.book):not(.square), .grid .card[href^="#/title/"]:not(.book):not(.square)');
@@ -86,7 +110,7 @@ function initPreviews() {
   }, { passive: true });
   addEventListener('scroll', closePreview, { passive: true, capture: true });
   addEventListener('hashchange', closePreview);
-  addEventListener('keydown', closePreview);
+  addEventListener('keydown', (e) => { if (!(framed() && pv && pv.contains(e.target))) closePreview(); });
 }
 
 // ---------- screensaver ----------

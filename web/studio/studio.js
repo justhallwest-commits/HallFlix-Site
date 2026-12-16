@@ -771,6 +771,37 @@ function identList(theme) {
 const ROW_ITEMS = [['6', '6'], ['8', '8'], ['10', '10'], ['12', '12'], ['15', '15'], ['20', '20'], ['0', 'All of them']];
 const ROW_COUNT = [['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['8', '8'], ['10', '10'], ['12', '12'], ['0', 'All of them']];
 /** The numbers in the Top rated row. */
+// HallFlix's own designs: each one switched on here, so the look can move away from the Jellyfin-style layout a piece
+// at a time. The doors' list is kept in designs.doorKeys: empty means Next Up, New and the four biggest genres.
+const DESIGNS = [
+  ['doors', 'The Lobby: doors under the library tiles to Next Up, New on HallFlix and a room for each genre'],
+  ['tabBar', 'Phones: Lobby, Search, Libraries and My HallFlix along the bottom of the screen'],
+  ['marquee', 'The banner as a theatre marquee: chasing bulbs, “Now showing”, and a film strip in place of the dots'],
+  ['halls', 'Each library page becomes a Hall with its own sign and look (each library’s tab picks which)'],
+  ['ticket', 'Title pages: a ticket stub with the run time, when it would end, and where you left off'],
+  ['score', 'Title pages: one HallFlix score that opens to show every rating'],
+  ['roster', 'Title pages: the cast as a character-select roster, with their other titles in your library'],
+  ['vhs', 'Title pages: seasons as VHS tapes on a shelf, episodes as wide cards'],
+  ['posterTitles', 'Titles under posters, always'],
+  ['posterFrame', 'Pop-up previews in the chamfered HallFlix frame, opening on focus as well as hover, with a clip of the film'],
+];
+const doorParts = (keys) => {
+  const k = Array.isArray(keys) ? keys : [];
+  return { auto: !k.length, nextup: !k.length || k.includes('nextup'), fresh: !k.length || k.includes('new'), genres: k.filter((x) => x.startsWith('genre:')).map((x) => x.slice(6)).join(', ') };
+};
+const designsCard = (theme) => {
+  const D = theme.designs || {}, d = doorParts(D.doorKeys), all = DESIGNS.every(([k]) => D[k] === true);
+  return html`<div class="card"><h2>HallFlix designs</h2>
+    <p class="muted small">HallFlix’s own look, a piece at a time: the Lobby and its doors, Halls, the marquee, the ticket-stub title page and more. Each one is off until it’s switched on, and shows in the preview straight away.</p>
+    <div class="tools" style="margin:2px 0 10px"><button class="btn sm" data-dz-all="${all ? 'off' : 'on'}">${all ? 'Turn them all off' : 'Turn them all on'}</button></div>
+    ${DESIGNS.map(([k, label]) => check(theme, `designs.${k}`, label))}
+    ${D.doors ? html`<div class="dz-doors" style="margin:6px 0 4px 26px">
+      <label class="check"><input type="checkbox" data-dz-door="nextup" ${d.nextup ? 'checked' : ''}> A Next Up door</label>
+      <label class="check"><input type="checkbox" data-dz-door="new" ${d.fresh ? 'checked' : ''}> A New on HallFlix door</label>
+      <label class="f"><span>Genre doors, in order (leave empty for the four biggest genres)</span><input type="text" data-dz-genres value="${d.genres}" placeholder="Action, Comedy, Horror, Science Fiction"></label></div>` : ''}
+  </div>`;
+};
+
 const rankedCard = (theme, fonts) => {
   const st = theme.ranked?.style || 'outline';
   return html`<div class="card"><h2>Top rated numbers</h2>
@@ -1005,6 +1036,7 @@ pages.look = async (main, sub = '', opts = {}) => {
           ${range(libs[lib.id], 'blur', 'Blur background', 0, 30, 1, theme.background.blur || 0)}${choose(libs[lib.id], 'shade', 'Shade', BG_SHADES, 'Same as whole app')}${choose(libs[lib.id], 'position', 'Keep in view', BG_PLACES, 'Same as whole app')}
           <p class="muted small">You can also change this on the ${lib.name} page itself: admins see a picture button next to the library name.</p>
           ${image(libs[lib.id], 'logo', 'Logo shown instead of the library name')}
+          ${choose(libs[lib.id], 'hall', 'Hall look for this library (when Halls are on in Whole app → HallFlix designs)', [['', 'Automatic: movies get the marquee, shows the CRT glow, anime the cel frame'], ['marquee', 'Marquee bulbs and a neon sign'], ['crt', 'CRT glow and scanlines'], ['cel', 'Cel-shaded frame and ink outlines'], ['none', 'No Hall look']])}
           ${image(libs[lib.id], 'tileVideo', 'Tile video: plays on the Home tile while it is pointed at or in focus (MP4 or WebM, short and silent)')}
           ${check(libs[lib.id], 'useAccent', 'Give this library its own accent colours')}
           ${libs[lib.id].useAccent ? html`${color(libs[lib.id], 'accent', 'Accent')}${color(libs[lib.id], 'accent2', 'Second accent')}` : ''}</div>
@@ -1024,6 +1056,7 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Colours</h2>${color(theme, 'colors.bg', 'Background')}${color(theme, 'colors.surface', 'Panels')}${color(theme, 'colors.text', 'Text')}${color(theme, 'colors.muted', 'Quiet text')}${color(theme, 'colors.accent', 'Accent')}${color(theme, 'colors.accent2', 'Second accent')}</div>
         <div class="card"><h2>Type and shape</h2>${select(theme, 'interface', 'Interface style', L.options.interfaces)}${select(theme, 'fonts.display', 'Title font', L.options.fonts)}${select(theme, 'fonts.body', 'Reading font', L.options.fonts)}
           ${range(theme, 'radius', theme.interface === 'classic' ? 'Card corners' : 'Corner cut', 0, 28, 1)}${select(theme, 'cardShape', 'Card shape', L.options.cardShapes)}${range(theme, 'heroHeight', 'Banner height', 40, 100, 5)}</div>
+        ${designsCard(theme)}
         ${lightCard(theme)}
         <div class="card"><h2>Texture and effects</h2>${select(theme, 'texture', 'Texture', L.options.textures)}${select(theme, 'effect', 'Moving effect', L.options.effects)}${select(theme, 'effectDensity', 'How many', L.options.densities)}
           <p class="muted small">Viewers can switch moving effects off on their own device from their profile menu.</p></div>
@@ -1166,6 +1199,23 @@ pages.look = async (main, sub = '', opts = {}) => {
   box.addEventListener('change', (e) => {
     if (!e.target.matches('[data-phone-browsers]')) return;
     theme.devices ||= {}; theme.devices.phoneBrowsers = e.target.checked; dirty = true; draw(); send();
+  });
+  // HallFlix designs: all on or off at once, the doors' list, and redrawing when the Lobby's doors are switched.
+  const setDesigns = (patch) => { const o = editing(); o.designs = { ...(view().designs || {}), ...patch }; touched(); };
+  const doorKeys = () => {
+    const on = (k) => $(`[data-dz-door="${k}"]`, box)?.checked;
+    const genres = ($('[data-dz-genres]', box)?.value || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 10).map((g) => `genre:${g}`);
+    if (on('nextup') && on('new') && !genres.length) return []; // the usual: HallFlix picks the genres
+    return [...(on('nextup') ? ['nextup'] : []), ...(on('new') ? ['new'] : []), ...genres];
+  };
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dz-all]'); if (!b) return;
+    const v = b.dataset.dzAll === 'on';
+    setDesigns(Object.fromEntries(DESIGNS.map(([k]) => [k, v])));
+  });
+  box.addEventListener('change', (e) => {
+    if (e.target.matches('[data-dz-door], [data-dz-genres]')) { setDesigns({ doorKeys: doorKeys() }); return; }
+    if (e.target.matches('[data-path="designs.doors"]')) draw();
   });
   // On the Sign-in page tab, some choices show or hide others (panel strength, how dark, where to blur).
   box.addEventListener('change', (e) => { if (tab === 'signin' && e.target.matches('select[data-path^="login."], [data-path="login.focusBlur"]')) draw(); });

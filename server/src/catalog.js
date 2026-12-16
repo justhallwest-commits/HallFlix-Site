@@ -88,6 +88,33 @@ export async function continueRow(pid) {
   return all.slice(0, 24).map(card);
 }
 
+// ---------- the Lobby's doors: rooms that cut across every library ----------
+// A door is "nextup" (the next episode of everything being watched), "new" (the newest arrivals in every library) or
+// "genre:<name>" (one genre across movies and shows). With no doors chosen, HallFlix picks Next Up, New and the four
+// biggest genres.
+const ROOM_KINDS = `('movie','show','album','book','series')`;
+export function roomKey(k) {
+  const s = String(k || '').trim();
+  if (s === 'nextup' || s === 'new') return s;
+  const m = /^genre:(.{1,60})$/.exec(s);
+  return m ? `genre:${m[1].trim()}` : null;
+}
+const offLibs = (acc) => (acc?.libraries || []).map(Number);
+async function roomDoor(pid, key, acc) {
+  const off = offLibs(acc);
+  if (key === 'nextup') {
+    const items = (await continueRow(pid)).filter((x) => !off.includes(+x.library));
+    return { key, name: 'Next Up', count: items.length, note: items.length ? `${items.length} waiting` : 'Nothing started yet' };
+  }
+  if (key === 'new') {
+    const r = await q1(`select count(*)::int as n from items where kind in ${ROOM_KINDS} and added_at > now() - interval '7 days' and not (library_id = any($1::int[]))`, [off]);
+    return { key, name: 'New on HallFlix', count: r.n, note: `${r.n} added this week` };
+  }
+  const g = key.slice(6);
+  const r = await q1(`select count(*)::int as n from items where kind in ('movie','show') and $1 = any(genres) and not (library_id = any($2::int[]))`, [g, off]);
+  return { key, name: g, count: r.n, note: `${r.n} title${r.n === 1 ? '' : 's'}` };
+}
+
 export function routes(r) {
   r.get('/api/home', async ({ profile, query, access: acc }) => {
     const pid = profile.id;
@@ -168,6 +195,41 @@ export function routes(r) {
       moods: MOODS.filter((m) => m.genres.some((g) => have.has(g))).map((m) => ({ id: m.id, name: m.name })),
       announcement: ann,
     };
+  });
+
+  // The Lobby's doors, with a count for each. ?keys=nextup,new,genre:Action (empty: Next Up, New and the top genres).
+  r.get('/api/rooms', async ({ profile, query, access: acc }) => {
+    let keys = String(query.keys || '').split(',').map(roomKey).filter(Boolean).slice(0, 12);
+    if (!keys.length) {
+      const top = await q(`select g, count(*)::int as n from items i, unnest(i.genres) g where i.kind in ('movie','show')
+        and not (i.library_id = any($1::int[])) group by g having count(*) >= 4 order by n desc, g limit 4`, [offLibs(acc)]);
+      keys = ['nextup', 'new', ...top.map((x) => `genre:${x.g}`)];
+    }
+    const doors = [];
+    for (const k of keys) doors.push(await roomDoor(profile.id, k, acc));
+    return { doors: doors.filter((d) => d.key === 'nextup' || d.key === 'new' || d.count > 0) };
+  });
+  // One room's titles: every library mixed together, each card saying which library it's from.
+  r.get('/api/room', async ({ profile, query, access: acc }) => {
+    const key = roomKey(query.key);
+    if (!key) throw new HttpError(404, 'No such door');
+    const pid = profile.id, off = offLibs(acc);
+    const door = await roomDoor(pid, key, acc);
+    let items, shape = 'poster', heading, about;
+    if (key === 'nextup') {
+      items = (await continueRow(pid)).filter((x) => !off.includes(+x.library));
+      shape = 'wide'; heading = 'Your next episode of everything'; about = 'Every show and film you’re part-way through, newest first';
+    } else if (key === 'new') {
+      items = (await q(`select ${SEL}, ${COUNT} ${FROM} where i.kind in ${ROOM_KINDS} and not (i.library_id = any($2::int[]))
+        order by i.added_at desc, i.id desc limit 96`, [pid, off])).map(card);
+      heading = 'Just arrived'; about = 'Newest first, every library mixed together';
+    } else {
+      const g = key.slice(6);
+      items = (await q(`select ${SEL} ${FROM} where i.kind in ('movie','show') and $2 = any(i.genres) and not (i.library_id = any($3::int[]))
+        order by ${RATED} desc nulls last, i.sort_title limit 120`, [pid, g, off])).map(card);
+      heading = `${g} across every library`; about = 'Best rated first';
+    }
+    return { ...door, shape, heading, about, items };
   });
 
   r.get('/api/library/:id', async ({ profile, params, query, hidden }) => {

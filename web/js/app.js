@@ -202,7 +202,13 @@ async function boot() {
     state.preview = true;
     addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data) return;
-      if (e.data.type === 'hallflix-look') { if ('device' in e.data) state.device = e.data.device || 'none'; applyLook(e.data.look, e.data.library ?? undefined); }
+      if (e.data.type === 'hallflix-look') {
+        if ('device' in e.data) state.device = e.data.device || 'none';
+        const before = JSON.stringify(themeNow()?.designs || {});
+        applyLook(e.data.look, e.data.library ?? undefined);
+        // HallFlix designs change what pages are made of (doors, the marquee, the ticket…), not just their colours: redraw.
+        if (state.profile && !state.signinPreview && JSON.stringify(themeNow()?.designs || {}) !== before) { views.markStale(); route(); }
+      }
       if (e.data.type === 'hallflix-go') {
         if (e.data.hash === '#/signin') signinPreview();
         else if (e.data.hash === '#/title') titlePreview();

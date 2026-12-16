@@ -112,6 +112,12 @@ away until **Show advanced settings** (bottom of the menu) is on; each card says
 | Services | **Ratings** / **Lyrics** / **Plugins** | Online services and add-ons | `pages.ratings`, `pages.lyrics`, `pages.plugins` |
 | System | **Health and scans** / **Settings and apps** | Disks, addresses, skipped files; TMDb key, app downloads, home address | `system.js`, `pages.settings` |
 
+**HallFlix designs** (Studio › Look and feel › Whole app) switch on HallFlix’s own look a piece at a time, each off until
+switched on: the Lobby’s doors (Next Up, New on HallFlix and genre rooms, `#/room/<key>`), the phone tab bar, the marquee
+banner, Halls (each library’s tab picks marquee, CRT or cel), the ticket-stub title page, one HallFlix score, the cast
+roster, VHS seasons, titles under posters and the framed previews. Code: `web/js/palace.js`, the `dz-*` and `hall-*`
+classes at the end of `web/app.css`, and `/api/rooms` and `/api/room` in `server/src/catalog.js`.
+
 Addresses can name a tab or a filter, so links from the dashboard land on the right view: `#look/signin`, `#look/lib-3`,
 `#prerolls/coverage`, `#artwork/missing=poster`, `#metadata/missing=tmdb`, `#metadata/preroll=none`.
 
