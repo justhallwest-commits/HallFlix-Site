@@ -234,6 +234,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   body.classList.toggle('sig-compact', !!t.signature?.compact);
   if (['rush', 'burst', 'gilded'].includes(t.ink?.style)) body.dataset.ink = t.ink.style;
   else delete body.dataset.ink;
+  body.classList.toggle('hf-arcade', !!t.ink?.menus);
   body.toggleAttribute('data-ink-media', t.ink?.media !== false);
   const DZ = t.designs || {};
   body.className = body.className.replace(/\b(dz|hall)-\S+/g, '').trim();

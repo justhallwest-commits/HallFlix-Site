@@ -205,7 +205,7 @@ function moveLight(e) {
 }
 
 // ---------- library tiles: a video plays on the tile while it is pointed at or in focus ----------
-function tileVideo(tile, play) {
+export function tileVideo(tile, play) {
   const url = tile?.dataset.video;
   if (!url || theme().tiles3d?.video === false || calm() || navigator.connection?.saveData || (isTV() && theme().tv?.tileVideos !== true)) return;
   const art = tile.querySelector('.tile-art');

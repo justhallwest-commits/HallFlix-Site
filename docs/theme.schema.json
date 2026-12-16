@@ -41,6 +41,10 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "menus": {
+              "type": "boolean",
+              "default": false
+            },
             "style": {
               "enum": [
                 "off",

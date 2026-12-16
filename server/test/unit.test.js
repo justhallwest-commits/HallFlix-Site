@@ -319,6 +319,17 @@ test('theme contract: bad values are fixed or left out, and every built-in look 
     { background: { image: '/plugins/neon/assets/bg.jpg' }, logo: { image: '/plugins/neon/logo.png' }, login: { image: 'https://x.test/a.jpg' }, splash: { image: '/uploads/s.png' }, css: 'a{background:url(assets/x.png)}' });
 });
 
+test('Arcade menus are optional and independent of profile selection and artwork', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  for (const menus of [true, false]) {
+    const ink = { menus, media: false, style: 'off', roster: 'comic' };
+    const { theme, problems } = checkTheme({ ink, login: { image: '/uploads/street.mp4' } });
+    assert.deepEqual(problems, []);
+    assert.deepEqual(theme.ink, ink);
+    assert.equal(theme.login.image, '/uploads/street.mp4');
+  }
+});
+
 test('character select roster choices preserve sign-in media and profile art', async () => {
   const { checkTheme } = await import('../src/themespec.js');
   for (const image of ['/uploads/city.jpg', '/uploads/city.mp4']) {

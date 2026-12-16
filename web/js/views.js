@@ -1,5 +1,6 @@
 // Screens: first-run setup, sign-in, home, libraries, search and the title sheet.
 import { $, $$, api, html, raw, esc, icons, state, applyLook, styleLogin, logoUrl, libraryLook, avatarStyle, fmtRuntime, toast, emit, on, themeNow, libTitle, tvPic, pic, wide } from './core.js';
+import { stageMenu, wireStage, openStages } from './stages.js';
 import * as signature from './signature.js';
 import * as browse from './browse.js';
 import * as feel from './feel.js';
@@ -117,13 +118,19 @@ function coversHtml(posters, lk) {
 }
 let lastTiles = null;
 // A new look (from the Studio's live preview, or a season starting) redraws the library tiles on Home.
-on('look', () => { const el = $('.libs-wrap'); if (el && lastTiles) { el.outerHTML = String(tilesHtml(lastTiles)); syncArrows(...$$('.libs-wrap')); } });
-function tilesHtml(list) {
+on('look', () => {
+  const el = $('#view .libs-wrap');
+  if (!el || !lastTiles) return;
+  el.outerHTML = String(tilesHtml(lastTiles));
+  wireStage($('#view .hf-stage'));
+  syncArrows(...$$('.libs-wrap'));
+});
+function tilesHtml(list, popup = false) {
   if (!list?.length) return '';
-  lastTiles = list;
+  if (!popup) lastTiles = list;
   // "One row you scroll sideways" (Studio → Home page): the tiles become a row like the others, with arrows on computers.
   const row = themeNow()?.homeTiles?.layout === 'row';
-  return html`<div class="libs-wrap${row ? ' as-row' : ''}">${row ? html`<button class="arrow l" hidden aria-label="Scroll left" tabindex="-1">‹</button>` : ''}<section class="libs${row ? ' scroller' : ''}" data-count="${list.length}">${list.map((l) => {
+  const tiles = list.map((l) => {
     const lk = libraryLook(l.id);
     // The tile's picture is its own: the tile background if one is set, else (unless the tile is told to use the library's
     // artwork) the library page's background, else the newest artwork in the library.
@@ -135,13 +142,15 @@ function tilesHtml(list) {
     const video = isVid(lk.tileVideo) ? lk.tileVideo : isVid(lk.tileBackground) ? lk.tileBackground : lk.tileUse !== 'artwork' && !lk.tileBackground && isVid(lk.background) ? lk.background : '';
     // The slab carries the tile's thickness and 3D turn; the tile inside holds the layers that move at different depths.
     const bright = Number.isFinite(+lk.tileBrightness) && +lk.tileBrightness > 0 ? `;--tile-bright:${Math.max(20, Math.min(160, +lk.tileBrightness)) / 100}` : '';
-    return html`<div class="tile-slab"><span class="hf-edge" aria-hidden="true"></span><a class="lib-tile" data-has-art="${String(!!bg)}" href="#/library/${l.id}" style="${style}${bright}" aria-label="${l.name}, ${l.count} ${noun}" ${video ? raw(`data-video="${esc(video)}"`) : ''}>
+    return html`<div class="tile-slab"><span class="hf-edge" aria-hidden="true"></span><a class="lib-tile" data-has-art="${String(!!bg)}" href="#/library/${l.id}" style="${style}${bright}" aria-label="${l.name}, ${l.count ?? ''} ${noun}" ${video ? raw(`data-video="${esc(video)}"`) : ''}>
       <span class="tile-fill"></span><span class="tile-art"></span>
       ${coversHtml(l.posters, lk)}
       ${(() => { const ls = logoStyle(lk); return html`<span class="tile-text placed ${lk.logo ? 'has-logo' : ''}" data-align="${ls.align}" style="${ls.style}">${lk.logo ? html`<img class="tile-logo" src="${lk.logo}" alt="">` : html`<b class="tile-name">${l.name}</b>`}
-        ${ls.count ? html`<span class="tile-count">${l.count} ${noun}${l.fresh ? html`<em>${l.fresh} new</em>` : ''}</span>` : ''}</span>`; })()}
+        ${ls.count ? html`<span class="tile-count">${l.count ?? ''} ${noun}${l.fresh ? html`<em>${l.fresh} new</em>` : ''}</span>` : ''}</span>`; })()}
       <span class="tile-sweep"></span><span class="tile-shine"></span><span class="tile-ring"></span></a></div>`;
-  })}</section>${row ? html`<button class="arrow r" aria-label="Scroll right" tabindex="-1">›</button>` : ''}</div>`;
+  });
+  if (themeNow()?.ink?.menus) return stageMenu(list, tiles);
+  return html`<div class="libs-wrap${row ? ' as-row' : ''}">${row ? html`<button class="arrow l" hidden aria-label="Scroll left" tabindex="-1">‹</button>` : ''}<section class="libs${row ? ' scroller' : ''}" data-count="${list.length}">${tiles}</section>${row ? html`<button class="arrow r" aria-label="Scroll right" tabindex="-1">›</button>` : ''}</div>`;
 }
 
 function heroHtml(list) {
@@ -235,9 +244,11 @@ const KIND_ICON = { movies: 'film', shows: 'tv', books: 'book', comics: 'comic',
 export const can = (key) => !(state.boot?.access?.off || []).includes(key);
 
 export function shell() {
+  lastTiles = null;
   const p = state.profile;
   app().innerHTML = String(html`
     <header class="nav"><a class="logo" href="#/" aria-label="Home"><img data-site-logo src="${logoUrl()}" alt="${themeNow()?.siteName || 'HallFlix'}"></a>
+      ${state.libraries.length ? html`<button class="hf-launch" data-stages aria-haspopup="dialog" aria-label="Stage Select"><i aria-hidden="true"></i><span>Stages</span></button>` : ''}
       <nav class="links"><a href="#/" data-nav="home"><i class="ico">${icons.home}</i><span>Home</span></a>${state.libraries.map((l) => html`<a href="#/library/${l.id}" data-nav="library-${l.id}"><i class="ico">${KIND_ICON[l.kind] ? icons[KIND_ICON[l.kind]] : icons.film}</i><span>${l.name}</span></a>`)}${can('timeline') ? html`<a href="#/timeline" data-nav="timeline"><i class="ico">${icons.clock}</i><span>Timeline</span></a>` : ''}${can('me') ? html`<a href="#/me" data-nav="me"><i class="ico">${icons.user}</i><span>My HallFlix</span></a>` : ''}</nav>
       ${can('surprise') ? html`<button class="btn round navbtn" data-surprise aria-label="Surprise me" title="Surprise me">${icons.dice}</button>` : ''}
       ${can('search') ? html`<div class="search"><i class="ico" aria-hidden="true">${icons.search}</i><input type="search" placeholder="Titles, people, genres" aria-label="Search" autocomplete="off">${browse.canListen() ? html`<button class="mic" data-mic aria-label="Search by voice" title="Search by voice">${icons.mic}</button>` : ''}</div>` : html`<div class="search-gap"></div>`}
@@ -273,6 +284,12 @@ export function shell() {
 
 async function onClick(e) {
   const t = e.target;
+  if (t.closest('[data-stages]')) {
+    $('.nav .menu')?.remove();
+    const libraries = state.libraries.map(l => lastTiles?.find(x => x.id === l.id) || l);
+    openStages(tilesHtml(libraries, true));
+    return;
+  }
   const filter = t.closest('.sig-in-progress');
   if (filter) {
     const row = filter.closest('.row');
@@ -456,6 +473,7 @@ async function drawRows() {
   }
   if (!$('#homerows')) return;
   box.innerHTML = String(html`${out}`);
+  wireStage($('.hf-stage', box));
   syncArrows(...$$('.row, .libs-wrap'));
 }
 
@@ -655,6 +673,16 @@ export async function title(id) {
         </div></section>
     </div></article>`);
   document.body.classList.add('locked');
+  const titleArt = $('.top .logo-art', o);
+  if (titleArt) {
+    const fallback = () => {
+      const heading = document.createElement('h1');
+      heading.textContent = d.title;
+      titleArt.replaceWith(heading);
+    };
+    titleArt.onerror = fallback;
+    if (titleArt.complete && !titleArt.naturalWidth) fallback();
+  }
   signature.details(o, d, pct);
   feel.grow($('.sheet', o)); feel.tint($('.sheet', o), d.backdrop || d.poster);
   // Ratings come a moment later (the first time, HallFlix asks the rating services).

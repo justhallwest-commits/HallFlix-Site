@@ -1070,6 +1070,11 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Colours</h2>${color(theme, 'colors.bg', 'Background')}${color(theme, 'colors.surface', 'Panels')}${color(theme, 'colors.text', 'Text')}${color(theme, 'colors.muted', 'Quiet text')}${color(theme, 'colors.accent', 'Accent')}${color(theme, 'colors.accent2', 'Second accent')}</div>
         <div class="card"><h2>Type and shape</h2>${select(theme, 'interface', 'Interface style', L.options.interfaces)}${select(theme, 'fonts.display', 'Title font', L.options.fonts)}${select(theme, 'fonts.body', 'Reading font', L.options.fonts)}
           ${range(theme, 'radius', theme.interface === 'classic' ? 'Card corners' : 'Corner cut', 0, 28, 1)}${select(theme, 'cardShape', 'Card shape', L.options.cardShapes)}${range(theme, 'heroHeight', 'Banner height', 40, 100, 5)}</div>
+        <div class="card"><h2>Arcade menus</h2>
+          ${check(theme, 'ink.menus', 'Enable fighting-game menus across HallFlix')}
+          <p class="muted small">Stage Select turns the Home library tiles into a game menu. Use Stages in the navigation bar to switch libraries. Arrow keys preview a stage and Enter opens it. Your tile art, videos and sign-in layout stay in place.</p>
+          <p class="muted small">For extra paint accents, choose a frame in Arcade outlines below.</p>
+        </div>
         <div class="card"><h2>Arcade outlines</h2>
           <p class="muted small">Add corner accents to profile portraits and the selected fighter. Your own portrait frame takes priority. Images and backgrounds stay unchanged.</p>
           ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
