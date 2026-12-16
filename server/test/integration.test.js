@@ -694,6 +694,62 @@ test('menu access: an admin turns libraries and menu features off for a profile,
   await hf.api('DELETE', `/api/studio/profiles/${kid.id}`);
 });
 
+test('the Lobby: doors with counts, rooms across every library, and menu access still applies', async () => {
+  const admin = hf.getCookie();
+  const auto = (await hf.api('GET', '/api/rooms')).doors;
+  assert.deepEqual(auto.slice(0, 2).map((d) => d.key), ['nextup', 'new'], 'no doors chosen: Next Up and New first');
+  const genreDoors = auto.filter((d) => d.key.startsWith('genre:'));
+  assert.ok(genreDoors.length <= 4 && genreDoors.every((d) => d.count >= 4), 'then up to four of the biggest genres (with four titles or more)');
+  const counts = {};
+  for (const x of (await hf.api('GET', '/api/room?key=new')).items) for (const gg of x.kind === 'movie' || x.kind === 'show' ? x.genres : []) counts[gg] = (counts[gg] || 0) + 1;
+  const g = genreDoors[0]?.key.slice(6) || Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  const picked = (await hf.api('GET', `/api/rooms?keys=${encodeURIComponent(`genre:${g},nextup,bogus,genre:No Such Genre`)}`)).doors;
+  assert.deepEqual(picked.map((d) => d.key), [`genre:${g}`, 'nextup'], 'chosen doors in order; unknown keys and empty genres left out');
+  // New on HallFlix: every library mixed together, newest first, each card saying where it's from.
+  const fresh = await hf.api('GET', '/api/room?key=new');
+  assert.equal(fresh.name, 'New on HallFlix');
+  assert.ok(fresh.items.length > 0 && fresh.items.every((x) => x.library));
+  assert.ok(new Set(fresh.items.map((x) => x.library)).size > 1, 'more than one library');
+  // A genre room holds only that genre.
+  const room = await hf.api('GET', `/api/room?key=${encodeURIComponent(`genre:${g}`)}`);
+  assert.ok(room.items.length >= 1 && room.items.every((x) => x.genres.includes(g)));
+  assert.equal(room.heading, `${g} across every library`);
+  // Next Up follows what's being watched (Night Drive was started earlier on).
+  const next = await hf.api('GET', '/api/room?key=nextup');
+  assert.equal(next.shape, 'wide');
+  assert.ok(next.items.some((x) => x.id === items['Night Drive'].id));
+  assert.equal(auto[0].count, next.items.length, 'the door counts what is behind it');
+  assert.equal((await hf.api('GET', '/api/room?key=genre:')).$status, 404);
+  assert.equal((await hf.api('GET', '/api/room?key=nope')).$status, 404);
+  // A profile with the movie library turned off sees no movies behind any door.
+  const A = await hf.api('GET', '/api/studio/access');
+  const movies = A.libraries.find((l) => l.kind === 'movies');
+  const kid = await hf.api('POST', '/api/studio/profiles', { name: 'Door Kid', password: '2468' });
+  await hf.api('PUT', '/api/studio/access', { access: { [kid.id]: { libraries: [movies.id] } } });
+  const { token } = await hf.api('POST', '/api/login', { profileId: kid.id, password: '2468' });
+  hf.setCookie(admin);
+  const as = async (url) => (await fetch(`${hf.base}${url}`, { headers: { Authorization: `Bearer ${token}` } })).json();
+  const kidNew = await as('/api/room?key=new');
+  assert.ok(kidNew.items.length > 0 && !kidNew.items.some((x) => x.library === movies.id));
+  const kidGenre = await as(`/api/room?key=${encodeURIComponent(`genre:${g}`)}`);
+  assert.ok(!kidGenre.items.some((x) => x.library === movies.id));
+  await hf.api('PUT', '/api/studio/access', { access: {} });
+  await hf.api('DELETE', `/api/studio/profiles/${kid.id}`);
+});
+
+test('HallFlix designs: switches save, and only real doors are kept', async () => {
+  const before = (await hf.api('GET', '/api/studio/look')).theme || {};
+  const r = await hf.api('PUT', '/api/studio/theme', { theme: { ...before, designs: { doors: true, ticket: 'true', doorKeys: ['nextup', 'genre:Drama', 'genre:', 42, 'drop table', 'nextup'] } } });
+  assert.equal(r.theme.designs.doors, true);
+  assert.equal(r.theme.designs.ticket, true, '"true" is read as true');
+  assert.deepEqual(r.theme.designs.doorKeys, ['nextup', 'genre:Drama']);
+  assert.ok(r.problems.some((x) => x.startsWith('designs.doorKeys')));
+  const look = (await hf.api('GET', '/api/boot')).look;
+  assert.equal(look.theme.designs.doors, true);
+  assert.equal(look.theme.designs.marquee, false, 'everything not switched on stays off');
+  await hf.api('PUT', '/api/studio/theme', { theme: before });
+});
+
 test('seasons: a season can start and end on holidays that move (Easter, Thanksgiving)', async () => {
   const saved = await hf.api('POST', '/api/studio/seasons', { name: 'Easter test', starts: 'easter-7', ends: 'easter+1', enabled: false, look: { theme: { effect: 'eggs' } } });
   assert.equal(saved.starts, 'easter-7');

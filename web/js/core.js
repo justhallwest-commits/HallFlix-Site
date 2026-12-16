@@ -228,6 +228,15 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
       motion: ['pulse', 'breathe', 'glow', 'still'].includes(S.motion) ? S.motion : 'pulse', bg: /^#[0-9a-f]{6}$/i.test(S.background || '') ? S.background : '' }));
   } catch { /* private mode */ }
   root.setProperty('--banner-logo-k', String(Math.max(30, Math.min(250, +t.bannerLogo || 100)) / 100));
+  // HallFlix's own designs (palace.js): a class for each one that's on, and the Hall of the library being shown.
+  const DZ = t.designs || {};
+  body.className = body.className.replace(/\b(dz|hall)-\S+/g, '').trim();
+  for (const k of ['doors', 'tabBar', 'marquee', 'halls', 'ticket', 'score', 'roster', 'vhs', 'posterTitles', 'posterFrame']) if (DZ[k] === true) body.classList.add(`dz-${k}`);
+  // The tab bar is for phones: the Android app, a phone's browser, or the Studio's phone preview (not a narrow window).
+  const kind = deviceKind(look);
+  body.classList.toggle('tabbar-on', DZ.tabBar === true && (kind === 'phone' || (kind == null && state.device !== 'none' && matchMedia('(pointer: coarse) and (max-width: 760px)').matches)));
+  const hall = hallOf(libraryId, look, t);
+  if (hall) body.classList.add(`hall-${hall}`);
   const signedOut = !state.profile || !!state.signinPreview;
   // TVs: lay the page out at the chosen width, and keep the extras that cost a Fire TV Stick the most off unless asked for.
   const TV = t.tv || {};
@@ -411,6 +420,21 @@ export function avatarStyle(p) {
  * right of the bar, the name instead of the logo, or hidden; nudged from there (it may overlap the banner below).
  * The library's own setting wins over the whole app's.
  */
+/**
+ * Which Hall a library is, when Halls are on (Studio → Look and feel → HallFlix designs): the library's own choice
+ * (Studio → its tab), or by its kind: movies get the marquee, shows the CRT glow, anything called anime the cel frame.
+ */
+export function hallOf(libraryId, look = state.look, t = themeNow(look)) {
+  if (libraryId == null || t?.designs?.halls !== true) return '';
+  const own = look?.libraries?.[libraryId]?.hall;
+  if (own === 'none') return '';
+  if (['marquee', 'crt', 'cel'].includes(own)) return own;
+  const lib = (state.libraries || []).find((l) => l.id === +libraryId);
+  if (!lib) return '';
+  if (/anime/i.test(lib.name)) return 'cel';
+  return { movies: 'marquee', shows: 'crt', music: 'crt' }[lib.kind] || '';
+}
+
 export function libTitle(lib, lk = {}) {
   const c = { place: 'left', x: 0, y: 0, ...(themeNow()?.libPage || {}), ...(lk.libPage || {}) };
   const place = ['left', 'center', 'right', 'name', 'hidden'].includes(c.place) ? c.place : 'left';

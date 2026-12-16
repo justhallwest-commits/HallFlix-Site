@@ -840,6 +840,55 @@
           "type": "boolean",
           "default": true
         },
+        "designs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "doors": {
+              "type": "boolean",
+              "default": false
+            },
+            "doorKeys": {
+              "type": "array"
+            },
+            "tabBar": {
+              "type": "boolean",
+              "default": false
+            },
+            "marquee": {
+              "type": "boolean",
+              "default": false
+            },
+            "halls": {
+              "type": "boolean",
+              "default": false
+            },
+            "ticket": {
+              "type": "boolean",
+              "default": false
+            },
+            "score": {
+              "type": "boolean",
+              "default": false
+            },
+            "roster": {
+              "type": "boolean",
+              "default": false
+            },
+            "vhs": {
+              "type": "boolean",
+              "default": false
+            },
+            "posterTitles": {
+              "type": "boolean",
+              "default": false
+            },
+            "posterFrame": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
         "glass": {
           "type": "boolean",
           "default": true

@@ -262,6 +262,11 @@ function checkValue(path, value, def, problems, opts) {
       return { ok: true, value };
     case 'list':
       if (!Array.isArray(value)) return fail(problems, path, 'expected a list'), { ok: false };
+      if (path === 'designs.doorKeys') {
+        const keys = [...new Set(value.filter((k) => typeof k === 'string').map((k) => k.trim()).filter((k) => k === 'nextup' || k === 'new' || /^genre:.{1,60}$/.test(k)))];
+        if (keys.length !== value.length) fail(problems, path, 'only nextup, new and genre:<name> doors are kept');
+        return { ok: true, value: keys.slice(0, 12) };
+      }
       return { ok: true, value: value.slice(0, 500) };
     case 'map':
       if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(problems, path, 'expected an object'), { ok: false };

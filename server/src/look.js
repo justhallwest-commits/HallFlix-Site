@@ -58,6 +58,20 @@ export const DEFAULT_THEME = {
   // Each sound can be swapped for an uploaded file, given its own volume, or switched off.
   soundFx: { volume: 0.8, events: {} },
   previews: true, // a card held in focus opens a larger preview
+  // HallFlix's own designs (Studio → Look and feel → HallFlix designs). Each one is off until it's switched on.
+  designs: {
+    doors: false, // the Lobby: doors under the library tiles to Next Up, New on HallFlix and genre rooms
+    doorKeys: [], // which doors, in order: 'nextup', 'new', 'genre:Action'… (empty: Next Up, New and the four biggest genres)
+    tabBar: false, // phones: Lobby, Search, Libraries and My HallFlix along the bottom
+    marquee: false, // the banner as a theatre marquee: chasing bulbs, "Now showing", a film strip in place of the dots
+    halls: false, // each library page becomes a Hall with its own sign and look (Studio → each library's tab picks which)
+    ticket: false, // title pages: a ticket stub with the run time, when it would end, and where you left off
+    score: false, // title pages: one HallFlix score that opens to show every rating
+    roster: false, // title pages: the cast as a character-select roster, with their other titles in your library
+    vhs: false, // title pages: seasons as VHS tapes on a shelf, episodes as wide cards
+    posterTitles: false, // titles under posters, always
+    posterFrame: false, // pop-up previews in the chamfered HallFlix frame, opening on focus as well as hover, with a clip
+  },
   glass: true, // translucent controls that pick up the picture behind them
   screensaver: 'tv', // off | tv | all: drifting backdrops after a few idle minutes
   profileColors: true, // each profile's colour tints its own session
