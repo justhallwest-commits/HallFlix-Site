@@ -49,7 +49,7 @@ function shelfCard(it, read = false) {
     : it.kind === 'album' ? [it.author, it.year].filter(Boolean).join(' · ') : it.kind === 'comic' && it.number != null ? `#${it.number}` : it.author || it.year || '';
   const href = reading && read ? `#/read/${it.id}` : `#/title/${it.id}`; // only Continue reading jumps straight into the book
   return html`<a class="card ${square ? 'square' : 'book'} k-${it.kind}" href="${href}" data-id="${it.id}" title="${it.title}">
-    <span class="hf-edge" aria-hidden="true"></span><div class="art"><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${it.title}${it.author && it.kind !== 'album' ? html`<small>${it.author}</small>` : ''}</div>
+    <span class="hf-edge" aria-hidden="true"></span><div class="art"><span class="fz-frame" aria-hidden="true"></span><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${it.title}${it.author && it.kind !== 'album' ? html`<small>${it.author}</small>` : ''}</div>
       ${it.poster ? html`<img loading="lazy" decoding="async" src="${it.poster}"${pic(it.poster)} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
       ${it.kind === 'album' ? html`<button class="playdot" data-playalbum="${it.id}" aria-label="Play ${it.title}" tabindex="-1"><span>${icons.play}</span></button>` : ''}
       <div class="label">${it.title}<small>${sub}</small></div>
@@ -68,7 +68,7 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
   const under = palace.isOn('posterTitles');
   const label = html`<div class="label ${under ? 'under' : ''}">${title}<small>${sub}${ep && left ? ` · ${left}` : ''}</small></div>`;
   return html`<a class="card ${wide || ep ? 'wide' : ''} ${under ? 'titled' : ''}" href="#/${wide || ep ? 'watch' : 'title'}/${it.id}" data-id="${it.id}" title="${title}" data-kind="${it.kind}" data-started="${String(!!it.progress?.position)}">
-    <span class="hf-edge" aria-hidden="true"></span><div class="art"><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${title}</div>
+    <span class="hf-edge" aria-hidden="true"></span><div class="art"><span class="fz-frame" aria-hidden="true"></span><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${title}</div>
       ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
       ${signature.active() && pct ? html`<span class="sig-pct">${Math.floor(pct)}%</span>` : ''}
       ${!wide && !ep ? html`<span class="sig-open" aria-hidden="true">Details ↗</span>` : ''}

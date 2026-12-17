@@ -15,6 +15,7 @@ export const DEFAULT_THEME = {
       round: true, hud: true, combo: true, superSkip: true, pause: true, vs: true, ko: true, // in the player
       continue: true, continueSeconds: 10, // the CONTINUE? countdown before the next episode
       select: true, card: true, challenger: true, ladder: true, training: true, signinStats: true, // browsing and profiles
+      posters: true, // poster cards as fighter cards: notched frames, name plates, K.O. stamps
       attract: true, attractMinutes: 5, // attract mode instead of the screensaver
       hits: true, shake: true, // hit sounds and screen shake
       announcer: true, voice: { builtin: true, volume: 0.9, clips: {} }, // announcer calls: uploaded clips, else the device's voice

@@ -204,6 +204,10 @@
                   "type": "boolean",
                   "default": true
                 },
+                "posters": {
+                  "type": "boolean",
+                  "default": true
+                },
                 "attract": {
                   "type": "boolean",
                   "default": true
