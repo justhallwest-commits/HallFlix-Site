@@ -3,6 +3,7 @@
 import { $, $$, api, html, raw, esc, icons, fmtTime, emit, toast, state, themeNow, logoUrl, isTV } from './core.js';
 import { identSound } from './feel.js';
 import { pauseEffects } from './effects.js';
+import * as fight from './fight.js';
 
 let capsCache;
 // On mobile data the server holds films to the Studio's "Quality on mobile data" (phone browsers that can tell).
@@ -33,7 +34,7 @@ export function closePlayer({ silent = false } = {}) {
   if (!P) return;
   const p = P; P = null;
   p.closed = true;
-  clearInterval(p.tick); clearTimeout(p.hideTimer); clearTimeout(p.seekTimer); clearInterval(p.countdown); clearInterval(p.glow); clearTimeout(p.thumbTimer);
+  clearInterval(p.tick); clearTimeout(p.hideTimer); clearTimeout(p.seekTimer); clearInterval(p.countdown); clearInterval(p.glow); clearTimeout(p.thumbTimer); clearTimeout(p.pauseTimer);
   if (p.party) { try { p.party.es.close(); } catch { /* gone */ } }
   removeEventListener('keydown', p.onKey, true);
   report(p, false, true);
@@ -152,7 +153,7 @@ async function startEntry(p, idx) {
   p.started = false;
   if (document.body.classList.contains('signature')) updateBar(p);
   await play(p);
-  if (entry.kind === 'main') { emit('player:start', { itemId: entry.itemId, title: entry.title }); mediaSession(p, entry); loadThumbs(p, entry, 0); partyReady(p); loadChapters(p, entry); autoSubs(p, entry); }
+  if (entry.kind === 'main') { emit('player:start', { itemId: entry.itemId, title: entry.title }); mediaSession(p, entry); loadThumbs(p, entry, 0); partyReady(p); loadChapters(p, entry); autoSubs(p, entry); arcadeStart(p, entry); }
   // Get the next item ready while this one plays.
   const upcoming = p.queue[idx + 1];
   if (upcoming) {
@@ -168,6 +169,14 @@ function advance(p) {
   report(p, true);
   p.started = false;
   emit('player:ended', { itemId: entry.itemId });
+  if (entry.kind === 'main' && fight.on() && !p.party) {
+    fight.comboFinished(entry);
+    if (fight.on('ko')) { const after = () => { if (!p.closed && P === p) finish(p, entry); }; fight.knockout(p.root, koOf(p, entry)).then(after); return; }
+  }
+  finish(p, entry);
+}
+/** After the title ends: stop for the sleep timer, offer the next episode, or go back. */
+function finish(p, entry) {
   if (entry.next && p.sleep === 'end') { keep.sleep = null; toast('Sleep timer: stopped after this episode'); history.back(); return; }
   if (entry.next) { if ($('.upnext', p.root)) return goNext(p, entry.next); return upNext(p, entry.next, 8); }
   history.back();
@@ -341,7 +350,12 @@ function marquee(p, main) {
 function upNext(p, next, seconds) {
   $('.upnext', p.root)?.remove();
   p.root.classList.add('show');
-  p.root.insertAdjacentHTML('beforeend', String(html`<div class="upnext"><div class="img" style="background-image:url('${next.backdrop || next.poster || ''}')"></div>
+  if (fight.on('continue')) { // Arcade mode: CONTINUE? and a countdown, with the same Play now and Cancel
+    seconds = Math.max(3, Math.min(30, Math.round(+fight.arcade().continueSeconds || 10)));
+    fight.pauseHide(p.root);
+    p.root.insertAdjacentHTML('beforeend', String(fight.continueHtml(next, seconds, p.queue[p.idx])));
+    fight.announce('continue');
+  } else p.root.insertAdjacentHTML('beforeend', String(html`<div class="upnext"><div class="img" style="background-image:url('${next.backdrop || next.poster || ''}')"></div>
     <div class="txt"><small>Up next · <span class="n">${seconds}</span></small><b>S${next.show?.season} E${next.show?.episode} · ${next.title}</b>
     <div class="actions"><button class="btn primary small" data-act="playnext">${icons.play} Play now</button><button class="btn small" data-act="cancelnext">Cancel</button></div></div></div>`));
   $('[data-act=playnext]', p.root).focus();
@@ -355,12 +369,38 @@ function upNext(p, next, seconds) {
     if (n <= 0) { clearInterval(p.countdown); goNext(p, next); }
   }, 1000);
 }
+// ---------- Arcade mode (fight.js) ----------
+function arcadeStart(p, entry) {
+  p.arcadeHud = false; p.skipped = false; p.introSkip = false;
+  $('.fz-hud', p.root)?.remove(); p.root.classList.remove('fz-hud-on');
+  if (!fight.on() || p.party) return;
+  const combo = fight.on('combo') ? fight.comboFor(entry) : 0;
+  if (fight.on('hud')) { fight.hudMount(p.root, entry, combo); p.arcadeHud = true; updateBar(p); }
+  if (fight.on('superSkip')) fight.superSkip(p.root);
+  if (fight.on('round') && !(entry.resumeAt > 60)) fight.roundIntro(p.root, entry);
+}
+/** What the K.O. splash says: Perfect when watched from the start without skipping ahead, Season clear after a season's last episode. */
+function koOf(p, entry) {
+  const r = fight.roundOf(entry);
+  const last = r && (!entry.next || entry.next.show?.season !== r.season);
+  return { perfect: !p.skipped && !(entry.resumeAt > 60), clear: last ? (entry.next ? `Season ${r.season} clear` : 'Series clear') : '' };
+}
+/** The pause screen, once the pause has held for a moment (not while seeking or loading, nor during the countdown). */
+function arcadePause(p, v) {
+  if (!fight.on('pause') || p.party || p.slots[p.active].entry?.kind !== 'main') return;
+  clearTimeout(p.pauseTimer);
+  p.pauseTimer = setTimeout(() => {
+    if (P !== p || !v.paused || v.ended || v.seeking || p.root.classList.contains('waiting') || $('.upnext, .pmenu, .err', p.root)) return;
+    fight.pauseShow(p.root, p.slots[p.active].entry);
+  }, 450);
+}
 function goNext(p, next) { clearInterval(p.countdown); history.replaceState(null, '', `#/watch/${next.id}`); openPlayer(next.id, { start: 0 }); }
 
 function seekTo(p, t, remote = false) {
   const slot = p.slots[p.active], v = slot.video;
   const dur = duration(p);
   t = Math.max(0, Math.min(dur ? dur - 2 : t, t));
+  if (!remote && !p.introSkip && t - now(p) > 15) p.skipped = true; // no Perfect after skipping ahead
   p.pending = t;
   updateBar(p);
   if (!remote) partySend(p, 'seek', { position: t });
@@ -403,6 +443,7 @@ function updateBar(p) {
   $('.time', p.root).textContent = dur ? `${fmtTime(t)} / ${fmtTime(dur)}` : fmtTime(t);
   $('.pre .left', p.root).textContent = slot.entry?.kind === 'preroll' && dur ? `Your title starts in ${Math.max(0, Math.ceil(remainingPrerolls(p)))}s` : '';
   checkMarks(p, now(p));
+  if (p.arcadeHud) fight.hudUpdate(p.root, t, dur, slot.entry);
   if (p.cues.length) {
     const tt = now(p);
     const off = subLook.offset || 0;
@@ -633,8 +674,8 @@ export async function openPlayer(itemId, opts = {}) {
     v.addEventListener('timeupdate', () => { if (mine()) { if (v.currentTime > 0.3) p.started = true; updateBar(p); } });
     v.addEventListener('waiting', () => mine() && root.classList.add('waiting'));
     for (const ev of ['playing', 'canplay', 'seeked']) v.addEventListener(ev, () => mine() && root.classList.remove('waiting'));
-    v.addEventListener('play', () => { if (mine()) { root.classList.remove('paused'); const ip = $('.ico-play', root); if (ip) ip.innerHTML = icons.pause; showControls(p); if (p.party?.ready) partySend(p, 'play'); } });
-    v.addEventListener('pause', () => { if (mine() && !v.ended) { root.classList.add('paused'); const ip = $('.ico-play', root); if (ip) ip.innerHTML = icons.play; report(p); if (p.party?.ready && !v.seeking) partySend(p, 'pause'); } });
+    v.addEventListener('play', () => { if (mine()) { fight.pauseHide(root); root.classList.remove('paused'); const ip = $('.ico-play', root); if (ip) ip.innerHTML = icons.pause; showControls(p); if (p.party?.ready) partySend(p, 'play'); } });
+    v.addEventListener('pause', () => { if (mine() && !v.ended) { root.classList.add('paused'); const ip = $('.ico-play', root); if (ip) ip.innerHTML = icons.play; report(p); if (p.party?.ready && !v.seeking) partySend(p, 'pause'); arcadePause(p, v); } });
     v.addEventListener('ended', () => mine() && advance(p));
     v.addEventListener('error', () => {
       if (!mine() || !v.error || !v.getAttribute('src')) return;
@@ -653,14 +694,14 @@ export async function openPlayer(itemId, opts = {}) {
     skip: () => advance(p), next: () => { const n = p.queue[p.idx].next; if (n) { report(p); goNext(p, n); } },
     audio: () => menu(p, 'audio'), subs: () => menu(p, 'subs'), quality: () => menu(p, 'quality'), episodes: () => menu(p, 'episodes'),
     playnext: () => goNext(p, p.queue[p.idx].next),
-    cancelnext: () => { clearInterval(p.countdown); if (activeVideo().ended) history.back(); else $('.upnext', root)?.remove(); },
-    skipintro: () => { const m = p.slots[p.active].entry?.marks; if (m?.introEnd) seekTo(p, m.introEnd); },
+    cancelnext: () => { clearInterval(p.countdown); if ($('.fz-continue', root)) fight.announce('gameover'); if (activeVideo().ended) history.back(); else $('.upnext', root)?.remove(); },
+    skipintro: () => { const m = p.slots[p.active].entry?.marks; if (m?.introEnd) { p.introSkip = true; seekTo(p, m.introEnd); p.introSkip = false; if (fight.on('superSkip')) { fight.hit(1); fight.shake(0.8); } } },
     party: () => partyStart(p),
     partylink: () => { const l = $('[data-act=partylink]', root).dataset.link; (navigator.clipboard?.writeText(l) || Promise.reject()).then(() => toast('Invite link copied'), () => prompt('Copy this invite link', l)); },
   };
   root.onclick = async (e) => {
     const b = e.target.closest('[data-act]');
-    if (b) { e.stopPropagation(); actions[b.dataset.act]?.(); showControls(p); return; }
+    if (b) { e.stopPropagation(); if (b.closest('.fz-pause') && b.dataset.act !== 'toggle') fight.pauseHide(root); actions[b.dataset.act]?.(); showControls(p); return; }
     const rx = e.target.closest('[data-react]');
     if (rx) { partySend(p, 'react', { emoji: rx.dataset.react }); return; }
     const m = e.target.closest('.pmenu button');
@@ -702,7 +743,8 @@ export async function openPlayer(itemId, opts = {}) {
       }
       return;
     }
-    if (e.target.closest('.pmenu, .scrub, .upnext, .err, .party, .ident, .marquee')) return;
+    if (e.target.closest('.pmenu, .scrub, .upnext, .err, .party, .ident, .marquee, .fz-splash')) return;
+    if (e.target.closest('.fz-pause')) { actions.toggle(); return; } // tapping around the pause menu resumes
     if ($('.pmenu', root)) { $('.pmenu', root).remove(); return; }
     if (e.pointerType === 'touch' || matchMedia('(hover: none)').matches) { if (root.classList.contains('show')) root.classList.remove('show'); else showControls(p); return; }
     actions.toggle();
@@ -726,7 +768,7 @@ export async function openPlayer(itemId, opts = {}) {
   p.onKey = (e) => {
     if (P !== p || e.target.matches?.('input[type=range]')) return;
     const k = e.key;
-    const inMenu = e.target.closest?.('.pmenu, .upnext, .err, .marquee');
+    const inMenu = e.target.closest?.('.pmenu, .upnext, .err, .marquee, .fz-pause');
     const pre = root.classList.contains('preroll');
     showControls(p);
     if (k === 'Escape' || k === 'Backspace' || k === 'BrowserBack' || k === 'GoBack') { e.preventDefault(); e.stopPropagation(); if ($('.pmenu', root)) $('.pmenu', root).remove(); else history.back(); return; }
@@ -763,6 +805,7 @@ export async function openPlayer(itemId, opts = {}) {
     p.queue = queue;
     if (opts.cinema) await marquee(p, queue[queue.length - 1]);
     if (p.closed) return;
+    if (fight.on('vs') && !opts.party && !state.preview) { p.root.classList.remove('waiting'); await fight.versus(p.root, queue[queue.length - 1]); if (p.closed) return; }
     if (opts.party) partyJoin(p, opts.party);
     const main = queue[queue.length - 1];
     // The server decides whether an ident is due (per library, and how often); 'builtin' means draw the HallFlix animation.

@@ -240,6 +240,8 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
     body.classList.toggle('hf-use-' + part, !!t.ink?.menus && t.ink.parts?.[part] !== false);
   }
   body.toggleAttribute('data-ink-media', t.ink?.media !== false);
+  // HallFlix Modes: Arcade (fight.js draws its parts; this class lets the styles know the mode is on).
+  body.classList.toggle('fz-on', t.modes?.arcade?.enabled === true);
   const DZ = t.designs || {};
   body.className = body.className.replace(/\b(dz|hall)-\S+/g, '').trim();
   for (const k of ['doors', 'tabBar', 'marquee', 'halls', 'ticket', 'score', 'roster', 'vhs', 'posterTitles', 'posterFrame']) if (DZ[k] === true) body.classList.add(`dz-${k}`);

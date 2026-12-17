@@ -10,6 +10,7 @@
 // Anything missing falls back: a tile uses the portrait, then the profile picture; the portrait uses the full art, then
 // the profile picture; the full art shows a large initial until one is added.
 import { $, $$, html, raw, themeNow, logoUrl, toast, avatarStyle, tvSrc } from './core.js';
+import { signinLine } from './fight.js';
 import * as feel from './feel.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -152,7 +153,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
         <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${tvSrc(A.titleImage)}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
       <div class="ar-figure" aria-hidden="true"></div>
       <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div><span class="hf-edge" aria-hidden="true"></span>${A.portraitFrame ? html`<img class="ar-pframe" src="${tvSrc(A.portraitFrame)}" alt="">` : ''}</div>
-        <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div></section>
+        <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div><p class="fz-signin" hidden></p></section>
       <div class="ar-grid" role="listbox" aria-label="Profiles">${profiles.map((p, i) => {
         const a = artOf(p, A);
         return html`<button class="ar-tile" role="option" data-i="${i}" aria-label="${a.name}" style="${a.accent ? `--ar-own:${a.accent}` : ''}">
@@ -270,6 +271,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
       : html`<b class="ar-ghost">${(a.name[0] || '?').toUpperCase()}</b>${preview ? html`<small class="ar-hint">Add ${a.name}’s full-length art in the Studio</small>` : ''}`);
     pin.innerHTML = String(a.portrait ? fillPic(a.portrait, a.portraitX, a.portraitY, a.portraitZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`);
     $('.ar-name span', el).textContent = a.name;
+    const line = signinLine(p), stat = $('.fz-signin', el); // Arcade mode: main genre and win streak
+    if (stat) { stat.textContent = line; stat.hidden = !line; }
     // Fit long names on the plate.
     $('.ar-name', el).style.setProperty('--ar-len', String(Math.max(8, a.name.length)));
     fitName($('.ar-name', el));

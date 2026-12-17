@@ -5,6 +5,20 @@ export const DEFAULT_THEME = {
   preset: 'neon-marquee',
   ink: { menus: false, style: 'off', roster: 'classic', media: true,
     parts: { stages: true, nav: true, cards: true, details: true, player: true, motion: true } },
+  // HallFlix Modes (Studio → Appearance → HallFlix Modes): whole-site styles, each with its own on/off switch and its
+  // own parts, so a mode can be put away and brought back with every choice kept. Arcade is the first.
+  modes: {
+    arcade: {
+      enabled: false,
+      profile: true, legend: true, // title pages as a fighter profile; button prompts on TVs
+      round: true, hud: true, combo: true, superSkip: true, pause: true, vs: true, ko: true, // in the player
+      continue: true, continueSeconds: 10, // the CONTINUE? countdown before the next episode
+      select: true, card: true, challenger: true, ladder: true, training: true, signinStats: true, // browsing and profiles
+      attract: true, attractMinutes: 5, // attract mode instead of the screensaver
+      hits: true, shake: true, // hit sounds and screen shake
+      announcer: true, voice: { builtin: true, volume: 0.9, clips: {} }, // announcer calls: uploaded clips, else the device's voice
+    },
+  },
   signature: { interval: 9, intro: true, spoilers: false, artOnly: false, compact: false, finish: true },
   interface: 'futuristic', // futuristic | classic: the shape language of every screen (apps read this too)
   siteName: 'HallFlix',
