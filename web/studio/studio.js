@@ -1069,6 +1069,9 @@ function arenaCards(theme, people) {
       ${color(theme, 'login.arena.frame', 'Neon (the chosen tile, title bar, crosshair)')}${color(theme, 'login.arena.edge', 'Edges (tiles and buttons)')}
       ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
       ${choose(theme, 'login.arena.figureSide', 'Full-length art on the', [['left', 'Left (close-up on the right)'], ['right', 'Right (close-up on the left)']])}
+      ${check(theme, 'login.arena.fullArt', 'Show the full-length art')}${check(theme, 'login.arena.closeup', 'Show the close-up (the framed portrait)')}
+      ${range(theme, 'login.arena.closeupSize', 'Close-up size (%)', 40, 160, 2, 100)}
+      <p class="muted small">Every layout shows both pictures: the full-length art and the close-up. Each character’s own position, size and zoom (in the cast list below) apply in all of them.</p>
       ${range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%): lower lets the background show through', 5, 100, 1, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
       ${A.layout === 'pixel' ? range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4) : ''}
       ${A.layout === 'roster' ? html`${range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4)}${text(theme, 'login.arena.badge', 'Badge on the chosen tile (empty = none)', 'P1')}

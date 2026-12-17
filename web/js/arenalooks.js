@@ -35,7 +35,9 @@ const FIGURE_SVG = raw(`<svg viewBox="0 0 100 150" aria-hidden="true"><circle cx
 export function tileFigure(p, a, layout) {
   if (!FIGURES.has(layout)) return '';
   const src = a.full || a.portrait || a.tile, f = p.fighter || {};
-  return html`<span class="ar-tile-fig" aria-hidden="true">${src ? html`<img class="${a.full ? '' : 'crop'}" src="${src}" alt="" draggable="false" style="${a.full && a.flip ? 'transform:scaleX(-1)' : ''}">` : html`<b>${(a.name[0] || '?').toUpperCase()}</b>`}</span>
+  // The full art keeps the character's own adjustments (position, size, mirror) from the Studio.
+  const adjust = a.full ? `--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}` : '';
+  return html`<span class="ar-tile-fig" aria-hidden="true">${src ? html`<img class="${a.full ? '' : 'crop'}" src="${src}" alt="" draggable="false" style="${adjust}">` : html`<b>${(a.name[0] || '?').toUpperCase()}</b>`}</span>
     <span class="ar-tile-name" aria-hidden="true">${a.name}</span>
     ${layout === 'cards' ? html`<span class="ar-tile-rank" aria-hidden="true">${f.rank || ''}</span><span class="ar-tile-back" aria-hidden="true"><b>${a.name}</b><small>${styleOf(f)}</small>
       <dl>${f.rank ? html`<dt>Rank</dt><dd>${f.rank}</dd>` : ''}<dt>K.O.s</dt><dd>${f.month ?? 0} this month</dd><dt>Combo</dt><dd>${f.combo ?? 0} in a row</dd>${f.signature ? html`<dt>Special</dt><dd>${f.signature}</dd>` : ''}</dl>

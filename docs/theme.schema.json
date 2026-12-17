@@ -899,6 +899,20 @@
                   "maximum": 100,
                   "default": 100
                 },
+                "closeup": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "closeupSize": {
+                  "type": "number",
+                  "minimum": 40,
+                  "maximum": 160,
+                  "default": 100
+                },
+                "fullArt": {
+                  "type": "boolean",
+                  "default": true
+                },
                 "figureSide": {
                   "enum": [
                     "left",
