@@ -1,4 +1,4 @@
-/* Character select: the newer layouts and the extras (web/js/arenalooks.js).
+/* Character select: the newer layouts (carousel, slices, P1 vs CPU, dossier, comic and magazine covers) and the extras (web/js/arenalooks.js).
    Every piece is drawn over the sign-in background picture without covering it: cut-out art, framed panels and
    see-through tints only, never a full-screen fill. */
 @font-face { font-family: 'Press Start 2P'; src: url('/assets/fonts/pressstart.woff2') format('woff2'); font-display: swap; }
@@ -6,8 +6,6 @@
 @keyframes arCall { 0% { opacity: 0; transform: scale(1.8) skewX(-8deg); } 12% { opacity: 1; transform: scale(0.95) skewX(-8deg); } 20% { transform: scale(1) skewX(-8deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1) skewX(-8deg); } }
 @keyframes arBlink { 50% { opacity: 0; } }
 @keyframes arHit { from { transform: skewX(-10deg) scale(1.5); } }
-@keyframes arFly { from { left: 21%; top: 36%; } to { left: 73%; top: 28%; } }
-@keyframes arPath { from { width: 0; } }
 @keyframes arOIn { from { opacity: 0; } }
 @keyframes arOLeft { from { transform: translateX(-30vw); opacity: 0; } }
 @keyframes arORight { from { transform: translateX(30vw); opacity: 0; } }
@@ -74,169 +72,77 @@
 .login.arena .ar-key.del { --c: #9ca3af; } .login.arena .ar-key.ok { --c: #fff; font-size: 15px; }
 .login.arena .c0 { --c: #ff2bd6; } .login.arena .c1 { --c: #22d3ee; } .login.arena .c2 { --c: #ffc857; } .login.arena .c3 { --c: #3ee27a; } .login.arena .c4 { --c: #c77dff; }
 
-/* ---------- tiles that show the full-length art (lineup, carousel, slices, cards) ---------- */
-.login.arena .ar-tile-fig, .login.arena .ar-tile-name, .login.arena .ar-tile-back, .login.arena .ar-tile-rank { display: none; }
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"], [data-layout="cards"]) .ar-tile:not(.ar-extra) { animation-name: arFade; }
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"]) .ar-tile:not(.ar-extra) :is(.ar-tile-in, .ar-reticle, .hf-edge),
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"], [data-layout="cards"]) .ar-tile:not(.ar-extra)::after,
-.login.arena[data-layout="cards"] .ar-tile:not(.ar-extra) :is(.ar-tile-in, .ar-reticle, .hf-edge),
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="cards"]) .ar-tile:not(.ar-extra)::before { display: none; }
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"], [data-layout="cards"]) .ar-tile-fig { display: flex; position: absolute; inset: 0; align-items: flex-end; justify-content: center; }
+
+/* ---------- the carousel's ring: tiles that show the full-length art ---------- */
+.login.arena .ar-tile-fig, .login.arena .ar-tile-name { display: none; }
+.login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra) { animation-name: arFade; }
+.login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra) :is(.ar-tile-in, .ar-reticle, .hf-edge), .login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra)::before, .login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra)::after { display: none; }
+.login.arena[data-layout="carousel"] .ar-tile-fig { display: flex; position: absolute; inset: 0; align-items: flex-end; justify-content: center; }
 .login.arena .ar-tile-fig img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transition: filter 0.25s; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55));
   transform: translate(var(--fx, 0%), var(--fy, 0%)) scale(var(--fs, 1)) scaleX(var(--flip, 1)); transform-origin: 50% 100%; }
 .login.arena .ar-tile-fig img.crop { object-fit: cover; object-position: 50% 22%; filter: none; }
 .login.arena .ar-tile-fig:has(img.crop), .login.arena .ar-tile-fig:has(> b) { clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); box-shadow: inset 0 0 0 3px var(--ar-edge); background: color-mix(in srgb, var(--ar-plate) 55%, transparent); }
 .login.arena .ar-tile-fig > b { align-self: center; font: italic 900 calc(var(--ar-tile-w) * 0.6)/1 var(--ar-font); color: rgba(255,255,255,0.45); }
 .login.arena.ar-grey .ar-tile:not(.on) .ar-tile-fig img { filter: grayscale(1) brightness(0.5) drop-shadow(0 8px 18px rgba(0,0,0,0.55)); }
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"], [data-layout="cards"]) .ar-tile-name { display: block; position: absolute; left: 0; right: 0; bottom: 2vh; text-align: center; pointer-events: none;
-  font: italic 900 clamp(14px, 2vh, 22px)/1 var(--ar-font); text-transform: uppercase; color: rgba(255,255,255,0.72); text-shadow: 2px 2px 0 #000, 0 0 12px #000; }
-.login.arena .ar-tile.on .ar-tile-name { color: #fff; font-size: clamp(18px, 3vh, 32px); }
-/* In these layouts the random and locked tiles sit together in the bottom corner. */
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"], [data-layout="cards"]) .ar-grid > .ar-extra { position: absolute; right: 0; bottom: 0; top: auto !important; width: min(110px, var(--ar-tile-w)); --ar-tile-w: 110px; margin: 0; z-index: 30; animation-name: arFade; }
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"], [data-layout="cards"]) .ar-extra[data-x="random"] ~ .ar-extra[data-x="locked"] { right: 120px; }
-.login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="cards"]) .ar-grid > .ar-extra { top: 0 !important; bottom: auto; }
-.login.arena.ar-teams[data-layout="pixel"] .ar-grid { --pw: min(var(--ar-tile-w), 11vh); }
+/* The carousel's random and locked tiles sit together in the top corner. */
+.login.arena[data-layout="carousel"] .ar-grid > .ar-extra { position: absolute; right: 0; top: 0 !important; width: min(110px, var(--ar-tile-w)); --ar-tile-w: 110px; margin: 0; z-index: 30; animation-name: arFade; }
+.login.arena[data-layout="carousel"] .ar-extra[data-x="random"] ~ .ar-extra[data-x="locked"] { right: 120px; }
+
+/* ---------- slanted slices: the strips are close-ups, with the name running up each one ---------- */
+.login.arena[data-layout="slices"] .ar-tile-name { display: block; position: absolute; left: 50%; bottom: 3vh; z-index: 2; pointer-events: none; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg);
+  font: italic 900 clamp(16px, 3vh, 34px)/1 var(--ar-font); text-transform: uppercase; white-space: nowrap; color: rgba(255,255,255,0.8); text-shadow: 2px 2px 0 #000, 0 0 12px #000; }
+.login.arena[data-layout="slices"] .ar-tile.on .ar-tile-name { color: #fff; }
+.login.arena[data-layout="slices"] :is(.ar-reticle, .ar-badge) { display: none; }
+
+/* ---------- the fighter file (Dossier, and beside the comic cover) ---------- */
+.login.arena .ar-file-no { font: italic 900 clamp(11px, 1.4vh, 14px) var(--ar-font); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ar-edge); }
+.login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-meta dl { display: grid; grid-template-columns: max-content 1fr; gap: 1.3vh 2vw; margin: 1.6vh 0 0; font-size: clamp(13px, 1.9vh, 18px); align-items: center; }
+.login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-meta dt { font: italic 900 clamp(11px, 1.4vh, 14px) var(--ar-font); text-transform: uppercase; color: #a99fcb; }
+.login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-meta dd { margin: 0; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 10px; }
+.login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-meta dd.gold { color: var(--ar-gold); }
+.login.arena .ar-bar-meter { display: inline-block; width: min(16vw, 240px); height: 10px; background: #0b0714; transform: skewX(-20deg); }
+.login.arena .ar-bar-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--ar-gold), var(--ar-frame)); }
+.login.arena .ar-stamp { position: absolute; right: 3vw; bottom: 3vh; transform: rotate(-12deg); padding: 6px 16px; border: 4px solid var(--ar-frame); font: italic 900 clamp(16px, 2.6vh, 28px) var(--ar-font); text-transform: uppercase; color: var(--ar-frame); opacity: 0.85; pointer-events: none; }
 
 @media (min-width: 761px) and (min-aspect-ratio: 4/5) {
-  /* The close-up beside the name in these layouts (its size follows Studio's Close-up size). */
-  .login.arena:is([data-layout="carousel"], [data-layout="hive"], [data-layout="slices"], [data-layout="cards"], [data-layout="cpu"]) .ar-card { display: grid; grid-template-columns: auto auto; column-gap: 1.4vw; align-items: center; align-content: end; justify-items: start; text-align: left; }
-  .login.arena:is([data-layout="carousel"], [data-layout="hive"], [data-layout="slices"], [data-layout="cards"], [data-layout="cpu"]) .ar-card > :not(.ar-portrait) { grid-column: 2; }
-  .login.arena:is([data-layout="carousel"], [data-layout="hive"], [data-layout="slices"], [data-layout="cards"], [data-layout="cpu"]) .ar-portrait { grid-column: 1; grid-row: 1 / span 9; align-self: center; height: auto; width: calc(min(16vw, 27vh) * var(--ar-cu, 1)); }
-  .login.arena:is([data-layout="carousel"], [data-layout="cards"]) .ar-portrait { width: calc(min(12vw, 19vh) * var(--ar-cu, 1)); }
-  .login.arena:is([data-layout="carousel"], [data-layout="cards"]) .ar-card { justify-self: center; }
-  .login.arena:is([data-layout="carousel"], [data-layout="hive"], [data-layout="slices"], [data-layout="cards"], [data-layout="cpu"]) .ar-card { justify-content: start; max-width: 100%; }
-  .login.arena:is([data-layout="hive"], [data-layout="cpu"]) .ar-portrait { width: calc(min(11vw, 19vh) * var(--ar-cu, 1)); }
-  .login.arena:is([data-layout="hive"], [data-layout="cpu"]) .ar-name { max-width: 100%; }
+  /* The close-up beside the name (its size follows Studio's Close-up size). */
+  .login.arena:is([data-layout="carousel"], [data-layout="cpu"]) .ar-card { display: grid; grid-template-columns: auto auto; column-gap: 1.4vw; align-items: center; align-content: end; justify-items: start; justify-content: start; text-align: left; max-width: 100%; }
+  .login.arena:is([data-layout="carousel"], [data-layout="cpu"]) .ar-card > :not(.ar-portrait) { grid-column: 2; }
+  .login.arena:is([data-layout="carousel"], [data-layout="cpu"]) .ar-portrait { grid-column: 1; grid-row: 1 / span 9; align-self: center; height: auto; width: calc(min(12vw, 19vh) * var(--ar-cu, 1)); }
+  .login.arena[data-layout="carousel"] .ar-card { justify-self: center; }
+  .login.arena[data-layout="cpu"] .ar-name { max-width: 100%; }
 
-  /* ---------- 1 · Lineup: fighters standing side by side; the chosen one steps forward ---------- */
-  .login.arena[data-layout="lineup"] { grid-template-columns: minmax(240px, 28%) minmax(0, 1fr); }
-  .login.arena[data-layout="lineup"] .ar-figure { display: none; } /* the fighters in the lineup are the full art */
-  .login.arena[data-layout="lineup"] .ar-portrait { width: min(100%, calc(22vw * var(--ar-cu, 1))); height: auto; margin-bottom: 1.4vh; }
-  .login.arena[data-layout="lineup"] .ar-card { grid-column: 1; grid-row: 2 / 4; align-items: flex-start; justify-content: center; text-align: left; padding: 0 0 0 1.4vw; }
-  .login.arena[data-layout="lineup"] .ar-name { width: 100%; }
-  .login.arena[data-layout="lineup"] .ar-grid { grid-column: 2; grid-row: 2 / 4; position: relative; display: flex; flex-wrap: nowrap; align-items: flex-end; justify-content: center; gap: 0.6vw; max-height: none; overflow: visible; padding: 0 0 2vh; }
-  .login.arena[data-layout="lineup"] .ar-grid { --lw: min(32vh, calc(66vw / var(--ar-n, 5) * 1.3)); }
-  .login.arena[data-layout="lineup"] .ar-tile:not(.ar-extra) { flex: 0 0 var(--lw); min-width: 0; width: auto; height: 58vh; aspect-ratio: auto; margin: 0 calc(var(--lw) * -0.12); top: 0 !important; transform: none; transition: flex-basis 0.3s, height 0.3s; }
-  .login.arena[data-layout="lineup"] .ar-tile.on { flex-basis: calc(var(--lw) * 1.25); height: 70vh; transform: none; z-index: 3; }
-  .login.arena[data-layout="lineup"] .ar-tile.on::after { display: block; content: ''; position: absolute; inset: auto -18% -3vh; height: 12vh; border-radius: 50%; background: radial-gradient(closest-side, var(--ar-own), transparent); filter: blur(6px); opacity: 0.75; z-index: -1; }
-  .login.arena[data-layout="lineup"] .ar-pin, .login.arena[data-layout="lineup"] .ar-more { grid-column: 2; grid-row: 2 / 4; align-self: center; }
-
-  /* ---------- 2 · Carousel: a turning ring with the chosen fighter at the front ---------- */
+  /* ---------- 3D carousel: a turning ring with the chosen fighter at the front (Studio sizes the fighters and the ring) ---------- */
   .login.arena[data-layout="carousel"] { grid-template-columns: minmax(0, 1fr); }
   .login.arena[data-layout="carousel"] .ar-figure, .login.arena[data-layout="carousel"] .ar-tile-name { display: none; }
-  .login.arena[data-layout="carousel"] .ar-grid { grid-column: 1; grid-row: 2; position: relative; display: block; max-height: none; overflow: visible; padding: 0; --ring: min(32vw, 58vh); }
+  .login.arena[data-layout="carousel"] .ar-grid { grid-column: 1; grid-row: 2; position: relative; display: block; max-height: none; overflow: visible; padding: 0; --ring: calc(min(32vw, 58vh) * var(--ar-spread, 1)); }
   .login.arena[data-layout="carousel"] .ar-grid::before { content: ''; position: absolute; left: 50%; top: -4vh; bottom: 0; width: 30vw; transform: translateX(-50%); background: linear-gradient(rgba(255,255,255,0.16), transparent 88%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); pointer-events: none; }
   .login.arena[data-layout="carousel"] .ar-grid::after { content: ''; position: absolute; left: 50%; bottom: -3vh; width: calc(var(--ring) * 2.5); height: 12vh; transform: translateX(-50%); border: 2px solid color-mix(in srgb, var(--ar-frame) 45%, transparent); border-radius: 50%; box-shadow: inset 0 0 40px color-mix(in srgb, var(--ar-frame) 25%, transparent); pointer-events: none; }
-  .login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra) { position: absolute; left: calc(50% + var(--cx, 0) * var(--ring)); bottom: calc(var(--lift, 0) * 1vh); top: auto !important; width: auto; height: min(54vh, 100%); aspect-ratio: 0.62; margin: 0;
+  .login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra) { position: absolute; left: calc(50% + var(--cx, 0) * var(--ring)); bottom: calc(var(--lift, 0) * 1vh); top: auto !important; width: auto; height: calc(min(54vh, 100%) * var(--ar-ring, 1)); aspect-ratio: 0.62; margin: 0;
     transform: translateX(-50%) scale(var(--sc, 1)); transform-origin: 50% 100%; transition: left 0.45s cubic-bezier(.2,.8,.2,1), transform 0.45s cubic-bezier(.2,.8,.2,1), bottom 0.45s, opacity 0.3s; }
   .login.arena[data-layout="carousel"] .ar-tile.on { transform: translateX(-50%) scale(1); }
-  .login.arena[data-layout="carousel"] .ar-card { grid-column: 1; grid-row: 3; justify-content: flex-start; padding: 0.6vh 0 0; }
+  .login.arena[data-layout="carousel"] .ar-card { grid-column: 1; grid-row: 3; padding: 0.6vh 0 0; }
   .login.arena[data-layout="carousel"] .ar-pin, .login.arena[data-layout="carousel"] .ar-more { grid-column: 1; grid-row: 2 / 4; align-self: center; }
+  .login.arena.ar-pinning[data-layout="carousel"] .ar-grid { display: block !important; visibility: hidden; }
 
-  /* ---------- 3 · Honeycomb: P1's art, a cluster of hex tiles, and P2 waiting to join ---------- */
-  .login.arena[data-layout="hive"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-  .login.arena[data-layout="hive"] .ar-figure { grid-column: 1; grid-row: 2 / 4; }
-  .login.arena[data-layout="hive"] .ar-card { grid-column: 1; grid-row: 3; align-items: flex-start; padding: 0 0 1vh 1vw; }
+  /* ---------- Slanted slices: the full art at the side, the close-ups in diagonal strips ---------- */
+  .login.arena[data-layout="slices"] { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); }
+  .login.arena[data-layout="slices"] .ar-figure { grid-column: 1; grid-row: 2 / 4; }
+  .login.arena[data-layout="slices"] .ar-card { grid-column: 1; grid-row: 3; align-self: end; align-items: flex-start; z-index: 3; padding: 0 0 1vh 1vw; }
+  .login.arena[data-layout="slices"] .ar-portrait { display: none; } /* the strips are the close-ups */
+  .login.arena[data-layout="slices"] .ar-grid { grid-column: 2; grid-row: 2 / 4; position: relative; display: flex; flex-wrap: nowrap; align-items: stretch; max-height: none; overflow: visible; padding: 0 0 2vh 4vw; }
+  .login.arena[data-layout="slices"] .ar-tile:not(.ar-extra) { flex: 1 1 0; min-width: 0; width: auto; height: auto; aspect-ratio: auto; margin: 0 0 0 -4vw; top: 0 !important; transform: none; transition: flex 0.35s cubic-bezier(.2,.8,.2,1); }
+  .login.arena[data-layout="slices"] .ar-tile.on { flex: 0 0 38%; transform: none; }
+  .login.arena[data-layout="slices"] .ar-tile:not(.ar-extra)::before { clip-path: polygon(4vw 0, 100% 0, calc(100% - 4vw) 100%, 0 100%); inset: 0; background: linear-gradient(170deg, var(--ar-edge), color-mix(in srgb, var(--ar-frame) 70%, #000)); }
+  .login.arena[data-layout="slices"] .ar-tile.on::before { background: linear-gradient(170deg, var(--ar-gold), var(--ar-own)); }
+  .login.arena[data-layout="slices"] .ar-tile-in { inset: 3px; clip-path: polygon(calc(4vw - 2px) 0, 100% 0, calc(100% - 4vw + 2px) 100%, 0 100%); background: color-mix(in srgb, var(--ar-plate) 70%, transparent); }
+  .login.arena[data-layout="slices"] .ar-tile-in img { width: 100%; height: 100%; object-fit: cover; }
+  .login.arena[data-layout="slices"] .ar-tile.on .ar-tile-name { font-size: clamp(22px, 4.2vh, 48px); }
+  .login.arena[data-layout="slices"] .ar-grid > .ar-extra { align-self: center; flex: 0 0 auto; margin: 0 0 0 1vw; }
+  .login.arena[data-layout="slices"] .ar-pin, .login.arena[data-layout="slices"] .ar-more { grid-column: 2; grid-row: 2 / 4; align-self: center; z-index: 5; }
+  .login.arena.ar-pinning[data-layout="slices"] .ar-grid { display: flex !important; opacity: 0.3; pointer-events: none; }
 
-  .login.arena[data-layout="hive"] .ar-grid { grid-column: 2; grid-row: 2 / 4; align-self: center; position: relative; display: block; max-height: none; overflow: visible; padding: 0;
-    --hw: min(var(--ar-tile-w), calc(64vh / (var(--rings, 1) * 1.84 + 1.05)), calc(36vw / (var(--rings, 1) * 1.6 + 1.05)));
-    width: calc(var(--hw) * (var(--rings, 1) * 1.6 + 1.05)); height: calc(var(--hw) * (var(--rings, 1) * 1.84 + 1.05)); }
-  .login.arena[data-layout="hive"] .ar-tile { position: absolute; left: calc(50% + var(--hx, 0) * var(--hw)); top: calc(50% + var(--hy, 0) * var(--hw)) !important; width: var(--hw); aspect-ratio: 1.1547; margin: 0; transform: translate(-50%, -50%); --ar-tile-w: var(--hw); }
-  .login.arena[data-layout="hive"] .ar-tile.on { transform: translate(-50%, -50%) scale(1.12); }
-  .login.arena[data-layout="hive"] .ar-tile::before, .login.arena[data-layout="hive"] .ar-tile-in { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
-  .login.arena[data-layout="hive"] .ar-p2 { grid-column: 3; grid-row: 2 / 4; position: relative; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; padding: 0 1vw 1vh 0; pointer-events: none; text-align: right; }
-  .login.arena[data-layout="hive"] .ar-p2 svg { position: absolute; inset: 2vh 0 10vh; margin: auto; height: 86%; fill: color-mix(in srgb, var(--ar-edge) 24%, transparent); transform: scaleX(-1); }
-  .login.arena .ar-p2 small { position: relative; font: italic 900 clamp(14px, 2vh, 22px) var(--ar-font); color: var(--ar-edge); text-shadow: 2px 2px 0 #000; }
-  .login.arena .ar-p2 b { position: relative; font: italic 900 clamp(22px, 4.4vh, 48px)/1 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 3px 4px 0 #120921; animation: arBlink 1.3s steps(1) infinite; }
-  .login.arena[data-layout="hive"] .ar-pin, .login.arena[data-layout="hive"] .ar-more { grid-column: 2 / 4; grid-row: 2 / 4; align-self: center; }
-  .login.arena.ar-pinning[data-layout="hive"] .ar-p2 { visibility: hidden; }
-
-  /* ---------- 4 · Slices: diagonal strips; the chosen one opens up ---------- */
-  .login.arena[data-layout="slices"] { grid-template-columns: minmax(0, 1fr); }
-  .login.arena[data-layout="slices"] .ar-figure { display: none; }
-  .login.arena[data-layout="slices"] .ar-grid { grid-column: 1; grid-row: 1 / 4; z-index: 1; position: relative; display: flex; flex-wrap: nowrap; align-items: stretch; max-height: none; overflow: visible; padding: 0 0 0 5vw; margin-top: calc(-1 * clamp(8px, 1.6vh, 22px)); }
-  .login.arena[data-layout="slices"] .ar-tile:not(.ar-extra) { flex: 1 1 0; min-width: 0; width: auto; height: auto; aspect-ratio: auto; margin: 0 0 0 -5vw; top: 0 !important; transform: none; transition: flex 0.35s cubic-bezier(.2,.8,.2,1); }
-  .login.arena[data-layout="slices"] .ar-tile.on { flex: 0 0 40%; transform: none; }
-  .login.arena[data-layout="slices"] .ar-tile:not(.ar-extra)::before { clip-path: polygon(5vw 0, 100% 0, calc(100% - 5vw) 100%, 0 100%); background: linear-gradient(180deg, color-mix(in srgb, var(--ar-plate) 10%, transparent), color-mix(in srgb, var(--ar-plate) 45%, transparent));
-    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--ar-edge) 60%, transparent); }
-  .login.arena[data-layout="slices"] .ar-tile.on::before { background: linear-gradient(180deg, color-mix(in srgb, var(--ar-own) 8%, transparent), color-mix(in srgb, var(--ar-own) 30%, transparent)); }
-  .login.arena[data-layout="slices"] .ar-tile-fig { clip-path: polygon(5vw 0, 100% 0, calc(100% - 5vw) 100%, 0 100%); }
-  .login.arena[data-layout="slices"] .ar-tile-fig img { object-fit: cover; object-position: 50% 12%; }
-  .login.arena[data-layout="slices"] .ar-tile-fig img:not(.crop) { object-fit: contain; object-position: 50% 100%; }
-  .login.arena[data-layout="slices"] .ar-tile:not(.on) .ar-tile-fig img:not(.crop) { object-fit: cover; object-position: 50% 8%; }
-  .login.arena[data-layout="slices"] .ar-tile:not(.on) .ar-tile-name { writing-mode: vertical-rl; transform: rotate(180deg); left: 50%; right: auto; bottom: 4vh; translate: -50% 0; font-size: clamp(18px, 3.4vh, 38px); }
-  .login.arena[data-layout="slices"] .ar-tile.on .ar-tile-name { display: none; }
-  .login.arena[data-layout="slices"] .ar-card { grid-column: 1; grid-row: 3; align-self: end; justify-self: start; align-items: flex-start; z-index: 3; padding: 0 0 1.4vh 4vw; pointer-events: none; }
-  .login.arena[data-layout="slices"] .ar-pin, .login.arena[data-layout="slices"] .ar-more { grid-column: 1; grid-row: 2 / 4; align-self: center; z-index: 5; }
-  .login.arena.ar-pinning[data-layout="slices"] .ar-grid { display: flex !important; opacity: 0.35; pointer-events: none; }
-
-  /* ---------- 5 · Fighter cards: a fanned hand; press the chosen card to turn it over ---------- */
-  .login.arena[data-layout="cards"] { grid-template-columns: minmax(0, 1fr); }
-  .login.arena[data-layout="cards"] .ar-figure { display: none; }
-  .login.arena[data-layout="cards"] .ar-grid { grid-column: 1; grid-row: 2; position: relative; display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; max-height: none; overflow: visible; padding: 6vh 0 0; }
-  .login.arena[data-layout="cards"] .ar-tile:not(.ar-extra) { --cw: min(calc(var(--ar-tile-w) * 1.3), 16vw, 30vh); width: var(--cw); aspect-ratio: 0.7; margin: 0 calc(var(--cw) * -0.12); top: 0 !important; perspective: 1000px;
-    transform: translateY(calc(var(--depth, 0) * 1.8vh)) rotate(calc(var(--tilt, 0) * 6deg)); transform-origin: 50% 120%; transition: transform 0.3s cubic-bezier(.2,.8,.2,1); }
-  .login.arena[data-layout="cards"] .ar-tile.on { transform: translateY(-5vh) scale(1.1); z-index: 10; }
-  .login.arena[data-layout="cards"] .ar-tile-fig, .login.arena[data-layout="cards"] .ar-tile-back { border-radius: 14px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform 0.55s cubic-bezier(.3,.7,.2,1); }
-  .login.arena[data-layout="cards"] .ar-tile-fig { clip-path: none !important; background: linear-gradient(165deg, color-mix(in srgb, var(--ar-own) 40%, var(--ar-plate)), var(--ar-plate)); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--ar-edge) 70%, #000), 0 14px 30px rgba(0,0,0,0.6); }
-  .login.arena[data-layout="cards"] .ar-tile.on .ar-tile-fig { box-shadow: inset 0 0 0 3px var(--ar-gold), 0 0 30px color-mix(in srgb, var(--ar-own) 60%, transparent); }
-  .login.arena[data-layout="cards"] .ar-tile-fig::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.22) 45%, rgba(255,43,214,0.16) 52%, transparent 64%); pointer-events: none; }
-  .login.arena[data-layout="cards"] .ar-tile-name { left: 9%; right: 9%; bottom: 6%; text-align: left; font-size: clamp(16px, 2.6vh, 28px); color: #fff; }
-  .login.arena[data-layout="cards"] .ar-tile-rank { display: block; position: absolute; left: 9%; top: 5%; font: italic 900 clamp(11px, 1.4vh, 14px) var(--ar-font); text-transform: uppercase; color: var(--ar-gold); text-shadow: 1px 1px 0 #000; pointer-events: none; backface-visibility: hidden; transition: opacity 0.2s; }
-  .login.arena[data-layout="cards"] .ar-tile-back { display: flex; position: absolute; inset: 0; flex-direction: column; gap: 4px; padding: 9%; text-align: left; color: #fff; transform: rotateY(180deg);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--ar-plate) 70%, #3a2a5c), var(--ar-plate)); box-shadow: inset 0 0 0 3px var(--ar-gold); }
-  .login.arena[data-layout="cards"] .ar-tile-back b { font: italic 900 clamp(18px, 2.8vh, 28px) var(--ar-font); text-transform: uppercase; }
-  .login.arena[data-layout="cards"] .ar-tile-back small { font: italic 900 clamp(10px, 1.3vh, 13px) var(--ar-font); text-transform: uppercase; color: var(--ar-gold); }
-  .login.arena[data-layout="cards"] .ar-tile-back dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 10px 0 0; font-size: clamp(11px, 1.5vh, 14px); }
-  .login.arena[data-layout="cards"] .ar-tile-back dt { color: #a99fcb; } .login.arena[data-layout="cards"] .ar-tile-back dd { margin: 0; font-weight: 700; }
-  .login.arena[data-layout="cards"] .ar-tile-back em { margin-top: auto; font-size: 12px; color: #cfc6ea; }
-  .login.arena[data-layout="cards"] .ar-tile.flipped .ar-tile-fig { transform: rotateY(180deg); }
-  .login.arena[data-layout="cards"] .ar-tile.flipped .ar-tile-back { transform: rotateY(360deg); }
-  .login.arena[data-layout="cards"] .ar-tile.flipped .ar-tile-rank { opacity: 0; }
-  .login.arena[data-layout="cards"] .ar-card { grid-column: 1; grid-row: 3; padding-top: 0.4vh; }
-
-  /* ---------- 6 · 16-bit: a pixel grid with a blinking 1P cursor, then a flight to the home stage ---------- */
-  .login.arena[data-layout="pixel"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); --ar-font: 'Press Start 2P', monospace; }
-  .login.arena[data-layout="pixel"] .ar-reticle { display: none; }
-  .login.arena[data-layout="pixel"] .ar-figure { grid-column: 1; grid-row: 2 / 4; }
-  .login.arena[data-layout="pixel"] .ar-portrait { width: calc(min(20vw, 30vh) * var(--ar-cu, 1)); height: auto; aspect-ratio: 1; filter: none; }
-  .login.arena[data-layout="pixel"] .ar-portrait::before { clip-path: none; background: #0b0714; box-shadow: 0 0 0 4px #ff3b3b, 8px 8px 0 4px #000; }
-  .login.arena[data-layout="pixel"] .ar-portrait::after { display: none; }
-  .login.arena[data-layout="pixel"] .ar-portrait-in { inset: 4px; clip-path: none; image-rendering: pixelated; }
-  .login.arena[data-layout="pixel"] .ar-head h1 { font-style: normal; font-size: clamp(14px, 3vh, 30px); }
-  .login.arena[data-layout="pixel"] .ar-grid { grid-column: 2; grid-row: 2 / 4; --pw: min(var(--ar-tile-w), 16vh); display: grid; grid-template-columns: repeat(var(--ar-cols, 4), var(--pw)); gap: calc(var(--pw) * 0.14); justify-content: center; align-content: center; max-height: none; overflow: visible; padding: 14px; }
-  .login.arena[data-layout="pixel"] .ar-tile { width: var(--pw); aspect-ratio: 1; margin: 0; top: 0 !important; transform: none; --ar-tile-w: var(--pw); }
-  .login.arena[data-layout="pixel"] .ar-tile::before { clip-path: none; background: color-mix(in srgb, var(--ar-plate) 70%, transparent); box-shadow: 0 0 0 4px #3a1a5c, 6px 6px 0 4px #000; }
-  .login.arena[data-layout="pixel"] .ar-tile.on::before { background: color-mix(in srgb, var(--ar-plate) 70%, transparent); box-shadow: 0 0 0 4px #ff3b3b, 6px 6px 0 4px #000; }
-  .login.arena[data-layout="pixel"] .ar-tile.on { transform: none; }
-  .login.arena[data-layout="pixel"] .ar-tile-in { clip-path: none; inset: 4px; }
-  .login.arena[data-layout="pixel"] .ar-tile-in img { image-rendering: pixelated; }
-  .login.arena[data-layout="pixel"] .ar-badge { display: block; position: absolute; left: -8px; top: -16px; z-index: 3; padding: 4px 6px; font: 10px/1 'Press Start 2P', monospace; color: #fff; background: #ff3b3b; opacity: 0; pointer-events: none; }
-  .login.arena[data-layout="pixel"] .ar-tile.on .ar-badge { opacity: 1; animation: arBlink 0.7s steps(1) infinite; }
-  .login.arena[data-layout="pixel"] .ar-team { font-style: normal; font-size: 11px; }
-  .login.arena[data-layout="pixel"] .ar-card { grid-column: 3; grid-row: 2 / 4; justify-content: center; }
-  .login.arena[data-layout="pixel"] .ar-pin, .login.arena[data-layout="pixel"] .ar-more { grid-column: 2; grid-row: 2 / 4; align-self: center; }
-  .login.arena[data-layout="pixel"] .ar-name span, .login.arena[data-layout="pixel"] .ar-meta .ar-style, .login.arena[data-layout="pixel"] .ar-stage { font-style: normal; }
-  .login.arena[data-layout="pixel"] .ar-meta .ar-style, .login.arena[data-layout="pixel"] .ar-stage { font-size: 10px; line-height: 1.6; }
-  .login.arena[data-layout="pixel"] .ar-x { font-style: normal; font-size: calc(var(--pw) * 0.22); }
-  .login.arena[data-layout="pixel"] .ar-flight { grid-column: 1 / -1; grid-row: 2 / 4; align-self: center; justify-self: center; z-index: 6; width: min(920px, 80vw); display: flex; flex-direction: column; align-items: center; gap: 2.4vh; cursor: pointer; }
-  .login.arena .ar-flight[hidden] { display: none !important; }
-  .login.arena.ar-flying :is(.ar-grid, .ar-card, .ar-figure) { visibility: hidden; }
-  .login.arena .ar-flight p { margin: 0; font: 16px/1.4 'Press Start 2P', monospace; text-transform: uppercase; color: var(--ar-gold); text-align: center; text-shadow: 3px 3px 0 color-mix(in srgb, var(--ar-frame) 70%, #000); }
-  .login.arena .ar-flight .ar-fl-next { font-size: 12px; color: #fff; }
-  .login.arena .ar-fl-map { position: relative; width: 100%; aspect-ratio: 2.3; background: rgba(27, 61, 143, 0.82); box-shadow: 0 0 0 6px #0b0714, 0 0 0 12px var(--ar-gold); }
-  .login.arena .ar-fl-map i { position: absolute; background: #3ee27a; }
-  .login.arena .ar-fl-map .c1 { left: 8%; top: 18%; width: 22%; height: 40%; clip-path: polygon(10% 0, 90% 10%, 100% 60%, 60% 100%, 20% 80%, 0 30%); }
-  .login.arena .ar-fl-map .c2 { left: 24%; top: 62%; width: 10%; height: 30%; clip-path: polygon(0 0, 100% 10%, 70% 100%, 30% 90%); }
-  .login.arena .ar-fl-map .c3 { left: 44%; top: 14%; width: 16%; height: 34%; clip-path: polygon(0 20%, 60% 0, 100% 30%, 80% 100%, 10% 80%); }
-  .login.arena .ar-fl-map .c4 { left: 46%; top: 50%; width: 12%; height: 36%; clip-path: polygon(10% 0, 100% 10%, 60% 100%, 30% 80%); }
-  .login.arena .ar-fl-map .c5 { left: 62%; top: 12%; width: 28%; height: 44%; clip-path: polygon(0 10%, 70% 0, 100% 40%, 80% 90%, 30% 100%, 10% 50%); }
-  .login.arena .ar-fl-map .path { left: 21%; top: 36%; width: 53%; height: 0; background: none; border-top: 4px dashed var(--ar-gold); transform: rotate(-8deg); transform-origin: 0 0; animation: arPath 1.6s linear both; overflow: hidden; }
-  .login.arena .ar-fl-map .from { left: 21%; top: 36%; width: 16px; height: 16px; margin: -8px; background: #ff3b3b; }
-  .login.arena .ar-fl-map .plane { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; fill: #fff; transform: rotate(80deg); filter: drop-shadow(2px 2px 0 #000); animation: arFly 1.6s linear both; left: 73%; top: 28%; }
-  .login.arena .ar-fl-dest { position: absolute; left: 73%; top: calc(28% + 30px); translate: -50% 0; padding: 6px 10px; font: 11px/1 'Press Start 2P', monospace; text-transform: uppercase; color: #fff; background: color-mix(in srgb, var(--ar-frame) 75%, #000); white-space: nowrap; }
-
-  /* ---------- 7 · P1 vs CPU: your fighter against what you watched last ---------- */
+  /* ---------- P1 vs CPU: your fighter against the poster of what you're in the middle of ---------- */
   .login.arena[data-layout="cpu"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
   .login.arena[data-layout="cpu"] .ar-hp { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 1.2vw; z-index: 4; padding: 0 1vw; }
   .login.arena .ar-hp b { font: italic 900 clamp(14px, 2vh, 22px) var(--ar-font); color: var(--ar-gold); text-shadow: 2px 2px 0 #000; }
@@ -252,7 +158,7 @@
   .login.arena[data-layout="cpu"] .ar-vs { grid-column: 2; grid-row: 3; align-self: center; z-index: 3; pointer-events: none; font: italic 900 clamp(70px, 16vh, 170px)/1 var(--ar-font); color: var(--ar-gold); transform: skewX(-8deg);
     text-shadow: 6px 7px 0 color-mix(in srgb, var(--ar-frame) 70%, #000), 12px 14px 0 #120921; }
   .login.arena[data-layout="cpu"] .ar-cpu { grid-column: 3; grid-row: 3; align-self: center; justify-self: center; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
-  .login.arena .ar-cpu-art { width: min(24vw, 34vh); aspect-ratio: 2 / 3; padding: 3px; background: linear-gradient(130deg, var(--ar-gold), var(--ar-frame), var(--ar-edge)); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
+  .login.arena .ar-cpu-art { width: calc(min(24vw, 34vh) * var(--ar-cpu, 1)); aspect-ratio: 2 / 3; padding: 3px; background: linear-gradient(130deg, var(--ar-gold), var(--ar-frame), var(--ar-edge)); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
   .login.arena .ar-cpu-art img { width: 100%; height: 100%; object-fit: cover; clip-path: inherit; }
   .login.arena .ar-cpu-art b { display: grid; place-items: center; height: 100%; background: color-mix(in srgb, var(--ar-plate) 85%, transparent); clip-path: inherit; font: italic 900 10vh var(--ar-font); color: rgba(255,255,255,0.4); }
   .login.arena .ar-cpu small { font: italic 900 clamp(11px, 1.5vh, 15px) var(--ar-font); text-transform: uppercase; color: var(--ar-edge); text-shadow: 2px 2px 0 #000; }
@@ -262,82 +168,57 @@
   .login.arena[data-layout="cpu"] .ar-pin, .login.arena[data-layout="cpu"] .ar-more { grid-column: 2 / 4; grid-row: 3 / 5; align-self: center; }
   .login.arena.ar-pinning[data-layout="cpu"] :is(.ar-vs, .ar-cpu) { visibility: hidden; }
 
-  /* ---------- 8 · Dossier: the chosen fighter's file ---------- */
-  .login.arena[data-layout="dossier"] { grid-template-columns: minmax(0, 1fr) minmax(0, 30%); }
-  .login.arena[data-layout="dossier"] .ar-figure { grid-column: 2; grid-row: 2 / 4; }
-  .login.arena[data-layout="dossier"] .ar-card { grid-column: 1; grid-row: 2; justify-self: end; align-self: center; position: relative; width: min(1000px, 100%); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
-    column-gap: 3vw; align-items: start; padding: 3vh 3vw; text-align: left;
-    background: linear-gradient(160deg, color-mix(in srgb, var(--ar-plate) 86%, #3a2a5c), color-mix(in srgb, var(--ar-plate) 90%, transparent)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ar-edge) 55%, transparent); }
-  .login.arena[data-layout="dossier"] .ar-portrait { grid-column: 1; grid-row: 1 / 4; width: calc(min(20vw, 38vh) * var(--ar-cu, 1)); aspect-ratio: 0.8; height: auto; margin: 0; }
-  .login.arena[data-layout="dossier"] .ar-name { grid-column: 2; margin: 0; justify-self: start; width: min(560px, 100%); }
-  .login.arena[data-layout="dossier"] :is(.fz-signin, .ar-meta, .ar-stage, .ar-costume, .ar-call) { grid-column: 2; justify-self: start; }
-  .login.arena[data-layout="dossier"] .ar-stage { display: none; } /* the home stage is in the file already */
-  .login.arena .ar-file-no { font: italic 900 clamp(11px, 1.4vh, 14px) var(--ar-font); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ar-edge); }
-  .login.arena[data-layout="dossier"] .ar-meta dl { display: grid; grid-template-columns: max-content 1fr; gap: 1.3vh 2vw; margin: 1.6vh 0 0; font-size: clamp(13px, 1.9vh, 18px); align-items: center; }
-  .login.arena[data-layout="dossier"] .ar-meta dt { font: italic 900 clamp(11px, 1.4vh, 14px) var(--ar-font); text-transform: uppercase; color: #a99fcb; }
-  .login.arena[data-layout="dossier"] .ar-meta dd { margin: 0; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 10px; }
-  .login.arena[data-layout="dossier"] .ar-meta dd.gold { color: var(--ar-gold); }
-  .login.arena .ar-bar-meter { display: inline-block; width: min(16vw, 240px); height: 10px; background: #0b0714; transform: skewX(-20deg); }
-  .login.arena .ar-bar-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--ar-gold), var(--ar-frame)); }
-  .login.arena .ar-stamp { position: absolute; right: 3vw; bottom: 3vh; transform: rotate(-12deg); padding: 6px 16px; border: 4px solid var(--ar-frame); font: italic 900 clamp(16px, 2.6vh, 28px) var(--ar-font); text-transform: uppercase; color: var(--ar-frame); opacity: 0.85; pointer-events: none; }
-  .login.arena[data-layout="dossier"] .ar-grid { grid-column: 1 / -1; grid-row: 3; }
-  .login.arena[data-layout="dossier"] .ar-pin, .login.arena[data-layout="dossier"] .ar-more { grid-column: 1; }
-  .login.arena.ar-pinning[data-layout="dossier"] .ar-card { display: none; }
-  .login.arena.ar-pinning[data-layout="dossier"] .ar-pin { grid-row: 2 / 4; align-self: center; }
 
-  /* The newer layouts: while asking for the password, the chosen profile stays in view. */
-  .login.arena.ar-pinning:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="cards"]) .ar-grid { display: flex !important; visibility: hidden; }
+  /* ---------- Dossier: the full art on the left, the fighter file on the right with the close-up on its right ---------- */
+  .login.arena[data-layout="dossier"] { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
+  .login.arena[data-layout="dossier"] .ar-figure { grid-column: 1; grid-row: 2 / 4; }
+  .login.arena[data-layout="dossier"] .ar-card { grid-column: 2; grid-row: 2; justify-self: start; align-self: center; width: min(960px, 100%); }
+  .login.arena[data-layout="dossier"] .ar-grid { grid-column: 1 / -1; grid-row: 3; }
+  .login.arena[data-layout="dossier"] .ar-pin, .login.arena[data-layout="dossier"] .ar-more { grid-column: 2; grid-row: 2 / 4; align-self: center; }
+  .login.arena.ar-pinning:is([data-layout="dossier"], [data-layout="comic"], [data-layout="magazine"]) .ar-card { display: none; }
+
+  /* The fighter file: name and stats on the left, the close-up on the right. */
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); column-gap: 2.4vw; align-items: start; padding: 3vh 2.6vw; text-align: left;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ar-plate) 86%, #3a2a5c), color-mix(in srgb, var(--ar-plate) 90%, transparent)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ar-edge) 55%, transparent); }
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-card > :not(.ar-portrait, .ar-stamp) { grid-column: 1; justify-self: start; }
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-portrait { grid-column: 2; grid-row: 1 / 6; width: calc(min(17vw, 34vh) * var(--ar-cu, 1)); aspect-ratio: 0.8; height: auto; margin: 0; }
+  .login.arena[data-layout="comic"] .ar-portrait { width: calc(min(11vw, 24vh) * var(--ar-cu, 1)); }
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-name { margin: 0; width: min(520px, 100%); }
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-stage { display: none; } /* the home stage is in the file already */
+  .login.arena[data-layout="dossier"] .ar-stamp { right: calc(min(17vw, 34vh) * var(--ar-cu, 1) + 4.4vw); bottom: 2.4vh; }
+  .login.arena[data-layout="comic"] .ar-stamp { right: 1.4vw; bottom: 1.6vh; font-size: clamp(12px, 1.8vh, 18px); padding: 4px 10px; }
 }
 
-/* ---------- phones (and tall windows): every newer layout as a column with a strip of fighters ---------- */
+/* ---------- phones (and tall windows) ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .login.arena:is([data-layout="lineup"], [data-layout="slices"], [data-layout="carousel"], [data-layout="cards"]) .ar-grid { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end; gap: 8px; overflow-x: auto; overflow-y: visible; max-height: none; padding: 0 4vw 12px; position: relative; }
-  .login.arena:is([data-layout="lineup"], [data-layout="slices"], [data-layout="carousel"], [data-layout="cards"]) .ar-tile:not(.ar-extra) { position: relative; left: auto; bottom: auto; top: 0 !important; flex: 0 0 32vw; width: auto; height: 42vh; aspect-ratio: auto; margin: 0; transform: none !important; opacity: 1 !important; }
-  .login.arena:is([data-layout="lineup"], [data-layout="slices"], [data-layout="carousel"], [data-layout="cards"]) .ar-tile.on { flex-basis: 40vw; }
-  .login.arena[data-layout="cards"] .ar-tile:not(.ar-extra) { height: auto; aspect-ratio: 0.7; }
-  .login.arena[data-layout="cards"] .ar-tile-fig { clip-path: none !important; border-radius: 12px; background: linear-gradient(165deg, color-mix(in srgb, var(--ar-own) 40%, var(--ar-plate)), var(--ar-plate)); box-shadow: inset 0 0 0 3px var(--ar-edge); }
-  .login.arena:is([data-layout="lineup"], [data-layout="slices"], [data-layout="carousel"], [data-layout="cards"]) .ar-grid > .ar-extra { position: relative; right: auto !important; flex: 0 0 26vw; align-self: center; }
-  .login.arena:is([data-layout="lineup"], [data-layout="slices"], [data-layout="carousel"], [data-layout="cards"], [data-layout="pixel"], [data-layout="cpu"], [data-layout="hive"]) .ar-portrait { height: calc(min(17vh, 40vw) * var(--ar-cu, 1)); width: auto; }
-  .login.arena[data-layout="hive"] .ar-grid { position: relative; display: block; justify-self: center; overflow: visible; max-height: none; padding: 0;
-    --hw: min(var(--ar-tile-w), calc(88vw / (var(--rings, 1) * 1.6 + 1.05))); width: calc(var(--hw) * (var(--rings, 1) * 1.6 + 1.05)); height: calc(var(--hw) * (var(--rings, 1) * 1.84 + 1.05)); }
-  .login.arena[data-layout="hive"] .ar-tile { position: absolute; left: calc(50% + var(--hx, 0) * var(--hw)); top: calc(50% + var(--hy, 0) * var(--hw)) !important; width: var(--hw); aspect-ratio: 1.1547; margin: 0; transform: translate(-50%, -50%); --ar-tile-w: var(--hw); }
-  .login.arena[data-layout="hive"] .ar-tile.on { transform: translate(-50%, -50%) scale(1.1); }
-  .login.arena[data-layout="hive"] .ar-tile::before, .login.arena[data-layout="hive"] .ar-tile-in { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
-  .login.arena[data-layout="hive"] .ar-p2 { display: none; }
-  .login.arena[data-layout="pixel"] { --ar-font: 'Press Start 2P', monospace; }
-  .login.arena[data-layout="pixel"] .ar-head h1 { font-style: normal; font-size: min(4.6vw, 22px); }
-  .login.arena[data-layout="pixel"] .ar-grid { display: grid; grid-template-columns: repeat(3, min(var(--ar-tile-w), 24vw)); gap: 4vw; justify-content: center; max-height: none; }
-  .login.arena[data-layout="pixel"] .ar-tile { width: min(var(--ar-tile-w), 24vw); aspect-ratio: 1; margin: 0; top: 0 !important; transform: none; }
-  .login.arena[data-layout="pixel"] .ar-tile::before, .login.arena[data-layout="pixel"] .ar-tile-in { clip-path: none; }
-  .login.arena[data-layout="pixel"] .ar-tile.on::before { box-shadow: 0 0 0 3px #ff3b3b; }
-  .login.arena[data-layout="pixel"] :is(.ar-name span, .ar-meta .ar-style) { font-style: normal; }
-  .login.arena[data-layout="pixel"] .ar-flight { grid-column: 1; grid-row: 2 / 4; align-self: center; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 2vh; }
-  .login.arena .ar-flight[hidden] { display: none !important; }
-  .login.arena .ar-flight p { margin: 0; font: 11px/1.5 'Press Start 2P', monospace; color: var(--ar-gold); text-align: center; text-transform: uppercase; }
-  .login.arena .ar-fl-map { display: none; }
+  .login.arena:is([data-layout="slices"], [data-layout="carousel"]) .ar-grid { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end; gap: 8px; overflow-x: auto; overflow-y: visible; max-height: none; padding: 0 4vw 12px; position: relative; }
+  .login.arena:is([data-layout="slices"], [data-layout="carousel"]) .ar-tile:not(.ar-extra) { position: relative; left: auto; bottom: auto; top: 0 !important; flex: 0 0 30vw; width: auto; height: 30vh; aspect-ratio: auto; margin: 0; transform: none !important; opacity: 1 !important; }
+  .login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra) { height: 42vh; flex-basis: 32vw; }
+  .login.arena:is([data-layout="slices"], [data-layout="carousel"]) .ar-tile.on { flex-basis: 40vw; }
+  .login.arena:is([data-layout="slices"], [data-layout="carousel"]) .ar-grid > .ar-extra { position: relative; right: auto !important; flex: 0 0 26vw; align-self: center; }
+  .login.arena[data-layout="slices"] .ar-tile-in { inset: 3px; clip-path: none; } .login.arena[data-layout="slices"] .ar-tile-in img { width: 100%; height: 100%; object-fit: cover; }
+  .login.arena[data-layout="slices"] .ar-tile:not(.ar-extra)::before { clip-path: none; inset: 0; }
+  .login.arena[data-layout="carousel"] .ar-figure { display: none; }
+  .login.arena:is([data-layout="carousel"], [data-layout="cpu"]) .ar-portrait { height: calc(min(17vh, 40vw) * var(--ar-cu, 1)); width: auto; }
+  .login.arena[data-layout="slices"] .ar-portrait { display: none; }
   .login.arena[data-layout="cpu"] :is(.ar-hp, .ar-vs) { display: none; }
   .login.arena[data-layout="cpu"] .ar-cpu { grid-column: 1; grid-row: 2; justify-self: end; align-self: start; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
-  .login.arena[data-layout="cpu"] .ar-cpu-art { width: 24vw; aspect-ratio: 2 / 3; padding: 2px; background: linear-gradient(130deg, var(--ar-gold), var(--ar-edge)); }
+  .login.arena[data-layout="cpu"] .ar-cpu-art { width: calc(24vw * var(--ar-cpu, 1)); aspect-ratio: 2 / 3; padding: 2px; background: linear-gradient(130deg, var(--ar-gold), var(--ar-edge)); }
   .login.arena[data-layout="cpu"] .ar-cpu-art :is(img, b) { width: 100%; height: 100%; object-fit: cover; display: grid; place-items: center; font: italic 900 8vw var(--ar-font); color: rgba(255,255,255,0.45); background: var(--ar-plate); }
   .login.arena[data-layout="cpu"] .ar-cpu small { font-size: 10px; text-transform: uppercase; color: var(--ar-edge); }
   .login.arena[data-layout="cpu"] .ar-cpu > b { max-width: 40vw; font: italic 900 15px var(--ar-font); text-transform: uppercase; }
-  .login.arena[data-layout="cpu"] .ar-card { align-items: flex-start; }
-  .login.arena[data-layout="dossier"] .ar-card { position: relative; padding: 14px; background: color-mix(in srgb, var(--ar-plate) 85%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ar-edge) 50%, transparent); }
-  .login.arena[data-layout="dossier"] .ar-meta dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 8px 0 0; font-size: 13px; text-align: left; }
-  .login.arena[data-layout="dossier"] .ar-meta dt { color: #a99fcb; } .login.arena[data-layout="dossier"] .ar-meta dd { margin: 0; font-weight: 700; }
+  .login.arena[data-layout="cpu"] .ar-card { align-items: flex-start; padding-right: 30vw; }
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-card { position: relative; padding: 14px; background: color-mix(in srgb, var(--ar-plate) 85%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ar-edge) 50%, transparent); }
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-meta dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 8px 0 0; font-size: 13px; text-align: left; }
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-meta dt { color: #a99fcb; } .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-meta dd { margin: 0; font-weight: 700; }
   .login.arena .ar-bar-meter { display: none; }
   .login.arena .ar-stamp { position: absolute; right: 10px; top: 10px; transform: rotate(-12deg); padding: 3px 8px; border: 3px solid var(--ar-frame); font: italic 900 11px var(--ar-font); text-transform: uppercase; color: var(--ar-frame); }
   .login.arena .ar-keys { grid-template-columns: repeat(4, auto); }
+  .login.arena .ar-key { width: 50px; height: 50px; }
   /* The timer sits in the middle of the bottom bar, in place of the emblem. */
   .login.arena > .ar-timer { top: auto; bottom: calc(clamp(8px, 1.4vh, 18px) + clamp(50px, 9vh, 90px) / 2); transform: translate(-50%, 50%); }
   .login.arena:has(> .ar-timer) .ar-emblem { visibility: hidden; }
   .login.arena .ar-timer b { font-size: 26px; }
-  .login.arena[data-layout="slices"] .ar-tile:not(.ar-extra)::before { display: none; }
-  .login.arena:is([data-layout="lineup"], [data-layout="carousel"], [data-layout="slices"], [data-layout="cards"]) .ar-figure { display: none; }
-  .login.arena[data-layout="pixel"] .ar-costume b { font-size: 10px; }
-  .login.arena[data-layout="pixel"] .ar-btn span { font-size: 12px; }
-  .login.arena[data-layout="cpu"] .ar-card { padding-right: 30vw; }
-  .login.arena .ar-key { width: 50px; height: 50px; }
 }
 
 /* ---------- after signing in: a VS loading screen or a victory pose ---------- */
@@ -386,13 +267,13 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 .ts-coin-line[hidden], .ts-credits[hidden] { display: none; }
 .titlescreen.ts-pressed .ts-coin-line { animation: none; opacity: 0; transition: opacity 0.2s; }
 
+
 /* ======================================================================================================
    Showcase layouts: set pieces built to show off both pictures (the full-length art and the close-up).
    The screen's own art and close-up are moved into each set piece's places, so every Studio adjustment
    (position, size, zoom, mirror, see-through) still applies. Set pieces are framed objects over the
    sign-in background; none of them fills the screen.
    ====================================================================================================== */
-@keyframes arReveal { from { transform: scale(0.14); opacity: 0; filter: brightness(3); } 60% { filter: brightness(1.4); } to { transform: none; } }
 @keyframes arHolo { from { background-position: 150% 0; } to { background-position: -150% 0; } }
 @keyframes arGlow { 50% { box-shadow: 0 0 34px color-mix(in srgb, var(--ar-own) 90%, transparent), inset 0 0 0 3px var(--ar-gold); } }
 
@@ -406,37 +287,24 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 .login.arena .ar-set [data-fill] { overflow-wrap: anywhere; }
 
 /* Every showcase layout: the set piece on the left, the name and stats on the right, the tiles along the bottom. */
-.login.arena.ar-setlook, .login.arena[data-layout="reveal"] { grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); }
+.login.arena.ar-setlook { grid-template-columns: minmax(0, 1fr) minmax(360px, 42%); }
 .login.arena.ar-setlook > .ar-set { grid-column: 1; grid-row: 2; z-index: 1; container-type: size; }
-.login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-card { grid-column: 2; grid-row: 2; align-self: center; z-index: 3; }
-.login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-grid { grid-column: 1 / -1; grid-row: 3; }
-.login.arena:is(.ar-setlook, [data-layout="reveal"]) :is(.ar-pin, .ar-more) { grid-column: 2; grid-row: 2 / 4; align-self: center; z-index: 6; }
-.login.arena.ar-pinning:is(.ar-setlook, [data-layout="reveal"]) .ar-card { display: none; }
+.login.arena.ar-setlook .ar-card { grid-column: 2; grid-row: 2; align-self: center; z-index: 3; }
+.login.arena.ar-setlook .ar-grid { grid-column: 1 / -1; grid-row: 3; }
+.login.arena.ar-setlook :is(.ar-pin, .ar-more) { grid-column: 2; grid-row: 2 / 4; align-self: center; z-index: 6; }
+.login.arena.ar-pinning.ar-setlook .ar-card { display: none; }
 
-/* ---------- Eye strip: a band with the close-up zoomed in on the eyes, the full art behind ---------- */
-.login.arena[data-layout="eyes"] > .ar-set { grid-column: 1 / -1; container-type: normal; }
-.login.arena .ar-set-eyes .ar-slot-full { position: absolute; left: 0; top: 0; bottom: 0; width: 58%; }
-.ar-set-eyes .ar-eyes { position: absolute; left: -2%; right: -2%; top: 24%; height: 21%; z-index: 2; overflow: hidden; transform: skewY(-4deg);
-  background: color-mix(in srgb, var(--ar-plate) 70%, transparent); box-shadow: 0 -4px 0 var(--ar-own), 0 4px 0 var(--ar-edge), 0 14px 34px rgba(0,0,0,0.5); }
-.ar-set-eyes .ar-eyes-in { position: absolute; inset: -12% 0; overflow: hidden; transform: skewY(4deg); }
-.ar-set-eyes .ar-eyes-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ar-set-eyes .ar-eyes::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 4px), linear-gradient(90deg, transparent 55%, color-mix(in srgb, var(--ar-own) 40%, transparent)); }
-.ar-set-eyes .ar-eyes-name { position: absolute; right: 4%; bottom: 10%; z-index: 1; transform: skewY(4deg); font: italic 900 clamp(28px, 6.4vh, 70px)/1 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 4px 4px 0 #120921; }
-.login.arena[data-layout="eyes"] .ar-card { align-self: end; padding-bottom: 1.6vh; }
-.login.arena[data-layout="eyes"] .ar-card .ar-portrait { height: auto; width: calc(min(20vw, 30vh) * var(--ar-cu, 1)); }
 
 /* ---------- Comic cover: the full art as the cover star, the close-up in the corner box ---------- */
 .ar-set-comic { display: grid; place-items: center; }
-.ar-cv { --cw: min(100cqw, 66cqh); position: relative; width: var(--cw); aspect-ratio: 2 / 3; overflow: hidden;
+.ar-cv { --cw: calc(min(100cqw, 66cqh) * var(--ar-cover, 1)); position: relative; width: var(--cw); aspect-ratio: 2 / 3; overflow: hidden;
   background: radial-gradient(color-mix(in srgb, var(--ar-own) 38%, transparent) 1.2px, transparent 1.9px) 0 0 / 9px 9px, linear-gradient(170deg, color-mix(in srgb, var(--ar-own) 28%, rgba(14, 9, 24, 0.5)), rgba(14, 9, 24, 0.72));
   box-shadow: 0 0 0 4px #f4ecd8, 0 0 0 7px #120921, 12px 14px 0 7px rgba(0,0,0,0.45); }
 .ar-cv-art { position: absolute !important; left: 0; right: 0; top: 16%; bottom: 0; overflow: hidden; }
 .ar-cv-mast { position: absolute; left: 25%; right: 0; top: 0; height: 16%; display: flex; flex-direction: column; justify-content: center; padding-left: 5%; background: linear-gradient(90deg, #e0218f, #a3165f); z-index: 2; }
 .ar-cv-mast b { font: italic 900 calc(var(--cw) * 0.12)/0.85 var(--ar-font); text-transform: uppercase; color: #ffc857; text-shadow: 3px 3px 0 #120921; letter-spacing: -0.01em; }
 .ar-cv-mast span { font: italic 900 calc(var(--cw) * 0.045)/1 var(--ar-font); text-transform: uppercase; letter-spacing: 0.3em; color: #fff; }
-.ar-cv-box { position: absolute !important; left: 0; top: 0; width: 25%; height: 16%; z-index: 3; background: #120921; box-shadow: inset 0 0 0 3px #f4ecd8; }
-.ar-cv-box > .ar-portrait { inset: 3px !important; }
+.ar-cv-box { position: absolute; left: 0; top: 0; width: 25%; height: 16%; z-index: 3; overflow: hidden; background: #120921; box-shadow: inset 0 0 0 3px #f4ecd8; }
 .ar-cv-issue { position: absolute; left: 3%; top: 17%; z-index: 2; font: italic 900 calc(var(--cw) * 0.04) var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 2px 2px 0 #120921; }
 .ar-cv-price { position: absolute; right: 3%; top: 17%; z-index: 2; font: italic 900 calc(var(--cw) * 0.04) var(--ar-font); color: #fff; text-shadow: 2px 2px 0 #120921; }
 .ar-cv-burst { position: absolute; right: 4%; top: 24%; z-index: 2; width: calc(var(--cw) * 0.3); aspect-ratio: 1; display: grid; place-items: center; box-sizing: border-box; padding: 6%; text-align: center; transform: rotate(12deg);
@@ -445,98 +313,13 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 .ar-cv-title { position: absolute; left: 4%; right: 4%; bottom: 8%; z-index: 2; font: italic 900 calc(var(--cw) * 0.15)/0.88 var(--ar-font); text-transform: uppercase; color: #fff; -webkit-text-stroke: 2px #120921; text-shadow: 5px 5px 0 #120921; }
 .ar-cv-tag { position: absolute; left: 4%; bottom: 3%; z-index: 2; font: italic 900 calc(var(--cw) * 0.036) var(--ar-font); text-transform: uppercase; color: #ffc857; text-shadow: 2px 2px 0 #120921; }
 
-/* ---------- Jumbotron: the close-up on a big screen above the full art on a lit stage ---------- */
-.ar-set-jumbo { display: flex; flex-direction: column; align-items: center; }
-.ar-jt { position: relative; z-index: 2; height: 36%; aspect-ratio: 16 / 9; max-width: 92%; box-sizing: border-box; padding: 1.4%; background: #0d0a14; border-radius: 8px;
-  box-shadow: 0 0 0 3px #2a1f3d, 0 0 44px color-mix(in srgb, var(--ar-own) 40%, transparent); outline: 4px dotted var(--ar-gold); outline-offset: 5px; }
-.ar-jt-screen { width: 100%; height: 100%; overflow: hidden; background: #000; border-radius: 3px; }
-.ar-jt-screen::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 2px, transparent 2px 4px), radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0,0,0,0.5)); }
-.ar-jt-label { position: absolute; left: 50%; bottom: -16px; z-index: 3; transform: translateX(-50%) skewX(-10deg); padding: 3px 16px; white-space: nowrap; font: italic 900 clamp(13px, 2vh, 20px) var(--ar-font); text-transform: uppercase; color: #fff; background: var(--ar-frame); box-shadow: 3px 3px 0 #120921; }
-.ar-jt-stage { position: relative; flex: 1; width: 100%; min-height: 0; margin-top: 1.4vh; }
-.login.arena .ar-jt-stage .ar-slot-full { position: absolute; inset: 2% 18% 5%; }
-.ar-jt-beam { position: absolute; top: -12%; bottom: 0; width: 42%; pointer-events: none; background: linear-gradient(rgba(255,255,255,0.18), transparent 92%); }
-.ar-jt-beam.l { left: 6%; clip-path: polygon(0 0, 14% 0, 100% 100%, 48% 100%); }
-.ar-jt-beam.r { right: 6%; clip-path: polygon(86% 0, 100% 0, 52% 100%, 0 100%); }
-.ar-jt-floor { position: absolute; left: 14%; right: 14%; bottom: 0; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--ar-own) 60%, transparent), transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ar-edge) 40%, transparent); }
-
-/* ---------- Character intro: the full art, and the close-up on a TV beside the stats ---------- */
-.ar-set-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2vw; }
-.ar-set-intro > .ar-slot-full { height: 100%; }
-.ar-tv { position: relative; width: min(28vw, 60cqh); aspect-ratio: 1.3; box-sizing: border-box; padding: 6% 20% 6% 6%; border-radius: 22px;
-  background: linear-gradient(160deg, #5a3f2a, #2c1d12); box-shadow: inset 0 0 0 4px #1a120b, inset 0 6px 0 rgba(255,255,255,0.08), 0 16px 40px rgba(0,0,0,0.6); }
-.ar-tv-screen { width: 100%; height: 100%; overflow: hidden; background: #000; border-radius: 16% / 12%; box-shadow: 0 0 0 6px #0d0906; }
-.ar-tv-screen::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(160deg, rgba(255,255,255,0.18), transparent 35%), repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 2px, transparent 2px 4px), radial-gradient(ellipse, transparent 55%, rgba(0,0,0,0.6)); }
-.ar-tv-side { position: absolute; right: 4%; top: 12%; bottom: 12%; width: 11%; display: flex; flex-direction: column; align-items: center; gap: 12%; }
-.ar-tv-side i { width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #c9b08a, #6b5236); box-shadow: 0 3px 0 #1a120b; }
-.ar-tv-side span { flex: 1; width: 80%; background: repeating-linear-gradient(0deg, #1a120b 0 3px, transparent 3px 7px); }
-.ar-tv-rec { position: absolute; left: 6%; bottom: -1.9em; font: italic 900 clamp(11px, 1.5vh, 15px) var(--ar-font); letter-spacing: 0.12em; text-transform: uppercase; color: #ff3b3b; text-shadow: 1px 1px 0 #000; }
-
-/* ---------- Health bar HUD: the close-up at the end of a big health bar, the full art below ---------- */
-.ar-set-hud { display: flex; flex-direction: column; }
-.ar-hud-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 1.2vw; height: clamp(80px, 17vh, 170px); padding-right: 1vw; }
-.ar-hud-face { height: 100%; aspect-ratio: 1; flex: none; background: var(--ar-plate); clip-path: polygon(0 0, 100% 0, 100% 76%, 76% 100%, 0 100%); }
-.ar-hud-face::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; box-shadow: inset 0 0 0 4px var(--ar-gold); }
-.ar-hud-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.8vh; }
-.ar-hud-name { font: italic 900 clamp(20px, 3.8vh, 42px)/1 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #120921; }
-.ar-hud-life { display: block; height: clamp(16px, 3.4vh, 34px); background: rgba(10, 6, 18, 0.75); transform: skewX(-20deg); box-shadow: inset 0 0 0 3px rgba(255,255,255,0.22), 0 0 0 2px #120921; }
-.ar-hud-life > i { display: block; height: 100%; width: 100%; background: linear-gradient(#ffe08a, var(--ar-gold) 50%, #ff6a3d); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.25); }
-.ar-hud-row { display: flex; align-items: center; gap: 12px; font: italic 900 clamp(11px, 1.5vh, 15px) var(--ar-font); text-transform: uppercase; color: var(--ar-edge); text-shadow: 1px 1px 0 #000; }
-.ar-hud-super { display: block; width: 55%; height: 10px; background: rgba(10, 6, 18, 0.75); transform: skewX(-20deg); box-shadow: 0 0 0 2px #120921; }
-.ar-hud-super > i { display: block; height: 100%; background: linear-gradient(90deg, var(--ar-edge), #3b82f6); }
-.ar-hud-time { font: italic 900 clamp(34px, 7vh, 76px)/1 var(--ar-font); color: #fff; text-shadow: 3px 3px 0 #120921; }
-.ar-set-hud > .ar-slot-full { flex: 1; }
-
-/* ---------- Cabinet art: the close-up on the glowing marquee, the full art painted down the side ---------- */
-.ar-set-cabinet { display: grid; place-items: center; }
-.ar-cab { --cw: min(100cqw, 84cqh); position: relative; width: var(--cw); aspect-ratio: 0.84; display: grid; grid-template-columns: 36% 64%; }
-.ar-cab-side { clip-path: polygon(0 7%, 100% 0, 100% 100%, 0 95%); overflow: hidden; background: linear-gradient(90deg, rgba(14, 9, 24, 0.82), color-mix(in srgb, var(--ar-own) 30%, rgba(14, 9, 24, 0.72))); box-shadow: inset -3px 0 0 #3a2a5c; }
-.ar-cab-front { position: relative; display: grid; grid-template-rows: 19% 40% 15% 1fr; gap: 2.4%; box-sizing: border-box; padding: 4% 6%; background: linear-gradient(180deg, rgba(29, 20, 48, 0.94), rgba(15, 10, 24, 0.94)); box-shadow: inset 0 0 0 3px #3a2a5c; }
-.ar-cab-marquee { overflow: hidden; background: #000; box-shadow: 0 0 22px color-mix(in srgb, var(--ar-own) 70%, transparent), inset 0 0 0 3px var(--ar-gold); animation: arGlow 2.4s ease-in-out infinite; }
-.ar-cab-marquee > .ar-portrait { inset: 3px !important; }
-.ar-cab-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%; text-align: center; border-radius: 10% / 14%; background: radial-gradient(#1b3d8f, #070512); box-shadow: inset 0 0 0 6px #05030a, inset 0 0 40px #000; }
-.ar-cab-screen b { font: italic 900 calc(var(--cw) * 0.075)/1 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #a3165f; }
-.ar-cab-screen small { font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; color: #ffc857; }
-.ar-cab-screen span { font: italic 900 calc(var(--cw) * 0.026) var(--ar-font); text-transform: uppercase; letter-spacing: 0.2em; color: #fff; animation: arBlink 1.2s steps(1) infinite; }
-.ar-cab-panel { display: flex; align-items: center; gap: 6%; padding: 0 8%; background: linear-gradient(#2a1f3d, #16101f); transform: perspective(300px) rotateX(24deg); box-shadow: inset 0 0 0 2px #3a2a5c; }
-.ar-cab-panel i { display: block; aspect-ratio: 1; border-radius: 50%; }
-.ar-cab-panel .stick { width: 9%; background: radial-gradient(circle at 40% 35%, #ff7a7a, #c11); box-shadow: 0 6px 0 #222; margin-right: 6%; }
-.ar-cab-panel .b { width: 10%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3), 0 3px 0 #05030a; }
-.ar-cab-coin { display: flex; align-items: center; justify-content: center; gap: 12%; }
-.ar-cab-coin i { width: 11%; height: 34%; background: #0b0714; box-shadow: inset 0 0 0 2px var(--ar-gold); }
-
-/* ---------- Zoom-in reveal: close-up tiles; picking one zooms out to the full art with a flash ---------- */
-.login.arena[data-layout="reveal"] .ar-figure { grid-column: 1; grid-row: 2; }
-.login.arena[data-layout="reveal"] .ar-figure.rv { animation: arReveal 0.55s cubic-bezier(.2,.9,.2,1) both; transform-origin: var(--ox, 50%) var(--oy, 100%); }
-.login.arena[data-layout="reveal"] .ar-portrait { display: none; } /* the close-ups are the tiles */
-.login.arena[data-layout="reveal"] .ar-grid { --ar-tile-w: calc(var(--ar-tile-w0, 150px) * 1.25); }
-.login.arena[data-layout="reveal"] > .ar-flash { grid-column: 1; grid-row: 2 / 4; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 60%, #fff, transparent 70%); }
-.login.arena[data-layout="reveal"] > .ar-flash.rv { animation: arOFlash 0.45s ease-out both; }
-
-/* ---------- Fighter license: the close-up as the photo, the full art faded behind ---------- */
-.ar-set-license { display: grid; place-items: center; }
-.ar-lic { --cw: min(100cqw, 150cqh); position: relative; width: var(--cw); aspect-ratio: 1.586; overflow: hidden; box-sizing: border-box; padding: 4% 4.5%; border-radius: calc(var(--cw) * 0.04);
-  display: grid; grid-template-columns: 28% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 5%; color: #fff;
-  background: linear-gradient(135deg, rgba(235, 228, 250, 0.16), rgba(40, 26, 64, 0.62) 45%, rgba(14, 9, 24, 0.75)); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35), 0 20px 50px rgba(0,0,0,0.55); }
-.ar-lic-ghost { position: absolute !important; top: 0; bottom: 0; right: -6%; width: 62%; pointer-events: none; }
-.ar-lic-ghost > .ar-figure { opacity: calc(0.24 * var(--fo, 1)) !important; }
-.ar-lic header { position: relative; grid-column: 1 / -1; display: flex; align-items: baseline; gap: 3%; padding-bottom: 2.4%; border-bottom: 2px solid var(--ar-edge); }
-.ar-lic header b { font: italic 900 calc(var(--cw) * 0.055)/1 var(--ar-font); text-transform: uppercase; color: var(--ar-gold); }
-.ar-lic header span { font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; letter-spacing: 0.2em; }
-.ar-lic header em { margin-left: auto; font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; color: #cfc6ea; }
-.ar-lic header em b { font-size: 2em; }
-.ar-lic-photo { grid-row: 2 / 4; align-self: start; margin-top: 10%; aspect-ratio: 0.8; overflow: hidden; background: #120921; box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(0,0,0,0.5); }
-.ar-lic-dl { position: relative; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4% 5%; align-content: center; margin: 0; font-size: calc(var(--cw) * 0.032); }
-.ar-lic-dl dt { font: italic 900 0.78em var(--ar-font); text-transform: uppercase; letter-spacing: 0.08em; color: #a99fcb; }
-.ar-lic-dl dd { margin: 0; font-weight: 800; text-shadow: 0 1px 3px #000; }
-.ar-lic-sig { position: relative; grid-column: 2; font: italic 400 calc(var(--cw) * 0.06)/1 'Brush Script MT', 'Segoe Script', cursive; color: #fffbe8; opacity: 0.85; }
-.ar-lic-no { position: absolute; right: 4.5%; bottom: 4%; font: 700 calc(var(--cw) * 0.024) ui-monospace, monospace; letter-spacing: 0.2em; color: #cfc6ea; }
-.ar-lic-bar { position: absolute; right: 4.5%; bottom: 9%; width: 26%; height: 9%; opacity: 0.6; background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 5px, transparent 5px 8px, #fff 8px 11px, transparent 11px 13px); }
-.ar-lic-holo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 43, 214, 0.18) 45%, rgba(34, 211, 238, 0.18) 52%, transparent 62%); background-size: 250% 100%; animation: arHolo 6s linear infinite; }
+/* The comic's corner box holds a copy of the close-up. */
+.ar-cv-box :is(img, b) { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: cover; }
+.ar-cv-box b { display: grid; place-items: center; font: italic 900 calc(var(--cw) * 0.1) var(--ar-font); color: #fff; }
 
 /* ---------- Magazine cover: the full art as the cover shot, the close-up beside "Player of the Month" ---------- */
 .ar-set-magazine { display: grid; place-items: center; }
-.ar-mag { --cw: min(100cqw, 76cqh); position: relative; width: var(--cw); aspect-ratio: 0.76; overflow: hidden;
+.ar-mag { --cw: calc(min(100cqw, 76cqh) * var(--ar-cover, 1)); position: relative; width: var(--cw); aspect-ratio: 0.76; overflow: hidden;
   background: linear-gradient(180deg, rgba(14, 9, 24, 0.22), rgba(14, 9, 24, 0.62)); box-shadow: 0 0 0 3px #fff, 14px 16px 0 3px rgba(0,0,0,0.4); }
 .ar-mag-mast { position: absolute; left: 4%; right: 4%; top: 2%; z-index: 0; font: italic 900 calc(var(--cw) * 0.21)/0.85 var(--ar-font); text-transform: uppercase; letter-spacing: -0.02em; color: var(--ar-frame); text-shadow: 4px 4px 0 #120921; }
 .ar-mag-mast small { display: block; margin-top: 1%; font: 800 calc(var(--cw) * 0.026)/1 var(--font-display); letter-spacing: 0.14em; color: #fff; text-shadow: 0 1px 3px #000; }
@@ -553,19 +336,51 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 .ar-mag-pom b { display: block; font: italic 900 calc(var(--cw) * 0.1)/0.9 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #120921; }
 .ar-mag-bar { position: absolute; right: 4%; bottom: 4%; z-index: 2; width: 16%; height: 7%; background: #fff repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 5px, transparent 5px 8px); box-shadow: 0 0 0 3px #fff; }
 
-/* Phones: the set piece on top, then the name, the tiles and the buttons. */
+.ar-mag-face :is(img, b) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.ar-mag-face { position: relative; }
+.ar-mag-face b { display: grid; place-items: center; font: italic 900 calc(var(--cw) * 0.08) var(--ar-font); color: #fff; }
+/* The art inside the covers has its own size (Studio: Image inside the cover). */
+.login.arena :is(.ar-cv-art, .ar-mag-art) { --ar-fig: var(--ar-cover-art, 1); }
+
+/* ---------- the fighter license (beside the magazine cover) ---------- */
+.login.arena[data-layout="magazine"] .ar-card { container-type: inline-size; width: 100%; }
+.login.arena[data-layout="magazine"] .ar-card :is(.ar-portrait, .ar-name) { display: none; } /* the license has the photo and the name */
+.login.arena .ar-lic-wrap { width: 100%; margin-bottom: 1.4vh; }
+/* ---------- Fighter license: the close-up as the photo, the full art faded behind ---------- */
+.ar-lic { --cw: 100cqw; position: relative; width: var(--cw); aspect-ratio: 1.586; overflow: hidden; box-sizing: border-box; padding: 4% 4.5%; border-radius: calc(var(--cw) * 0.04);
+  display: grid; grid-template-columns: 28% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 5%; color: #fff;
+  background: linear-gradient(135deg, rgba(235, 228, 250, 0.16), rgba(40, 26, 64, 0.62) 45%, rgba(14, 9, 24, 0.75)); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35), 0 20px 50px rgba(0,0,0,0.55); }
+.ar-lic-ghost { position: absolute; top: 4%; bottom: 0; right: -4%; width: 56%; display: flex; justify-content: center; pointer-events: none; opacity: 0.24; }
+.ar-lic-ghost img { height: 100%; width: auto; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.ar-lic header { position: relative; grid-column: 1 / -1; display: flex; align-items: baseline; gap: 3%; padding-bottom: 2.4%; border-bottom: 2px solid var(--ar-edge); }
+.ar-lic header b { font: italic 900 calc(var(--cw) * 0.055)/1 var(--ar-font); text-transform: uppercase; color: var(--ar-gold); }
+.ar-lic header span { font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; letter-spacing: 0.2em; }
+.ar-lic header em { margin-left: auto; font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; color: #cfc6ea; }
+.ar-lic header em b { font-size: 2em; }
+.ar-lic-photo { position: relative; grid-row: 2 / 4; align-self: start; margin-top: 10%; aspect-ratio: 0.8; overflow: hidden; background: #120921; box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(0,0,0,0.5); }
+.ar-lic-dl { position: relative; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4% 5%; align-content: center; margin: 0; font-size: calc(var(--cw) * 0.032); }
+.ar-lic-dl dt { font: italic 900 0.78em var(--ar-font); text-transform: uppercase; letter-spacing: 0.08em; color: #a99fcb; }
+.ar-lic-dl dd { margin: 0; font-weight: 800; text-shadow: 0 1px 3px #000; }
+.ar-lic-sig { position: relative; grid-column: 2; font: italic 400 calc(var(--cw) * 0.06)/1 'Brush Script MT', 'Segoe Script', cursive; color: #fffbe8; opacity: 0.85; }
+.ar-lic-no { position: absolute; right: 4.5%; bottom: 4%; font: 700 calc(var(--cw) * 0.024) ui-monospace, monospace; letter-spacing: 0.2em; color: #cfc6ea; }
+.ar-lic-bar { position: absolute; right: 4.5%; bottom: 9%; width: 26%; height: 9%; opacity: 0.6; background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 5px, transparent 5px 8px, #fff 8px 11px, transparent 11px 13px); }
+.ar-lic-holo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 43, 214, 0.18) 45%, rgba(34, 211, 238, 0.18) 52%, transparent 62%); background-size: 250% 100%; animation: arHolo 6s linear infinite; }
+
+.ar-lic-photo :is(img, b) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ar-lic-photo b { display: grid; place-items: center; font: italic 900 calc(var(--cw) * 0.08) var(--ar-font); color: #fff; }
+
+/* Phones: the cover on top, then the file or license, the tiles and the buttons. */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .login.arena:is(.ar-setlook, [data-layout="reveal"]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
-  .login.arena.ar-setlook > .ar-set, .login.arena[data-layout="reveal"] .ar-figure { grid-column: 1; grid-row: 2; }
-  .login.arena[data-layout="eyes"] > .ar-set { grid-column: 1; }
-  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-card { grid-column: 1; grid-row: 3; padding-top: 0.6vh; }
-  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-card .ar-meta { display: none; }
-  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-grid { grid-column: 1; grid-row: 4; }
-  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-bar { grid-row: 5; }
-  .login.arena:is(.ar-setlook, [data-layout="reveal"]) :is(.ar-pin, .ar-more) { grid-column: 1; grid-row: 2 / 5; }
-  .login.arena[data-layout="reveal"] > .ar-flash { grid-column: 1; grid-row: 2; }
-  .login.arena[data-layout="eyes"] .ar-card .ar-portrait { display: none; }
-  .ar-set-intro { grid-template-columns: minmax(0, 1fr) auto; }
-  .ar-tv { width: 46vw; }
-  .ar-hud-top { height: 13vh; }
+  .login.arena.ar-setlook { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  .login.arena.ar-setlook > .ar-set { grid-column: 1; grid-row: 2; }
+  .login.arena.ar-setlook .ar-card { grid-column: 1; grid-row: 3; padding-top: 0.6vh; }
+  .login.arena.ar-setlook .ar-card .ar-meta { display: none; }
+  .login.arena.ar-setlook .ar-grid { grid-column: 1; grid-row: 4; }
+  .login.arena.ar-setlook .ar-bar { grid-row: 5; }
+  .login.arena.ar-setlook :is(.ar-pin, .ar-more) { grid-column: 1; grid-row: 2 / 5; }
+  .login.arena[data-layout="magazine"] .ar-lic-wrap { max-width: 78vw; margin: 0 auto 1vh; }
 }
+/* The stamp lands over the photo's corner, like a real file; the magazine's license already says it all. */
+.login.arena .ar-stamp { z-index: 3; }
+.login.arena[data-layout="magazine"] .fz-signin { display: none; }
+.login.arena[data-layout="comic"] .ar-bar-meter { width: min(7vw, 110px); }

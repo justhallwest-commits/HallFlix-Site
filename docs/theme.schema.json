@@ -913,6 +913,44 @@
                   "type": "boolean",
                   "default": true
                 },
+                "ringSize": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 150,
+                  "default": 100
+                },
+                "ringSpread": {
+                  "type": "number",
+                  "minimum": 40,
+                  "maximum": 160,
+                  "default": 100
+                },
+                "cpuPoster": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 150,
+                  "default": 100
+                },
+                "cpuReveal": {
+                  "enum": [
+                    "open",
+                    "all",
+                    ""
+                  ],
+                  "default": "open"
+                },
+                "coverSize": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 120,
+                  "default": 100
+                },
+                "coverArt": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 200,
+                  "default": 100
+                },
                 "figureSide": {
                   "enum": [
                     "left",
@@ -963,22 +1001,11 @@
                   "enum": [
                     "versus",
                     "roster",
-                    "lineup",
                     "carousel",
-                    "hive",
                     "slices",
-                    "cards",
-                    "pixel",
                     "cpu",
                     "dossier",
-                    "eyes",
                     "comic",
-                    "jumbo",
-                    "intro",
-                    "hud",
-                    "cabinet",
-                    "reveal",
-                    "license",
                     "magazine",
                     ""
                   ],
