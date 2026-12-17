@@ -436,7 +436,7 @@ pages.tvapp = (main) => tvApp(main, { html, raw, api, toast, fail, merge, clone,
 // ---------- dashboard ----------
 // What needs a look first (each with a button to where it's fixed), then the libraries, the server, and shortcuts.
 const ATTN = { bad: ['bad', 'Fix'], warn: ['warn', 'Check'], info: ['', 'FYI'] };
-const SHORTCUTS = [['#libraries', '📁', 'Add or scan a library'], ['#look/signin', '🎮', 'Change the sign-in and title screen'], ['#seasons', '🎃', 'Plan a holiday look'],
+const SHORTCUTS = [['#libraries', '📁', 'Add or scan a library'], ['#look/signin', '🖼️', 'Change the sign-in page'], ['#modes/arcade', '🎮', 'Arcade mode and character select'], ['#seasons', '🎃', 'Plan a holiday look'],
   ['#prerolls/clips', '🎬', 'Tag pre-roll clips'], ['#artwork/missing=poster', '🖼️', 'Fill in missing posters'], ['#profiles', '🙂', 'Add or change a profile']];
 pages.overview = async (main, sub, opts = {}) => {
   let attn = null, wasRunning = false;
@@ -864,12 +864,6 @@ const bottomRoster = theme => choose(theme, 'ink.roster', 'Bottom roster (Versus
   ['arc', 'Tournament Arc'],
 ]);
 
-const arcadeFrames = (theme, withRoster) => html`<div class="card"><h2>Arcade outlines</h2>
-          <p class="muted small">Add corner accents to profile portraits and the selected fighter. Your own portrait frame takes priority. Images and backgrounds stay unchanged.</p>
-          ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
-          ${withRoster ? bottomRoster(theme) : ''}
-          ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}
-        </div>`;
 const signatureControls = theme => theme.preset === 'hallflix-signature' ? html`<div class="card"><h2>HallFlix Signature</h2>
           <p class="muted small">Use your library images and videos from each library tab. Artwork only hides overlaid names and covers on tiles with an image.</p>
           ${range(theme, 'signature.interval', 'Spotlight rotation (seconds)', 5, 30, 1, 9)}
@@ -901,28 +895,50 @@ const stageLook = (theme) => choose(theme, 'ink.stageLook', 'Stage Select look',
 const MODES = [['arcade', 'Arcade', 'Fighting-game HallFlix: stage select, fighter profiles, rounds, K.O.s and unlocks']];
 const modeOn = (theme, id) => theme.modes?.[id]?.enabled === true;
 const A_ = (k) => `modes.arcade.${k}`;
-function modesView(theme, id, dev) {
+function modesView(theme, id, dev, ctx = {}) {
   return html`<div class="tabs modepills" role="tablist" aria-label="Modes">${MODES.map(([k, name]) => html`<button role="tab" data-tab="mode-${k}" class="${id === k ? 'on' : ''}" aria-selected="${id === k}">${name}<span class="pill ${modeOn(theme, k) ? 'ok' : ''}">${modeOn(theme, k) ? 'On' : 'Off'}</span></button>`)}
       <a class="btn sm" href="#look">Back to Look and feel</a></div>
     <p class="muted small">Each mode restyles the whole site at once. Switch one on or off here, and fine-tune its parts below; your choices are kept while it’s off. More modes will appear here as pills.</p>
-    ${id === 'arcade' ? arcadeMode(theme, dev) : ''}`;
+    ${id === 'arcade' ? arcadeMode(theme, dev, ctx) : ''}`;
 }
-function arcadeMode(theme, dev) {
+// Arcade's settings, in sections (a row of pills under the mode switch). Everything fighting-game lives here:
+// the mode's own parts, the menus and Stage Select, and the character select sign-in with its title screen.
+const ARCADE_SECTIONS = [['overview', 'Overview', 'The on/off switch, and what’s in each section'], ['menus', 'Menus and Stage Select', 'Fighting-game menus, the Stage Select look, frames, library frames and comic panels'],
+  ['signin', 'Sign-in', 'The character select screen, its characters and extras, and the PRESS START title screen'], ['watching', 'Title pages and player', 'Fighter profiles, VS screens, rounds, health bars, K.O.s and CONTINUE?'],
+  ['browsing', 'Browsing', 'Fighter-card posters, character select search, Main Event, moods, row names and tiers'], ['people', 'People and profiles', 'High scores, weekly challenges, fighter bios, Change character and the options screen'],
+  ['together', 'Together, music and books', 'Versus watch parties, the controller remote, Sound Test and story mode'], ['moments', 'Moments and sound', 'Loading tips, combo pop-ups, GAME OVER, results, attract mode, the announcer, hits and shake']];
+const arcadeSection = (k) => (ARCADE_SECTIONS.some(([id]) => id === k) ? k : 'overview');
+function arcadeMode(theme, dev, ctx = {}) {
   const on = modeOn(theme, 'arcade'), A = theme.modes?.arcade || {}, clips = A.voice?.clips || {};
+  const sec = arcadeSection(ctx.section), { people = [], libraries = [], libs = {} } = ctx;
   const part = (k, label, hint) => html`<div>${check(theme, A_(k), label)}${hint ? html`<p class="muted small">${hint}</p>` : ''}</div>`;
-  return html`<div class="gpt-design mode-arcade ${on ? '' : 'mode-off'}">
-    <div class="card gpt-main mode-switch"><h2>Arcade mode <span class="pill ${on ? 'ok' : ''}">${on ? 'On' : 'Off'}</span></h2>
+  const arena = theme.login?.style === 'arena';
+  const SECTION = {
+    overview: () => html`<div class="card gpt-main mode-switch"><h2>Arcade mode <span class="pill ${on ? 'ok' : ''}">${on ? 'On' : 'Off'}</span></h2>
       <p class="muted small">${MODES[0][2]}. Turning it on also turns on the fighting-game menus; turning it off pauses everything below and keeps your choices.</p>
       <div class="tools"><button class="btn ${on ? '' : 'primary'}" data-mode-on="arcade" data-to="${on ? 'off' : 'on'}">${on ? 'Turn Arcade mode off' : 'Turn Arcade mode on'}</button>
         <button class="btn sm" data-gpt-preview="#/">Preview Home</button><button class="btn sm" data-pv-hash="#/search/a">Preview search</button><button class="btn sm" data-pv-hash="#/me">Preview My HallFlix</button></div></div>
-    <div class="card"><h2>Menus and frames</h2>
+    <div class="card"><h2>Where everything is</h2><div class="arc-map">${ARCADE_SECTIONS.filter(([k]) => k !== 'overview').map(([k, name, what]) => html`<button class="arc-go" data-asec="${k}"><b>${name}</b><span>${what}</span></button>`)}</div>
+      <p class="muted small">Your own colours, backgrounds, logos and library pictures stay in Look and feel and Sign-in page; Arcade only adds the fighting-game layer on top.</p></div>`,
+    menus: () => html`<div class="card"><h2>Menus and frames</h2>
       ${check(theme, 'ink.menus', 'Fighting-game menus across HallFlix')}
       <div class="gpt-parts">${arcadeParts.map(([key, label, hint]) => html`<div>${check(theme, 'ink.parts.' + key, label)}<p class="muted small">${hint}</p></div>`)}</div>
       ${stageLook(theme)}
       <p class="muted small">How the library menu on Home (and the Stages switcher) is laid out. Each look uses your own library tile pictures, logos and tile videos.</p>
       ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
       ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}</div>
-    <div class="card"><h2>Title pages</h2><div class="gpt-parts">
+    ${!dev && libraries.length ? html`<div class="card"><h2>Library frames</h2>
+      <p class="muted small">A frame around each library page, on every device. Choose Current theme to remove it. Your pictures and videos stay unchanged.</p>
+      ${libraries.map((l) => html`<label class="f"><span>${l.name}</span><select data-gpt-frame="${l.id}">
+        ${[['', 'Current theme'], ['gold', 'Arena Gold'], ['glass', 'Midnight Glass']].map(([id, title]) => html`<option value="${id}" ${(libs[l.id]?.arenaFrame || '') === id ? 'selected' : ''}>${title}</option>`)}
+      </select></label>`)}</div>` : ''}
+    ${!dev ? libraries.map((l) => comicCard(l, libs[l.id] || {}, theme)) : ''}`,
+    signin: () => html`<div class="card"><h2>Character select sign-in</h2>
+      <p class="muted small">The fighting-game way to pick a profile. Background, music and logo for the sign-in page stay in Appearance → Sign-in page, so they’re the same whichever style you use.</p>
+      ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}
+      ${part('signinStats', 'Main genre and win streak on profile cards', 'Shown under the name on the character select screen (needs Arcade mode on)')}
+      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button><button class="btn sm" data-gpt-preview="#/title">Preview title screen</button><a class="btn sm" href="#look/signin">Background, music and logo</a></div></div>${titleCard(theme)}${arena ? arenaCards(theme, people) : html`<div class="card"><h2>Character select screen</h2><p class="muted small">Choose Character select above to set up the layouts, characters and extras.</p></div>`}`,
+    watching: () => html`<div class="card"><h2>Title pages</h2><div class="gpt-parts">
       ${part('profile', 'Fighter profile', 'Stat bars (rating, how far you’ve got, length), Fight instead of Play, and episodes as a Move list stamped K.O.')}
       ${part('legend', 'Button prompts on TVs', 'OK, Back and Move list along the bottom, like a game’s controls')}</div>
       <button class="btn sm" data-pv-title>Preview a title page</button></div>
@@ -936,8 +952,7 @@ function arcadeMode(theme, dev) {
       ${part('ko', 'K.O. splash', 'K.O. as a title ends; Perfect when nothing was skipped; Season clear after a season’s last episode')}
       ${part('continue', 'CONTINUE? countdown', 'Instead of the small Up next box: Insert coin to play now, or Game over')}</div>
       ${range(theme, A_('continueSeconds'), 'Countdown (seconds)', 3, 30, 1, 10)}
-      <button class="btn sm" data-pv-play>Try it: play a title in the preview</button></div>
-    <div class="card"><h2>Browsing</h2><div class="gpt-parts">
+      <button class="btn sm" data-pv-play>Try it: play a title in the preview</button></div>`, browsing: () => html`<div class="card"><h2>Browsing</h2><div class="gpt-parts">
       ${part('posters', 'Posters as fighter cards', 'Notched frames that light up gold, magenta and cyan, a name plate on the poster in focus, rating plates and K.O. stamps on watched titles')}
       ${part('select', 'Search as character select', 'Results as a fighter grid with a big preview, Confirm and Random select')}
       ${part('challenger', 'Here comes a new challenger!', 'Announces the newest arrival once, the first time each profile opens Home after it’s added')}
@@ -949,28 +964,21 @@ function arcadeMode(theme, dev) {
       ${part('roulette', 'Surprise me as Random select', 'Slanted portraits spin and land with a flash and a “Random select!” call')}
       ${part('rowNames', 'Arcade row names', 'My List becomes Roster, Recently added New challengers, Continue watching Unfinished fights, Top rated Hall of Fame')}
       ${part('stageIntro', 'Stage intros on library pages', '“STAGE 02 · SHOWS” slides across as a library opens, and the filters become fighting-style chips')}
-      ${part('tiers', 'Ratings as tiers', 'S, A, B, C and D badges instead of star scores on posters, banners and title pages')}</div></div>
-    <div class="card"><h2>People and profiles</h2><div class="gpt-parts">
+      ${part('tiers', 'Ratings as tiers', 'S, A, B, C and D badges instead of star scores on posters, banners and title pages')}</div></div>`, people: () => html`<div class="card"><h2>People and profiles</h2><div class="gpt-parts">
       ${part('scores', 'High scores', 'A household leaderboard (initials, K.O.s this month, best combo) on My HallFlix and now and then in attract mode')}
       ${part('challenges', 'Weekly challenges', 'Three new challenges every Monday; clearing one earns the Weekly champion badge')}
       ${part('bios', 'Cast pages as fighter bios', 'A notched photo frame, stats as power bars and their titles as a move list')}
       ${part('changeChar', 'Switch profile as Change character', 'A quick character select; the chosen profile is ready on the sign-in screen')}
-      ${part('options', 'Profile menu as an options screen', 'The menu styled like a game’s settings screen')}</div></div>
-    <div class="card"><h2>Together, music, books and comics</h2><div class="gpt-parts">
+      ${part('options', 'Profile menu as an options screen', 'The menu styled like a game’s settings screen')}</div></div>`, together: () => html`<div class="card"><h2>Together, music, books and comics</h2><div class="gpt-parts">
       ${part('versus', 'Versus mode watch parties', '“Player 2 has entered the ring!”, P1/P2/P3 badges for each watcher, reactions as hit sparks')}
       ${part('controller', 'Phone remote as a controller', 'A D-pad, A/B buttons, Start and Select instead of plain controls')}
       ${part('soundTest', 'Music player as a Sound Test', '“BGM 01” track numbers and the album as the stage')}
-      ${part('story', 'Story mode for books and comics', 'Chapters and issues as a chapter select, and “Chapter clear!” when one is finished')}</div></div>
-    <div class="card"><h2>Moments across the site</h2><div class="gpt-parts">
+      ${part('story', 'Story mode for books and comics', 'Chapters and issues as a chapter select, and “Chapter clear!” when one is finished')}</div></div>`, moments: () => html`<div class="card"><h2>Moments across the site</h2><div class="gpt-parts">
       ${part('loading', 'NOW LOADING with tips', 'Fighter-style tips while pages and videos load, instead of plain spinners')}
       ${part('toasts', 'Messages as combo pop-ups', '“Added to roster!” and “Marked as K.O.!” punch in from the side')}
       ${part('gameOver', 'GAME OVER errors', 'Errors offer “Continue?” with a countdown to try again; empty lists say “No challengers yet”')}
       ${part('results', 'Year in review as a results screen', 'Tournament tallies, your rank and a big “You win!”')}
       ${part('unlocked', 'New move unlocked!', 'Announces a new episode of a show on your roster or one you’ve started')}</div></div>
-    <div class="card"><h2>Profiles and sign-in</h2>
-      ${part('signinStats', 'Main genre and win streak on profile cards', 'Shown under the name on the character select sign-in screen')}
-      ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic'], ['arena', 'Character select']])}
-      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button><a class="btn sm" href="#look/signin">Profile artwork and rosters</a></div></div>
     <div class="card"><h2>Attract mode</h2>
       ${part('attract', 'Attract mode instead of the screensaver', 'Clips of your titles with PRESS START flashing, like a cabinet waiting for a player. It shows wherever the screensaver is set to show (Artwork → Screensaver).')}
       ${range(theme, A_('attractMinutes'), 'Starts after (minutes idle)', 1, 60, 1, 5)}</div>
@@ -986,60 +994,16 @@ function arcadeMode(theme, dev) {
         ${clips[k]?.url ? html`<button class="btn sm danger" data-voice-clear="${k}" title="Use the built-in voice">✕</button>` : ''}</div>`)}</div></div>
     <div class="card"><h2>Hits and shake</h2><div class="gpt-parts">
       ${part('hits', 'Hit sounds', 'A punchy hit when you confirm something: Play, Confirm, Accept challenge')}
-      ${part('shake', 'Screen shake', 'A small shake on hits, K.O.s and new challengers. Skipped for anyone who asks their device for less motion.')}</div></div>
+      ${part('shake', 'Screen shake', 'A small shake on hits, K.O.s and new challengers. Skipped for anyone who asks their device for less motion.')}</div></div>`,
+  };
+  return html`<div class="gpt-design mode-arcade ${on ? '' : 'mode-off'} ${sec === 'signin' || sec === 'menus' ? 'arc-free' : ''}">
+    <div class="tabs arc-secs" role="tablist" aria-label="Arcade sections">${ARCADE_SECTIONS.map(([k, name]) => html`<button role="tab" data-asec="${k}" class="${sec === k ? 'on' : ''}" aria-selected="${sec === k}">${name}</button>`)}</div>
+    ${sec === 'overview' ? '' : html`<p class="muted small arc-state">Arcade mode is <b>${on ? 'on' : 'off'}</b>.${on ? '' : ' These choices are kept and take effect when you turn it on (in Overview).'}${sec === 'signin' || sec === 'menus' ? ' The character select sign-in and the menus can be used with Arcade mode off too.' : ''}</p>`}
+    ${SECTION[sec]()}
     ${dev ? html`<p class="muted small">You’re editing for ${dev === 'phone' ? 'phones' : 'TVs'}: anything you change here applies there only.</p>` : ''}
   </div>`;
 }
 
-function gptDesign(theme, dev, libraries, libs) {
-  return html`<div class="gpt-design">
-    <div class="card gpt-main"><h2>Arcade menus</h2>
-      ${check(theme, 'ink.menus', 'Enable fighting-game menus')}
-      <p class="muted small">This switch controls the six features below. Turn it off to pause them and keep your choices. Profile selection, frames and sounds work independently.</p>
-      <div class="gpt-parts">${arcadeParts.map(([key, label, hint]) => html`<div>
-        ${check(theme, 'ink.parts.' + key, label)}<p class="muted small">${hint}</p>
-      </div>`)}</div>
-      ${stageLook(theme)}
-      <div class="tools"><button class="btn sm" data-gpt-preview="#/">Preview Home</button><a class="btn sm" href="#modes/arcade">Everything arcade in HallFlix Modes</a></div>
-    </div>
-    <div class="card"><h2>Profile selection</h2>
-      ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic'], ['arena', 'Character select']])}
-      ${choose(theme, 'login.arena.layout', 'Character layout', [...SIGNIN_LAYOUTS])}
-      ${bottomRoster(theme)}
-      ${choose(theme, 'login.arena.switchFx', 'Profile transitions', [['cut', 'Instant'], ['slide', 'Slide'], ['glitch', 'Glitch']])}
-      ${text(theme, 'login.arena.badge', 'Selected profile badge (leave blank to hide)', 'P1')}
-      ${check(theme, 'login.arena.header', 'Show the character title bar')}
-      ${check(theme, 'login.arena.bar', 'Show Back and Confirm buttons')}
-      ${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%)', 5, 100, 1, 100)}
-      ${check(theme, 'login.tileMotion', 'Animate character art')}
-      ${check(theme, 'login.arena.nameplate', 'Show the profile nameplate')}
-      ${check(theme, 'login.arena.grey', 'Dim unselected profiles')}
-      <p class="muted small">Choose Character select and Versus to use the ten bottom rosters. Your custom art and backgrounds stay in the Sign-in page tab.</p>
-      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button>
-        <button class="btn sm" data-tab="signin">Edit profile artwork</button></div>
-    </div>
-    <div class="card"><h2>Startup</h2>
-      ${check(theme, 'login.start.enabled', 'Show the title screen before sign-in')}
-      <button class="btn sm" data-gpt-preview="#/title">Preview title screen</button>
-    </div>
-    ${arcadeFrames(theme, false)}
-    ${!dev && libraries.length ? html`<div class="card"><h2>Library frames</h2>
-      <p class="muted small">Each frame applies to the library page on all devices. Choose Current theme to remove it. Your pictures and videos stay unchanged.</p>
-      ${libraries.map(l => html`<label class="f"><span>${l.name}</span><select data-gpt-frame="${l.id}">
-        ${[['', 'Current theme'], ['gold', 'Arena Gold'], ['glass', 'Midnight Glass']].map(([id, title]) =>
-          html`<option value="${id}" ${(libs[l.id]?.arenaFrame || '') === id ? 'selected' : ''}>${title}</option>`)}
-      </select></label>`)}
-    </div>` : ''}
-    ${dev ? '' : html`<div class="card"><h2>Menu sounds</h2>
-      ${choose(theme, 'sounds', 'Sound pack', Object.entries(PACK_NAMES))}
-      ${range(theme, 'soundFx.volume', 'Volume', 0, 1, 0.05, 0.8)}
-      <p class="muted small">Choose Off for silent navigation. Edit individual sounds in Whole app.</p></div>`}
-    ${theme.preset === 'hallflix-signature' ? signatureControls(theme) : html`<div class="card"><h2>HallFlix Signature</h2>
-      <p class="muted small">Select the HallFlix Signature preset in Whole app to unlock its spotlight, card sizes, spoiler protection and profile welcome settings here.</p>
-      <button class="btn sm" data-tab="theme">View presets</button></div>`}
-    ${designsCard(theme)}
-  </div>`;
-}
 
 // The character select's layouts (login.arena.layout); the last eight show each profile's arcade stats.
 const SIGNIN_LAYOUTS = [['versus', 'Versus: art and close-up with a bottom roster'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other'],
@@ -1176,15 +1140,17 @@ function signinCards(theme, people = []) {
   const x = L.x || 'center', y = L.y || 'middle';
   const split = L.layout === 'split';
   const arena = L.style === 'arena';
-  const styleCard = html`<div class="card"><h2>Style</h2>${choose(theme, 'login.style', 'How profiles are chosen', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}</div>`;
-  if (arena) return html`${styleCard}${titleCard(theme)}${arenaCards(theme, people)}
+  const styleCard = html`<div class="card"><h2>Style</h2>${choose(theme, 'login.style', 'How profiles are chosen', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}
+    <p class="muted small">${arena ? 'The character select screen (layouts, characters, extras) and the PRESS START title screen are set up in HallFlix Modes → Arcade → Sign-in. This page keeps the background, music and logo.' : 'The PRESS START title screen and the character select are set up in HallFlix Modes → Arcade → Sign-in.'}</p>
+    <div class="tools"><a class="btn sm" href="#modes/arcade/signin">Open Arcade → Sign-in</a></div></div>`;
+  if (arena) return html`${styleCard}
     <div class="card"><h2>Background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
       ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
     ${musicCard(theme)}
     ${afterCard(theme)}
     <div class="card"><h2>Logo</h2>${choose(theme, 'login.logoPlace', 'Logo', [['hidden', 'Hidden'], ['corner', 'Top-left corner']])}
       ${range(theme, 'login.logoSize', 'Size (pixels tall)', 40, 340, 5)}${image(theme, 'login.logo', 'A different logo for this page (empty uses the site logo)')}</div>`;
-  return html`${styleCard}${titleCard(theme)}<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
+  return html`${styleCard}<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
       ${split ? html`${choose(theme, 'login.side', 'Panel side', [['left', 'Left'], ['right', 'Right']])}${range(theme, 'login.sideWidth', 'Panel width (% of the screen)', 20, 70, 1, 33)}
         ${choose(theme, 'login.sidePicture', 'Picture', [['beside', 'Beside the panel'], ['behind', 'Full screen, behind the panel']])}
         ${color(theme, 'login.sideColor', 'Panel colour (empty uses the theme background)')}${range(theme, 'login.sideOpacity', 'Panel shade (0 = see-through, 1 = solid)', 0, 1, 0.02, 0.96)}
@@ -1221,7 +1187,10 @@ function signinCards(theme, people = []) {
 
 // ---------- look and feel ----------
 // Appearance → HallFlix Modes: the Look page's editor, opened on the modes' pills ("#modes/arcade").
-pages.modes = (main, sub = '', opts = {}) => pages.look(main, `mode-${MODES.some(([k]) => k === sub) ? sub : MODES[0][0]}`, opts);
+pages.modes = (main, sub = '', opts = {}) => {
+  const [m, section = ''] = sub.split('/'); // "#modes/arcade/signin" opens Arcade's Sign-in section
+  return pages.look(main, `mode-${MODES.some(([k]) => k === m) ? m : MODES[0][0]}`, { ...opts, section });
+};
 pages.look = async (main, sub = '', opts = {}) => {
   main.className = 'split';
   const L = await api('GET', '/api/studio/look');
@@ -1230,7 +1199,10 @@ pages.look = async (main, sub = '', opts = {}) => {
   if (opts.reveal) theme = merge(theme, opts.reveal); // search only: open every choice so the settings behind it are found
   const libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look)]));
   // "#look/signin" opens the Sign-in page tab, "#look/lib-3" one library's, "#look/lib" the first library's.
-  let tab = ['signin', 'gpt-design'].includes(sub) || MODES.some(([k]) => `mode-${k}` === sub) ? sub : sub === 'lib' && L.libraries[0] ? `lib-${L.libraries[0].id}` : L.libraries.some((l) => `lib-${l.id}` === sub) ? sub : 'theme', dirty = false;
+  // GPT Design's arcade settings moved into HallFlix Modes → Arcade, so old links land there.
+  if (sub === 'gpt-design') { sub = 'mode-arcade'; opts = { ...opts, section: 'menus' }; if (!opts.harvest) noteTab('#modes/arcade/menus'); }
+  let section = arcadeSection(opts.section); // Arcade's open section
+  let tab = sub === 'signin' || MODES.some(([k]) => `mode-${k}` === sub) ? sub : sub === 'lib' && L.libraries[0] ? `lib-${L.libraries[0].id}` : L.libraries.some((l) => `lib-${l.id}` === sub) ? sub : 'theme', dirty = false;
   // Which device the form edits: '' is everywhere; 'phone' and 'tv' edit theme.devices[dev], which holds only what
   // differs on that device. The form shows that device's look (everyday + its own settings) and writes its changes there.
   let dev = '';
@@ -1242,7 +1214,8 @@ pages.look = async (main, sub = '', opts = {}) => {
   const view = () => (dev ? merge(theme, over()) : theme);
   const editing = () => (dev ? over() : theme);
   const startLib = L.libraries.find((l) => `lib-${l.id}` === tab);
-  main.innerHTML = String(html`<section class="controls"></section>${previewPane(L.libraries, startLib ? `#/library/${startLib.id}` : tab === 'signin' ? '#/signin' : '#/')}`);
+  const showsSignin = () => tab === 'signin' || (tab === 'mode-arcade' && section === 'signin');
+  main.innerHTML = String(html`<section class="controls"></section>${previewPane(L.libraries, startLib ? `#/library/${startLib.id}` : showsSignin() ? '#/signin' : '#/')}`);
   const box = $('.controls', main);
   const send = wirePreview(main, () => ({ theme, libraries: libs, noSeason: true }), () => dev);
   const leaves = (o, pre = '') => Object.entries(o || {}).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? leaves(v, `${pre}${k}.`) : [`${pre}${k}`]));
@@ -1269,7 +1242,7 @@ pages.look = async (main, sub = '', opts = {}) => {
     const theme = view(); // what this device sees; edits go to editing()
     const lib = L.libraries.find((l) => `lib-${l.id}` === tab);
     const mode = tab.startsWith('mode-') ? tab.slice(5) : '';
-    box.innerHTML = String(html`${head(mode ? 'HallFlix Modes' : tab === 'gpt-design' ? 'GPT Design' : 'Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
+    box.innerHTML = String(html`${head(mode ? 'HallFlix Modes' : tab === 'signin' ? 'Sign-in page' : 'Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
       <div class="devsw"><span>Editing for</span><div class="tabs"><button data-dev="" class="${dev ? '' : 'on'}">Everywhere</button><button data-dev="phone" class="${dev === 'phone' ? 'on' : ''}">📱 Phones</button><button data-dev="tv" class="${dev === 'tv' ? 'on' : ''}">📺 TVs</button></div></div>
       ${dev ? html`<div class="card devnote"><h2>${dev === 'phone' ? 'Phone look' : 'TV look'}</h2>
         <p class="muted small">${dev === 'phone' ? 'Used by the HallFlix app on Android phones and tablets.' : 'Used by the Fire TV and Android TV apps, Roku and TV web browsers.'}
@@ -1280,8 +1253,8 @@ pages.look = async (main, sub = '', opts = {}) => {
         ${dev === 'tv' && L.fastTv ? html`<div class="fasttv"><button class="btn primary" data-fast-tv>⚡ Fast on TVs</button>
           <span class="muted small">${fastOn() ? 'On. ' : ''}Turns off what slows a Fire TV Stick most: see-through glass panels, blur, glow, the 3D tile movement, atmosphere, banner clips and motion, pop-up previews and moving backgrounds. Each one is marked below and can be put back on its own.</span></div>` : ''}
         <div class="tools"><span class="muted small" data-own-count>No settings set for ${DEV_NAMES[dev]} yet</span><button class="btn sm danger" data-dev-reset>Reset the ${dev === 'phone' ? 'phone' : 'TV'} look</button></div></div>` : ''}
-      ${mode ? modesView(theme, mode, dev) : html`<div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="gpt-design" class="${tab === 'gpt-design' ? 'on' : ''}">GPT Design</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>`}
-      ${mode ? '' : tab === 'gpt-design' ? gptDesign(theme, dev, L.libraries, libs) : tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
+      ${mode ? modesView(theme, mode, dev, { section, people, libraries: L.libraries, libs }) : html`<div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>`}
+      ${mode ? '' : tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
           ${image(libs[lib.id], 'background', 'Library page background (picture or video). The Home tile has its own setting below.')}${range(libs[lib.id], 'dim', 'Darken background', 0, 0.95, 0.05, theme.background.dim)}
           ${range(libs[lib.id], 'blur', 'Blur background', 0, 30, 1, theme.background.blur || 0)}${choose(libs[lib.id], 'shade', 'Shade', BG_SHADES, 'Same as whole app')}${choose(libs[lib.id], 'position', 'Keep in view', BG_PLACES, 'Same as whole app')}
           <p class="muted small">You can also change this on the ${lib.name} page itself: admins see a picture button next to the library name.</p>
@@ -1296,7 +1269,6 @@ pages.look = async (main, sub = '', opts = {}) => {
           ${choose(libs[lib.id], 'tilePos', 'Which part of the picture shows', [['', 'Centre, a little high (usual)'], ['center', 'Centre'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']])}
           ${tileEditor(lib, libs[lib.id], theme.tileLogo || {}, theme.homeTiles?.brightness ?? 100)}</div>
         ${logoCard(libs[lib.id], { ...(theme.tileLogo || {}), pageX: theme.libPage?.x, pageY: theme.libPage?.y }, lib.name)}
-        ${comicCard(lib, libs[lib.id], theme)}
         ${coversCard(libs[lib.id], theme.tileCovers || {}, lib.name)}
         ${rowsCard(libs[lib.id], lib.name, !!theme.rows?.panel, theme.rows?.panelHeight ?? 60)}`
     : html`<div class="card"><h2>Start from a preset</h2>
@@ -1307,13 +1279,8 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Colours</h2>${color(theme, 'colors.bg', 'Background')}${color(theme, 'colors.surface', 'Panels')}${color(theme, 'colors.text', 'Text')}${color(theme, 'colors.muted', 'Quiet text')}${color(theme, 'colors.accent', 'Accent')}${color(theme, 'colors.accent2', 'Second accent')}</div>
         <div class="card"><h2>Type and shape</h2>${select(theme, 'interface', 'Interface style', L.options.interfaces)}${select(theme, 'fonts.display', 'Title font', L.options.fonts)}${select(theme, 'fonts.body', 'Reading font', L.options.fonts)}
           ${range(theme, 'radius', theme.interface === 'classic' ? 'Card corners' : 'Corner cut', 0, 28, 1)}${select(theme, 'cardShape', 'Card shape', L.options.cardShapes)}${range(theme, 'heroHeight', 'Banner height', 40, 100, 5)}</div>
-        <div class="card"><h2>Arcade menus</h2>
-          ${check(theme, 'ink.menus', 'Enable fighting-game menus across HallFlix')}
-          ${stageLook(theme)}
-          <p class="muted small">Stage Select turns the Home library tiles into a game menu. Use Stages in the navigation bar to switch libraries. Arrow keys preview a stage and Enter opens it. Your tile art, videos and sign-in layout stay in place.</p>
-          <button class="btn sm" data-tab="gpt-design">Customize in GPT Design</button>
-        </div>
-        ${arcadeFrames(theme, true)}
+        <div class="card"><h2>Arcade</h2><p class="muted small">Everything fighting-game (Arcade mode, the fighting-game menus and Stage Select, frames, and the character select sign-in) is in one place: Appearance → HallFlix Modes → Arcade.</p>
+          <div class="tools"><a class="btn sm" href="#modes/arcade">Open Arcade</a><a class="btn sm" href="#modes/arcade/menus">Menus and Stage Select</a><a class="btn sm" href="#modes/arcade/signin">Character select sign-in</a></div></div>
         ${signatureControls(theme)}
         ${designsCard(theme)}
         ${lightCard(theme)}
@@ -1491,7 +1458,7 @@ pages.look = async (main, sub = '', opts = {}) => {
     if (e.target.matches('[data-path="designs.doors"]')) draw();
   });
   // On the Sign-in page tab, some choices show or hide others (panel strength, how dark, where to blur).
-  box.addEventListener('change', (e) => { if (tab === 'signin' && e.target.matches('select[data-path^="login."], [data-path="login.focusBlur"]')) draw(); });
+  box.addEventListener('change', (e) => { if (showsSignin() && e.target.matches('select[data-path^="login."], [data-path="login.focusBlur"]')) draw(); });
   // Title screen: while it is being changed, the preview shows the "Title screen" page; pieces dragged there are saved here.
   const showTitlePage = () => {
     const sel = $('[data-pv-go]', main);
@@ -1882,12 +1849,20 @@ pages.look = async (main, sub = '', opts = {}) => {
       dirty = true; draw(); send();
       return;
     }
+    const as = e.target.closest('[data-asec]');
+    if (as) {
+      section = arcadeSection(as.dataset.asec); draw(); box.scrollTop = 0;
+      noteTab(`#modes/arcade${section === 'overview' ? '' : `/${section}`}`);
+      const sel = $('[data-pv-go]', main), want = section === 'signin' ? '#/signin' : '#/';
+      if (sel.value !== want) { sel.value = want; sel.onchange({ target: sel }); }
+      return;
+    }
     const t = e.target.closest('[data-tab],[data-preset],[data-save],[data-undo]');
     if (!t) return;
     if (t.dataset.tab) {
       tab = t.dataset.tab; draw();
-      noteTab(tab === 'theme' ? '#look' : tab.startsWith('mode-') ? `#modes/${tab.slice(5)}` : `#look/${tab}`); // so the menu, reloading and search land on this tab
-      const sel = $('[data-pv-go]', main); sel.value = curLib() ? `#/library/${curLib().id}` : tab === 'signin' ? '#/signin' : '#/'; sel.onchange({ target: sel });
+      noteTab(tab === 'theme' ? '#look' : tab.startsWith('mode-') ? `#modes/${tab.slice(5)}${section === 'overview' ? '' : `/${section}`}` : `#look/${tab}`); // so the menu, reloading and search land on this tab
+      const sel = $('[data-pv-go]', main); sel.value = curLib() ? `#/library/${curLib().id}` : showsSignin() ? '#/signin' : '#/'; sel.onchange({ target: sel });
     } else if (t.dataset.preset) {
       const p = L.presets.find((x) => x.id === t.dataset.preset);
       // On a device, a preset becomes that device's look (its name, logo, backgrounds and sign-in page still follow Everywhere).
