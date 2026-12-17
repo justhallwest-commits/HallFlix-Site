@@ -2,6 +2,7 @@
 import { castPending } from './cast.js';
 import { $, $$, api, html, raw, icons, state, themeNow, fmtTime, fmtRuntime, toast, avatarStyle, logoUrl } from './core.js';
 import { cardHtml } from './views.js';
+import * as fight from './fight.js';
 
 const tv = () => document.body.classList.contains('tv');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,6 +19,7 @@ export async function hub(view, rowHtml) {
         <div class="actions"><a class="btn" href="#/wrapped">Your year in review</a><a class="btn" href="#/remote">${icons.people} Remote</a></div></div></header>
     ${d.rows.length ? d.rows.map(rowHtml) : html`<div class="empty"><p>Start something and it will be waiting for you here: what you are watching and reading, your list, and the music you played.</p></div>`}
     ${d.playlists.length ? html`<section class="row"><h2>Playlists</h2><div class="hub-lists">${d.playlists.map((pl) => html`<a class="chip" href="#/playlist/${pl.id}">${pl.name} · ${pl.count}</a>`)}</div></section>` : ''}</div>`);
+  if (fight.on('card')) await fight.card(view); // Arcade mode: the player card and unlocks
 }
 
 // ---------- cast and crew ----------
@@ -127,6 +129,8 @@ async function startSaver() {
   saver.className = 'saver';
   saver.innerHTML = String(html`<div class="sv-bg"></div><div class="sv-bg"></div><div class="sv-info"><img src="${logoUrl()}" alt=""><b></b><small></small></div><div class="sv-clock"></div>`);
   document.body.append(saver);
+  const arcade = fight.on('attract');
+  if (arcade) fight.attract(saver); // Arcade mode: attract mode, like a cabinet waiting for a player
   let i = -1, layer = 0;
   const next = () => {
     i = (i + 1) % list.length; layer = 1 - layer;
@@ -135,13 +139,14 @@ async function startSaver() {
     $('.sv-info b', saver).textContent = it.title || '';
     $('.sv-info small', saver).textContent = it.sub || '';
     $('.sv-clock', saver).textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (arcade) fight.attractClip(saver, it);
   };
   next();
   saverTick = setInterval(next, 12000);
 }
 function arm() {
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(startSaver, 5 * 60e3);
+  idleTimer = setTimeout(startSaver, (fight.on('attract') ? fight.attractMinutes() : 5) * 60e3);
 }
 function initSaver() {
   for (const ev of ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart']) {

@@ -104,6 +104,7 @@ away until **Show advanced settings** (bottom of the menu) is on; each card says
 | | **Idents** | Shortcut to Look and feel › Ident before a feature | |
 | | **Subtitles** | Subtitle services and languages | `pages.subtitles` |
 | Appearance | **Look and feel** | The whole app's look (and per phone/TV), with a tab per library | `pages.look` |
+| | **HallFlix Modes** | Whole-site modes, one pill each with its own on/off switch. **Arcade**: fighter-profile title pages, VS screen, round intro, health-bar HUD, combo counter, pause screen, K.O./Perfect/Season clear, CONTINUE? countdown, character-select search, player card and unlocks, new-challenger alert, Training mode, collection ladders, attract mode, announcer, hit sounds and shake | `pages.modes`, `web/js/fight.js`, `server/src/arcade.js` |
 | | **Sign-in and title screen** | Look and feel's Sign-in page tab: style, character select, title screen, music, after signing in | `signinCards` |
 | | **Home screen** | Sections on Home, spotlight, announcement | `pages.home` |
 | | **Seasons and holidays** | The year at a glance (looks and dated pre-roll rules), each season's look, backgrounds, sign-in music and the pre-rolls in its dates | `pages.seasons` |

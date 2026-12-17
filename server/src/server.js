@@ -37,6 +37,7 @@ import * as ratingsMod from './ratings.js';
 import * as videosMod from './videos.js';
 import * as subtitlesMod from './subtitles.js';
 import * as attentionMod from './attention.js';
+import * as arcadeMod from './arcade.js';
 import { APPS, latestBuild } from './releases.js';
 import { IMAGE_EXT } from './names.js';
 import { themeFileSchema } from './themespec.js';
@@ -75,6 +76,12 @@ r.get('/api/boot', async (ctx) => {
   }
   else if (!setup && (await getSetting('showProfilesOnLogin', true))) {
     out.profiles = (await q('select id, name, avatar, color from profiles order by id'));
+    // Arcade mode can put each profile's main genre and streak on its sign-in card.
+    const ar = lk.theme?.modes?.arcade;
+    if (ar?.enabled === true && ar.signinStats !== false && out.profiles.length) {
+      const st = await arcadeMod.signinStats(out.profiles.map((p) => p.id)).catch(() => ({}));
+      for (const p of out.profiles) if (st[p.id]) p.arcade = st[p.id];
+    }
   }
   return out;
 }, open);
@@ -115,6 +122,7 @@ r.post('/api/password', async ({ req, profile }) => {
 });
 
 catalog.routes(r);
+arcadeMod.routes(r);
 clips.routes(r);
 fit.routes(r, open);
 playback.routes(r);

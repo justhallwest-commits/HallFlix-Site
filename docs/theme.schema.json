@@ -107,6 +107,133 @@
             }
           }
         },
+        "modes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "arcade": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "profile": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "legend": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "round": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "hud": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "combo": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "superSkip": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "pause": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "vs": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "ko": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "continue": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "continueSeconds": {
+                  "type": "number",
+                  "minimum": 3,
+                  "maximum": 30,
+                  "default": 10
+                },
+                "select": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "card": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "challenger": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "ladder": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "training": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "signinStats": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "attract": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "attractMinutes": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 60,
+                  "default": 5
+                },
+                "hits": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "shake": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "announcer": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "voice": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "builtin": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "volume": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": 0.9
+                    },
+                    "clips": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "signature": {
           "type": "object",
           "additionalProperties": false,

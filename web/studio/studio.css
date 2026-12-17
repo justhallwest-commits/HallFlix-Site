@@ -733,3 +733,11 @@ a.stat { color: inherit; }
 .gpt-parts .check { margin:0; font-weight:650; }
 .gpt-parts p { margin:4px 0 0 25px; }
 .gpt-main:has([data-path="ink.menus"]:checked) .gpt-parts > div:has(input:checked) { border-color:#35d0d075; }
+/* HallFlix Modes: one pill per mode, each saying whether it's on; a mode that's off shows its parts dimmed. */
+.modepills { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.modepills button { display:inline-flex; align-items:center; gap:8px; }
+.modepills button .pill { font-size:11px; padding:1px 7px; }
+.modepills .btn { margin-left:auto; }
+.mode-arcade.mode-off > .card:not(.mode-switch) { opacity:.62; }
+.mode-arcade.mode-off > .card:not(.mode-switch):focus-within, .mode-arcade.mode-off > .card:not(.mode-switch):hover { opacity:1; }
+.mode-switch h2 .pill { margin-left:8px; vertical-align:middle; }

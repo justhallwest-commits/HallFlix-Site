@@ -3,6 +3,7 @@
 import { $, $$, api, html, raw, icons, state, fmtRuntime, toast } from './core.js';
 import { cardHtml } from './views.js';
 import { tint, sound } from './feel.js';
+import * as fight from './fight.js';
 
 const bgUrl = (u) => `url("${String(u || '').replace(/"/g, '%22')}")`;
 
@@ -21,6 +22,7 @@ export const collectionsRow = (list) => (!list?.length ? '' : html`<section clas
 
 export async function collection(view, id) {
   const c = await api('GET', `/api/collections/${id}`);
+  if (fight.on('ladder') && fight.ladder(view, c, cardHtml)) return; // Arcade mode: the collection as a ladder to climb
   const next = c.items.find((it) => it.kind === 'movie' && !it.progress?.watched);
   const mins = c.items.reduce((a, it) => a + (it.kind === 'movie' ? it.runtime || 0 : 0), 0);
   view.innerHTML = String(html`<div class="coll" style="--tile-bg:${bgUrl(c.backdrop)}"><div class="coll-top"><div class="coll-in">

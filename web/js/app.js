@@ -8,6 +8,7 @@ import { initCast } from './cast.js';
 import { initNav } from './nav.js';
 import { effects, startEffect } from './effects.js';
 import { initFeel } from './feel.js';
+import { initFight } from './fight.js';
 import { openReader, closeReader, readerOpen } from './reader.js';
 import { initMusic, lyricsProviders } from './music.js';
 import { initMore } from './more.js';
@@ -192,7 +193,7 @@ function welcome() {
 async function boot() {
   const params = new URLSearchParams(location.search);
   if (/AFT|Android TV|GoogleTV|BRAVIA|SmartTV|Tizen|Web0S/i.test(navigator.userAgent) || params.has('tv')) document.body.classList.add('tv');
-  initNav(); initFeel(); initMusic(); initLean();
+  initNav(); initFeel(); initMusic(); initLean(); initFight();
   let b;
   try { b = await api('GET', '/api/boot'); }
   catch (e) { $('#app').innerHTML = `<div class="login"><div class="box"><h1>HallFlix is starting…</h1><p style="color:var(--muted)">The server is not answering yet. This page will retry.</p></div></div>`; setTimeout(boot, 4000); return; }

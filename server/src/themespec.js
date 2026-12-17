@@ -28,6 +28,9 @@ const RULES = {
   heroHeight: { min: 40, max: 100 },
   'ink.roster': { enum: ['classic', 'line', 'fan', 'spotlight', 'split', 'diamonds', 'versus', 'honeycomb', 'comic', 'arc'] },
   'ink.style': { enum: ['off', 'rush', 'burst', 'gilded'] },
+  'modes.arcade.continueSeconds': { min: 3, max: 30 },
+  'modes.arcade.attractMinutes': { min: 1, max: 60 },
+  'modes.arcade.voice.volume': { min: 0, max: 1 },
   'signature.interval': { min: 5, max: 30 },
   'background.dim': { min: 0, max: 0.95 },
   'background.blur': { min: 0, max: 30 },
@@ -182,7 +185,7 @@ const RULES = {
   siteName: { maxLength: 60 },
 };
 // Keys whose value is free-form: a map Studio fills in, or a list of uploads.
-const FREE = new Set(['soundFx.events', 'login.music.tracks', 'login.arena.cast', 'ident.videos', 'ident.libraries']);
+const FREE = new Set(['modes.arcade.voice.clips', 'soundFx.events', 'login.music.tracks', 'login.arena.cast', 'ident.videos', 'ident.libraries']);
 // The evening look and each device's look are themselves (partial) themes.
 const NESTED_THEMES = new Set(['night.theme', 'devices.phone', 'devices.tv']);
 
@@ -201,6 +204,18 @@ function kindOf(path, def) {
 }
 
 const fail = (problems, path, why) => problems.push(`${path}: ${why}`);
+
+// Arcade mode's announcer clips (modes.arcade.voice.clips[call]): an uploaded sound and its name for each call.
+export const ANNOUNCER_CALLS = ['round', 'fight', 'ko', 'perfect', 'clear', 'continue', 'gameover', 'challenger', 'select'];
+function cleanClips(value, problems) {
+  const out = {};
+  for (const [k, c] of Object.entries(value)) {
+    if (!ANNOUNCER_CALLS.includes(k)) { fail(problems, `modes.arcade.voice.clips.${k}`, 'not an announcer call, ignored'); continue; }
+    if (!c || typeof c !== 'object' || typeof c.url !== 'string' || !PIC_URL.test(c.url.trim())) { fail(problems, `modes.arcade.voice.clips.${k}`, 'not a sound link, ignored'); continue; }
+    out[k] = { url: c.url.trim(), ...(typeof c.name === 'string' && c.name.trim() ? { name: c.name.trim().slice(0, 80) } : {}) };
+  }
+  return out;
+}
 
 // The character select screen's art for each profile (login.arena.cast[profileId]). Only these fields are kept;
 // pictures are links (uploads, the NAS or the web), numbers are clamped, and the name is cut to 40 characters.
@@ -275,6 +290,7 @@ function checkValue(path, value, def, problems, opts) {
     case 'map':
       if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(problems, path, 'expected an object'), { ok: false };
       if (path === 'login.arena.cast') return { ok: true, value: cleanCast(value, problems) };
+      if (path === 'modes.arcade.voice.clips') return { ok: true, value: cleanClips(value, problems) };
       return { ok: true, value };
     case 'theme': {
       if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(problems, path, 'expected a theme object'), { ok: false };

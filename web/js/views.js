@@ -15,6 +15,7 @@ import * as backdrop from './backdrop.js';
 import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
 import { mountArena, arenaOn } from './arena.js';
 import { titleDue, showTitle } from './titlescreen.js';
+import * as fight from './fight.js';
 /** How the welcome ident sounds: its own audio, silent with the sign-in music carrying on, or silent. */
 export const splashAudio = (S = {}) => (['own', 'music', 'silent'].includes(S.audio) ? S.audio : S.sound === false ? 'silent' : 'own');
 import { initRows } from './rows.js';
@@ -452,6 +453,7 @@ async function home() {
   view().innerHTML = String(html`${heroHtml(data.spotlight)}<div class="${data.spotlight.length ? 'rows' : 'page'}">${browse.announcement(ann)}${browse.moodBar(data.moods, base.mood)}<div id="homerows"></div></div>`);
   startHero(data.spotlight);
   await drawRows();
+  fight.challenger();
 }
 
 /** The rows under the spotlight: the Studio's layout, or one mood's picks when the dial is turned. */
@@ -475,6 +477,7 @@ async function drawRows() {
   box.innerHTML = String(html`${out}`);
   wireStage($('.hf-stage', box));
   syncArrows(...$$('.row, .libs-wrap'));
+  if (!base.mood) fight.trainingRow(box, cardHtml).then((row) => row && syncArrows(row));
 }
 
 async function library(id) {
@@ -583,6 +586,7 @@ async function search(term) {
     input?.focus();
     return;
   }
+  if (!term.trim() && fight.on('select')) { fight.select(view(), '', null, cardHtml); input?.focus(); return; }
   if (!term.trim()) { // opened from the TV's Search button: ready to type
     view().innerHTML = String(html`<div class="page"><div class="lib-head"><h1>Search</h1></div><div class="empty"><p>Type a title, a person or a genre, or describe what you want, like “funny movies from the 90s under two hours”.</p></div></div>`);
     input?.focus();
@@ -591,6 +595,7 @@ async function search(term) {
   const d = await api('GET', `/api/search?q=${encodeURIComponent(term)}`);
   if (request !== base) return;
   if (signature.active()) return signature.discover(view(), term, d, cardHtml);
+  if (fight.on('select')) return fight.select(view(), term, d, cardHtml);
   view().innerHTML = String(html`<div class="page"><div class="lib-head"><h1>Results for “${term}”</h1></div>
     ${d.understood?.length ? html`<p class="understood">Showing ${d.understood.map((u) => html`<span class="chip on">${u}</span>`)}</p>` : ''}
     ${d.items.length ? html`<div class="grid">${d.items.map((it) => cardHtml(it))}</div>` : html`<div class="empty"><p>No titles, people or genres match that. You can also describe what you want, like “funny movies from the 90s under two hours”.</p></div>`}</div>`);
@@ -684,6 +689,7 @@ export async function title(id) {
     if (titleArt.complete && !titleArt.naturalWidth) fallback();
   }
   signature.details(o, d, pct);
+  if (fight.on('profile')) fight.profile(o, d, { pct });
   feel.grow($('.sheet', o)); feel.tint($('.sheet', o), d.backdrop || d.poster);
   // Ratings come a moment later (the first time, HallFlix asks the rating services).
   ratings.load(d.id).then((r) => {

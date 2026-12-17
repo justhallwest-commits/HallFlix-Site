@@ -6,6 +6,7 @@ import { devicesPage, healthPage } from './system.js';
 import { galleryPage } from './gallery.js';
 import { NAV, PAGE_IDS, organize } from './organize.js';
 import { EVENTS, PACK_NAMES, playSound } from '/js/sounds.js';
+import { announce, CALL_NAMES } from '/js/fight.js';
 
 const root = $('#studio');
 const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
@@ -870,6 +871,76 @@ const arcadeParts = [
   ['motion', 'Menu animations', 'Stage transitions and page entrances'],
 ];
 
+// ---------- HallFlix Modes ----------
+// Whole-site styles under Appearance → HallFlix Modes, one pill each. A mode has its own on/off switch and its own
+// parts; turning it off keeps every choice for next time. Arcade is the first; new modes join MODES.
+const MODES = [['arcade', 'Arcade', 'Fighting-game HallFlix: stage select, fighter profiles, rounds, K.O.s and unlocks']];
+const modeOn = (theme, id) => theme.modes?.[id]?.enabled === true;
+const A_ = (k) => `modes.arcade.${k}`;
+function modesView(theme, id, dev) {
+  return html`<div class="tabs modepills" role="tablist" aria-label="Modes">${MODES.map(([k, name]) => html`<button role="tab" data-tab="mode-${k}" class="${id === k ? 'on' : ''}" aria-selected="${id === k}">${name}<span class="pill ${modeOn(theme, k) ? 'ok' : ''}">${modeOn(theme, k) ? 'On' : 'Off'}</span></button>`)}
+      <a class="btn sm" href="#look">Back to Look and feel</a></div>
+    <p class="muted small">Each mode restyles the whole site at once. Switch one on or off here, and fine-tune its parts below; your choices are kept while it’s off. More modes will appear here as pills.</p>
+    ${id === 'arcade' ? arcadeMode(theme, dev) : ''}`;
+}
+function arcadeMode(theme, dev) {
+  const on = modeOn(theme, 'arcade'), A = theme.modes?.arcade || {}, clips = A.voice?.clips || {};
+  const part = (k, label, hint) => html`<div>${check(theme, A_(k), label)}${hint ? html`<p class="muted small">${hint}</p>` : ''}</div>`;
+  return html`<div class="gpt-design mode-arcade ${on ? '' : 'mode-off'}">
+    <div class="card gpt-main mode-switch"><h2>Arcade mode <span class="pill ${on ? 'ok' : ''}">${on ? 'On' : 'Off'}</span></h2>
+      <p class="muted small">${MODES[0][2]}. Turning it on also turns on the fighting-game menus; turning it off pauses everything below and keeps your choices.</p>
+      <div class="tools"><button class="btn ${on ? '' : 'primary'}" data-mode-on="arcade" data-to="${on ? 'off' : 'on'}">${on ? 'Turn Arcade mode off' : 'Turn Arcade mode on'}</button>
+        <button class="btn sm" data-gpt-preview="#/">Preview Home</button><button class="btn sm" data-pv-hash="#/search/a">Preview search</button><button class="btn sm" data-pv-hash="#/me">Preview My HallFlix</button></div></div>
+    <div class="card"><h2>Menus and frames</h2>
+      ${check(theme, 'ink.menus', 'Fighting-game menus across HallFlix')}
+      <div class="gpt-parts">${arcadeParts.map(([key, label, hint]) => html`<div>${check(theme, 'ink.parts.' + key, label)}<p class="muted small">${hint}</p></div>`)}</div>
+      ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
+      ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}</div>
+    <div class="card"><h2>Title pages</h2><div class="gpt-parts">
+      ${part('profile', 'Fighter profile', 'Stat bars (rating, how far you’ve got, length), Fight instead of Play, and episodes as a Move list stamped K.O.')}
+      ${part('legend', 'Button prompts on TVs', 'OK, Back and Move list along the bottom, like a game’s controls')}</div>
+      <button class="btn sm" data-pv-title>Preview a title page</button></div>
+    <div class="card"><h2>In the player</h2><div class="gpt-parts">
+      ${part('vs', 'VS screen', 'You against the title while it gets ready')}
+      ${part('round', 'Round intro', '“Round 4 · Fight!” as an episode starts (not when resuming)')}
+      ${part('hud', 'Health-bar HUD', 'Time watched and time left as two health bars, with a minutes-left clock')}
+      ${part('combo', 'Episode combo counter', 'Episodes watched back to back count up')}
+      ${part('superSkip', 'Super move: Skip intro', 'The Skip intro button fills like a super meter')}
+      ${part('pause', 'Pause screen', 'Resume, Move list, Subtitles, Settings and Quit')}
+      ${part('ko', 'K.O. splash', 'K.O. as a title ends; Perfect when nothing was skipped; Season clear after a season’s last episode')}
+      ${part('continue', 'CONTINUE? countdown', 'Instead of the small Up next box: Insert coin to play now, or Game over')}</div>
+      ${range(theme, A_('continueSeconds'), 'Countdown (seconds)', 3, 30, 1, 10)}
+      <button class="btn sm" data-pv-play>Try it: play a title in the preview</button></div>
+    <div class="card"><h2>Browsing</h2><div class="gpt-parts">
+      ${part('select', 'Search as character select', 'Results as a fighter grid with a big preview, Confirm and Random select')}
+      ${part('challenger', 'Here comes a new challenger!', 'Announces the newest arrival once, the first time each profile opens Home after it’s added')}
+      ${part('training', 'Training mode row', 'A Home row of titles not watched yet, with their clip or trailer')}
+      ${part('ladder', 'Collections as an arcade ladder', 'Climb a collection in order, with the last one as the boss')}
+      ${part('card', 'Player card and unlocks', 'Rank, level, stats and badges at the top of My HallFlix, worked out from what each profile has watched')}</div></div>
+    <div class="card"><h2>Profiles and sign-in</h2>
+      ${part('signinStats', 'Main genre and win streak on profile cards', 'Shown under the name on the character select sign-in screen')}
+      ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic'], ['arena', 'Character select']])}
+      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button><a class="btn sm" href="#look/signin">Profile artwork and rosters</a></div></div>
+    <div class="card"><h2>Attract mode</h2>
+      ${part('attract', 'Attract mode instead of the screensaver', 'Clips of your titles with PRESS START flashing, like a cabinet waiting for a player. It shows wherever the screensaver is set to show (Artwork → Screensaver).')}
+      ${range(theme, A_('attractMinutes'), 'Starts after (minutes idle)', 1, 60, 1, 5)}</div>
+    <div class="card" data-voice><h2>Announcer</h2>
+      ${check(theme, A_('announcer'), 'Announcer calls')}
+      ${check(theme, A_('voice.builtin'), 'Use the device’s own voice for calls without a clip')}
+      ${range(theme, A_('voice.volume'), 'Announcer volume', 0, 1, 0.05, 0.9)}
+      <p class="muted small">Press ▶ to hear a call. Upload a clip to use your own announcer (MP3, M4A, OGG or WAV). Viewers who turn sounds off in their profile menu don’t hear the announcer either.</p>
+      <div class="sfx">${CALL_NAMES.map(([k, name, desc]) => html`<div class="sfx-row">
+        <button class="btn sm sfx-play" data-voice-play="${k}" title="Play this call" aria-label="Play ${name}">▶</button>
+        <div class="grow"><b>${name}</b><span>${clips[k]?.url ? html`Your clip: ${clips[k].name || fileName(clips[k].url)}` : desc}</span></div>
+        <button class="btn sm" data-voice-up="${k}">${clips[k]?.url ? 'Replace' : 'Upload'}</button>
+        ${clips[k]?.url ? html`<button class="btn sm danger" data-voice-clear="${k}" title="Use the built-in voice">✕</button>` : ''}</div>`)}</div></div>
+    <div class="card"><h2>Hits and shake</h2><div class="gpt-parts">
+      ${part('hits', 'Hit sounds', 'A punchy hit when you confirm something: Play, Confirm, Accept challenge')}
+      ${part('shake', 'Screen shake', 'A small shake on hits, K.O.s and new challengers. Skipped for anyone who asks their device for less motion.')}</div></div>
+    ${dev ? html`<p class="muted small">You’re editing for ${dev === 'phone' ? 'phones' : 'TVs'}: anything you change here applies there only.</p>` : ''}
+  </div>`;
+}
+
 function gptDesign(theme, dev, libraries, libs) {
   return html`<div class="gpt-design">
     <div class="card gpt-main"><h2>Arcade menus</h2>
@@ -878,7 +949,7 @@ function gptDesign(theme, dev, libraries, libs) {
       <div class="gpt-parts">${arcadeParts.map(([key, label, hint]) => html`<div>
         ${check(theme, 'ink.parts.' + key, label)}<p class="muted small">${hint}</p>
       </div>`)}</div>
-      <button class="btn sm" data-gpt-preview="#/">Preview Home</button>
+      <div class="tools"><button class="btn sm" data-gpt-preview="#/">Preview Home</button><a class="btn sm" href="#modes/arcade">Everything arcade in HallFlix Modes</a></div>
     </div>
     <div class="card"><h2>Profile selection</h2>
       ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic'], ['arena', 'Character select']])}
@@ -1062,6 +1133,8 @@ function signinCards(theme, people = []) {
 }
 
 // ---------- look and feel ----------
+// Appearance → HallFlix Modes: the Look page's editor, opened on the modes' pills ("#modes/arcade").
+pages.modes = (main, sub = '', opts = {}) => pages.look(main, `mode-${MODES.some(([k]) => k === sub) ? sub : MODES[0][0]}`, opts);
 pages.look = async (main, sub = '', opts = {}) => {
   main.className = 'split';
   const L = await api('GET', '/api/studio/look');
@@ -1070,7 +1143,7 @@ pages.look = async (main, sub = '', opts = {}) => {
   if (opts.reveal) theme = merge(theme, opts.reveal); // search only: open every choice so the settings behind it are found
   const libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look)]));
   // "#look/signin" opens the Sign-in page tab, "#look/lib-3" one library's, "#look/lib" the first library's.
-  let tab = ['signin', 'gpt-design'].includes(sub) ? sub : sub === 'lib' && L.libraries[0] ? `lib-${L.libraries[0].id}` : L.libraries.some((l) => `lib-${l.id}` === sub) ? sub : 'theme', dirty = false;
+  let tab = ['signin', 'gpt-design'].includes(sub) || MODES.some(([k]) => `mode-${k}` === sub) ? sub : sub === 'lib' && L.libraries[0] ? `lib-${L.libraries[0].id}` : L.libraries.some((l) => `lib-${l.id}` === sub) ? sub : 'theme', dirty = false;
   // Which device the form edits: '' is everywhere; 'phone' and 'tv' edit theme.devices[dev], which holds only what
   // differs on that device. The form shows that device's look (everyday + its own settings) and writes its changes there.
   let dev = '';
@@ -1108,7 +1181,8 @@ pages.look = async (main, sub = '', opts = {}) => {
     if (dev && tab.startsWith('lib-')) tab = 'theme'; // library looks are shared by every device
     const theme = view(); // what this device sees; edits go to editing()
     const lib = L.libraries.find((l) => `lib-${l.id}` === tab);
-    box.innerHTML = String(html`${head(tab === 'gpt-design' ? 'GPT Design' : 'Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
+    const mode = tab.startsWith('mode-') ? tab.slice(5) : '';
+    box.innerHTML = String(html`${head(mode ? 'HallFlix Modes' : tab === 'gpt-design' ? 'GPT Design' : 'Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
       <div class="devsw"><span>Editing for</span><div class="tabs"><button data-dev="" class="${dev ? '' : 'on'}">Everywhere</button><button data-dev="phone" class="${dev === 'phone' ? 'on' : ''}">📱 Phones</button><button data-dev="tv" class="${dev === 'tv' ? 'on' : ''}">📺 TVs</button></div></div>
       ${dev ? html`<div class="card devnote"><h2>${dev === 'phone' ? 'Phone look' : 'TV look'}</h2>
         <p class="muted small">${dev === 'phone' ? 'Used by the HallFlix app on Android phones and tablets.' : 'Used by the Fire TV and Android TV apps, Roku and TV web browsers.'}
@@ -1119,8 +1193,8 @@ pages.look = async (main, sub = '', opts = {}) => {
         ${dev === 'tv' && L.fastTv ? html`<div class="fasttv"><button class="btn primary" data-fast-tv>⚡ Fast on TVs</button>
           <span class="muted small">${fastOn() ? 'On. ' : ''}Turns off what slows a Fire TV Stick most: see-through glass panels, blur, glow, the 3D tile movement, atmosphere, banner clips and motion, pop-up previews and moving backgrounds. Each one is marked below and can be put back on its own.</span></div>` : ''}
         <div class="tools"><span class="muted small" data-own-count>No settings set for ${DEV_NAMES[dev]} yet</span><button class="btn sm danger" data-dev-reset>Reset the ${dev === 'phone' ? 'phone' : 'TV'} look</button></div></div>` : ''}
-      <div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="gpt-design" class="${tab === 'gpt-design' ? 'on' : ''}">GPT Design</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>
-      ${tab === 'gpt-design' ? gptDesign(theme, dev, L.libraries, libs) : tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
+      ${mode ? modesView(theme, mode, dev) : html`<div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="gpt-design" class="${tab === 'gpt-design' ? 'on' : ''}">GPT Design</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>`}
+      ${mode ? '' : tab === 'gpt-design' ? gptDesign(theme, dev, L.libraries, libs) : tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
           ${image(libs[lib.id], 'background', 'Library page background (picture or video). The Home tile has its own setting below.')}${range(libs[lib.id], 'dim', 'Darken background', 0, 0.95, 0.05, theme.background.dim)}
           ${range(libs[lib.id], 'blur', 'Blur background', 0, 30, 1, theme.background.blur || 0)}${choose(libs[lib.id], 'shade', 'Shade', BG_SHADES, 'Same as whole app')}${choose(libs[lib.id], 'position', 'Keep in view', BG_PLACES, 'Same as whole app')}
           <p class="muted small">You can also change this on the ${lib.name} page itself: admins see a picture button next to the library name.</p>
@@ -1369,6 +1443,53 @@ pages.look = async (main, sub = '', opts = {}) => {
   box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="login.start.enabled"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
   // Sounds and sign-in music: test, upload, reorder and remove.
   const touched = (redraw = true) => { dirty = true; if (redraw) draw(); else for (const b of $$('.savebar button', box)) b.disabled = false; send(); };
+  // HallFlix Modes: switch a mode on or off, show its screens in the preview, and the announcer's clips.
+  const pvGo = (hash) => { $('iframe', main)?.contentWindow?.postMessage({ type: 'hallflix-go', hash }, location.origin); };
+  let sample = null; // a movie or show to show a title page of, and play
+  const sampleTitle = async () => {
+    if (sample) return sample;
+    const h = await api('GET', '/api/home?lite=1').catch(() => ({}));
+    const pick = [...(h.spotlight || []), ...(h.rows || []).flatMap((r) => r.items || [])].find((x) => ['movie', 'show'].includes(x.kind));
+    if (!pick) return null;
+    const d = await api('GET', `/api/items/${pick.id}`).catch(() => null);
+    return (sample = d ? { id: d.id, playId: d.playId } : null);
+  };
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-mode-on],[data-pv-hash],[data-pv-title],[data-pv-play],[data-voice-play],[data-voice-up],[data-voice-clear]');
+    if (!b) return;
+    e.preventDefault();
+    const d = b.dataset;
+    try {
+      if (d.modeOn) {
+        const o = editing(), v = d.to === 'on';
+        set(o, `modes.${d.modeOn}.enabled`, v);
+        if (d.modeOn === 'arcade') set(o, 'ink.menus', v);
+        touched();
+        toast(v ? 'Arcade mode is on in the preview. Save and go live to switch it on for everyone.' : 'Arcade mode is off in the preview. Your choices are kept for next time.', 5000);
+        return;
+      }
+      if (d.pvHash) { pvGo(d.pvHash); return; }
+      if ('pvTitle' in d || 'pvPlay' in d) {
+        const t = await sampleTitle();
+        if (!t) { toast('Add a movie or show first, then the preview can show one.'); return; }
+        pvGo('pvPlay' in d && t.playId ? `#/watch/${t.playId}` : `#/title/${t.id}`);
+        return;
+      }
+      if (d.voicePlay) { if (!announce(d.voicePlay, { n: 4 }, { test: true, t: view() })) toast('This browser has no built-in voice. Upload a clip to hear this call.'); return; }
+      if (d.voiceUp) {
+        const [f] = await uploadFiles('audio/*,.mp3,.m4a,.ogg,.wav,.flac');
+        if (!f) return;
+        set(editing(), 'modes.arcade.voice.clips', { ...(view().modes?.arcade?.voice?.clips || {}), [d.voiceUp]: { url: f.url, name: f.name } });
+        touched(); announce(d.voiceUp, { n: 4 }, { test: true, t: view() });
+        return;
+      }
+      if (d.voiceClear) {
+        const c = { ...(view().modes?.arcade?.voice?.clips || {}) }; delete c[d.voiceClear];
+        set(editing(), 'modes.arcade.voice.clips', c);
+        touched();
+      }
+    } catch (err) { fail(err); }
+  });
   const music = () => { const o = editing(); o.login ||= {}; o.login.music ||= {}; if (!Array.isArray(o.login.music.tracks)) o.login.music.tracks = clone(view().login?.music?.tracks || []); return o.login.music; };
   const stopSong = () => { studioSong.a?.pause(); studioSong.a = null; studioSong.i = -1; };
   box.addEventListener('input', (e) => {
@@ -1628,7 +1749,7 @@ pages.look = async (main, sub = '', opts = {}) => {
     if (!t) return;
     if (t.dataset.tab) {
       tab = t.dataset.tab; draw();
-      noteTab(tab === 'theme' ? '#look' : `#look/${tab}`); // so the menu, reloading and search land on this tab
+      noteTab(tab === 'theme' ? '#look' : tab.startsWith('mode-') ? `#modes/${tab.slice(5)}` : `#look/${tab}`); // so the menu, reloading and search land on this tab
       const sel = $('[data-pv-go]', main); sel.value = curLib() ? `#/library/${curLib().id}` : tab === 'signin' ? '#/signin' : '#/'; sel.onchange({ target: sel });
     } else if (t.dataset.preset) {
       const p = L.presets.find((x) => x.id === t.dataset.preset);
