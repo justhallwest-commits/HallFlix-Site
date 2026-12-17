@@ -741,3 +741,16 @@ a.stat { color: inherit; }
 .mode-arcade.mode-off > .card:not(.mode-switch) { opacity:.62; }
 .mode-arcade.mode-off > .card:not(.mode-switch):focus-within, .mode-arcade.mode-off > .card:not(.mode-switch):hover { opacity:1; }
 .mode-switch h2 .pill { margin-left:8px; vertical-align:middle; }
+/* A library's comic panel (Stage Select's comic look) in miniature, to place its logo. */
+.cm-edit { display:grid; gap:12px; }
+.cm-panel { position:relative; aspect-ratio:16 / 9; margin:7px; overflow:hidden; container-type:inline-size; cursor:crosshair; touch-action:none; user-select:none;
+  background:var(--bg, none) center / cover no-repeat, linear-gradient(135deg, #7a2fd1, #ff2bd6); box-shadow:0 0 0 4px #0b0714, 0 0 0 7px #fff; }
+.cm-panel::after { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(#00000059 1.4px, transparent 1.8px) 0 0 / 9px 9px; }
+.cm-cap { position:absolute; left:3%; top:5%; z-index:1; background:#ffe14d; color:#0b0714; padding:2px 7px; border:2px solid #0b0714; font:700 10px var(--body, system-ui), sans-serif; text-transform:uppercase; pointer-events:none; }
+.cm-logo { position:absolute; z-index:2; padding:3px; cursor:grab; outline:1px dashed rgba(255,255,255,.5);
+  left:calc(4% + var(--cx, 1) * 92%); top:calc(6% + var(--cy, 1) * 88%); transform:translate(calc(var(--cx, 1) * -100%), calc(var(--cy, 1) * -100%)); }
+.cm-logo img { display:block; max-height:calc(var(--ck, 1) * 26cqw); max-width:calc(var(--ck, 1) * 60cqw); object-fit:contain; pointer-events:none; filter:drop-shadow(2px 2px 0 #0b0714) drop-shadow(-1px -1px 0 #0b0714); }
+.cm-logo b { display:block; font:400 calc(var(--ck, 1) * 9cqw) / 1 'Bangers', 'Outfit', sans-serif; letter-spacing:.04em; text-transform:uppercase; color:#fff; text-shadow:3px 3px 0 #0b0714; white-space:nowrap; }
+.cm-panel:hover .cm-logo, .cm-logo:focus-visible { outline:2px dashed #35d0d0; }
+.cm-panel.dragging, .cm-panel.dragging .cm-logo { cursor:grabbing; }
+@font-face { font-family:'Bangers'; src:url('/assets/fonts/bangers.woff2') format('woff2'); font-display:swap; }

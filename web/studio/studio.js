@@ -131,6 +131,25 @@ function tileEditor(l, own, base, bright = 100) {
       <label class="check sm"><input type="checkbox" data-tl-count ${c.count !== 'no' ? 'checked' : ''}> Count</label>
       ${own.tileLogo ? html`<button class="btn sm" data-tl-reset title="Follow the Whole app settings again">Reset</button>` : ''}</div></div>`;
 }
+/** The library's comic book panel (Stage Select's comic look) in miniature: drag the logo (or name) where it goes, and size it. */
+function comicCard(l, own, theme) {
+  const c = { fx: 100, fy: 100, size: 100, ...(own.comicLogo || {}) };
+  const vid = (u) => /\.(mp4|webm|m4v|mov)(\?|$)/i.test(u || '');
+  const pic = own.tileBackground && !vid(own.tileBackground) ? own.tileBackground : own.tileUse !== 'artwork' && own.background && !vid(own.background) ? own.background : l.art;
+  const on = theme.ink?.stageLook === 'comic';
+  return html`<div class="card"><h2>${l.name} comic panel</h2>
+    <p class="muted small">Where ${l.name}’s ${own.logo ? 'logo' : 'name'} sits on its panel in the comic book Stage Select. Drag it, or use the arrow keys (hold Shift for bigger steps).${on ? '' : ' Pick Comic book panels as the Stage Select look (HallFlix Modes › Arcade) to see it on Home.'}</p>
+    <div class="cm-edit" data-cm-lib="${l.id}">
+      <div class="cm-panel" style="${pic ? `--bg:url('${encodeURI(pic)}')` : ''}" title="Drag the ${own.logo ? 'logo' : 'name'} to where it should sit on the ${l.name} panel">
+        <span class="cm-cap">Stage</span>
+        <span class="cm-logo" tabindex="0" role="button" aria-label="${l.name} ${own.logo ? 'logo' : 'name'}: drag, or use the arrow keys, to move it" style="${cmStyle(c)}">${own.logo ? html`<img src="${own.logo}" alt="" draggable="false">` : html`<b>${l.name}</b>`}</span></div>
+      <div class="tl-ctl"><label class="tl-size">Size <input type="range" min="30" max="250" step="5" value="${+c.size || 100}" data-cm-size><output>${+c.size || 100}%</output></label>
+        <span class="tools">${[['tl', 'Top left'], ['tr', 'Top right'], ['mc', 'Middle'], ['bl', 'Bottom left'], ['br', 'Bottom right']].map(([k, n]) => html`<button class="btn sm" data-cm-place="${k}">${n}</button>`)}</span>
+        ${own.comicLogo ? html`<button class="btn sm" data-cm-reset title="Back to the bottom right">Reset</button>` : ''}</div></div>
+    ${own.logo ? '' : html`<p class="muted small">Add a logo for ${l.name} above (Logo shown instead of the library name) and it takes the name’s place on the panel.</p>`}</div>`;
+}
+const cmStyle = (c) => `--cx:${(Math.max(0, Math.min(100, +c.fx)) / 100).toFixed(3)};--cy:${(Math.max(0, Math.min(100, +c.fy)) / 100).toFixed(3)};--ck:${Math.max(30, Math.min(250, +c.size || 100)) / 100}`;
+const CM_PLACES = { tl: [0, 0], tr: [100, 0], mc: [50, 50], bl: [0, 100], br: [100, 100] };
 /** Home: how big the library tiles are, how bright their pictures, and the film logo on the banner. */
 /** Shrink the sizer's imitation screen to fit the card, keeping its real proportions. */
 function fitSizer(sizer) {
@@ -1241,6 +1260,7 @@ pages.look = async (main, sub = '', opts = {}) => {
           ${choose(libs[lib.id], 'tilePos', 'Which part of the picture shows', [['', 'Centre, a little high (usual)'], ['center', 'Centre'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']])}
           ${tileEditor(lib, libs[lib.id], theme.tileLogo || {}, theme.homeTiles?.brightness ?? 100)}</div>
         ${logoCard(libs[lib.id], { ...(theme.tileLogo || {}), pageX: theme.libPage?.x, pageY: theme.libPage?.y }, lib.name)}
+        ${comicCard(lib, libs[lib.id], theme)}
         ${coversCard(libs[lib.id], theme.tileCovers || {}, lib.name)}
         ${rowsCard(libs[lib.id], lib.name, !!theme.rows?.panel, theme.rows?.panelHeight ?? 60)}`
     : html`<div class="card"><h2>Start from a preset</h2>
@@ -1681,6 +1701,54 @@ pages.look = async (main, sub = '', opts = {}) => {
       }
       if ('trkLib' in d) songPicker((t) => { m.tracks.push(t); m.enabled = true; touched(); });
     } catch (err) { fail(err); }
+  });
+  // The logo on each library's comic panel: drag (or arrow keys) to place, a slider or a quick spot, for one library at a time.
+  const cmOf = (el) => { const ed = el.closest('[data-cm-lib]'); return ed && { ed, own: libs[+ed.dataset.cmLib] }; };
+  const cmSet = (t, patch) => {
+    t.own.comicLogo = { fx: 100, fy: 100, size: 100, ...(t.own.comicLogo || {}), ...patch };
+    $('.cm-logo', t.ed).setAttribute('style', cmStyle(t.own.comicLogo));
+    if (!$('[data-cm-reset]', t.ed)) $('.tl-ctl', t.ed).insertAdjacentHTML('beforeend', '<button class="btn sm" data-cm-reset title="Back to the bottom right">Reset</button>');
+    dirty = true; for (const b of $$('.savebar button', box)) b.disabled = false; send();
+    // The preview shows Home with Stage Select in view.
+    const sel = $('[data-pv-go]', main), frame = $('iframe', main);
+    if (sel.value !== '#/') { sel.value = '#/'; sel.onchange({ target: sel }); }
+    clearTimeout(cmSet.t);
+    cmSet.t = setTimeout(() => frame.contentWindow?.postMessage({ type: 'hallflix-show', selector: '.hf-stage' }, location.origin), 500);
+  };
+  const cmMove = (t, e) => {
+    const r = $('.cm-panel', t.ed).getBoundingClientRect();
+    cmSet(t, { fx: Math.round(Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100))), fy: Math.round(Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100))) });
+  };
+  box.addEventListener('pointerdown', (e) => {
+    const panel = e.target.closest('.cm-panel');
+    if (!panel || e.button) return;
+    const t = cmOf(panel);
+    e.preventDefault();
+    panel.setPointerCapture(e.pointerId);
+    panel.classList.add('dragging');
+    $('.cm-logo', t.ed).focus({ preventScroll: true });
+    cmMove(t, e);
+    const move = (ev) => cmMove(t, ev);
+    const up = () => { panel.classList.remove('dragging'); panel.removeEventListener('pointermove', move); panel.removeEventListener('pointerup', up); panel.removeEventListener('pointercancel', up); };
+    panel.addEventListener('pointermove', move); panel.addEventListener('pointerup', up); panel.addEventListener('pointercancel', up);
+  });
+  box.addEventListener('keydown', (e) => {
+    const logo = e.target.closest('.cm-logo');
+    const d = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] }[e.key];
+    if (!logo || !d) return;
+    e.preventDefault();
+    const t = cmOf(logo), c = { fx: 100, fy: 100, ...(t.own.comicLogo || {}) }, step = e.shiftKey ? 5 : 1;
+    cmSet(t, { fx: Math.max(0, Math.min(100, +c.fx + d[0] * step)), fy: Math.max(0, Math.min(100, +c.fy + d[1] * step)) });
+  });
+  box.addEventListener('input', (e) => {
+    const sz = e.target.closest('[data-cm-size]');
+    if (sz) { sz.nextElementSibling.textContent = `${sz.value}%`; cmSet(cmOf(sz), { size: +sz.value }); }
+  });
+  box.addEventListener('click', (e) => {
+    const pl = e.target.closest('[data-cm-place]');
+    if (pl) { const [fx, fy] = CM_PLACES[pl.dataset.cmPlace]; cmSet(cmOf(pl), { fx, fy }); return; }
+    const rs = e.target.closest('[data-cm-reset]');
+    if (rs) { delete cmOf(rs).own.comicLogo; dirty = true; draw(); send(); }
   });
   // Logo on each tile: drag (or arrow keys) to place, a slider to size, for one library at a time.
   const tlOf = (el) => { const ed = el.closest('[data-tl-lib]'); return ed && { ed, id: +ed.dataset.tlLib, own: libs[+ed.dataset.tlLib] }; };
