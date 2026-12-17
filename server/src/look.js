@@ -60,7 +60,7 @@ export const DEFAULT_THEME = {
     // fullSize, fullOpacity, flip, portrait, portraitX, portraitY, portraitZoom, tile, tileX, tileY, tileZoom, accent }.
     arena: { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', font: '', frame: '#ff2bd6', edge: '#22d3ee',
       gold: '#f0a531', plate: '#120c1c', figureSize: 100, figureOpacity: 100, closeup: true, closeupSize: 100, fullArt: true,
-      ringSize: 100, ringSpread: 100, cpuPoster: 100, cpuReveal: 'open', coverSize: 100, coverArt: 100, figureSide: 'left', tileWidth: 150, grey: true, header: true, bar: true, nameplate: true,
+      ringSize: 100, ringSpread: 100, cpuPoster: 100, cpuReveal: 'open', coverSize: 100, coverArt: 100, cardSize: 100, figureSide: 'left', tileWidth: 150, grey: true, header: true, bar: true, nameplate: true,
       emblem: '', headerImage: '', barImage: '', portraitFrame: '',
       // layout: 'versus' (art and framed close-up over a honeycomb) or 'roster' (art on one side, a grid of portrait tiles on the other).
       layout: 'versus', columns: 4, badge: 'P1', titleImage: '', cast: {},

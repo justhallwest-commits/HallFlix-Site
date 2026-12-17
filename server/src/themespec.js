@@ -78,6 +78,7 @@ const RULES = {
   // comic or magazine cover and the art inside it.
   'login.arena.ringSize': { min: 50, max: 150 }, 'login.arena.ringSpread': { min: 40, max: 160 }, 'login.arena.cpuPoster': { min: 50, max: 150 },
   'login.arena.coverSize': { min: 50, max: 120 }, 'login.arena.coverArt': { min: 50, max: 200 },
+  'login.arena.cardSize': { min: 50, max: 160 }, // the fighter file (Dossier, Comic cover) or license (Magazine cover)
   'login.arena.cpuReveal': { enum: ['open', 'all'] }, // P1 vs CPU's poster before sign-in: profiles without a password, or every profile
   'login.arena.timer': { min: 0, max: 99 }, // select timer in seconds (0 = none); counts down while nobody touches anything
   'login.arena.pinPad': { enum: ['keyboard', 'arcade'] },
