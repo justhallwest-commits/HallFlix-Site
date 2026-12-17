@@ -131,7 +131,24 @@ export function isNight(look = state.look, d = new Date()) {
   return a <= z ? now >= a && now < z : now >= a || now < z;
 }
 /** The theme in force: the evening look when it is due, otherwise the everyday (or seasonal) one. */
-export const themeNow = (look = state.look) => { const v = lookFor(look); return isNight(look) ? v.night.theme : v?.theme; };
+export const themeNow = (look = state.look) => { const v = lookFor(look); return arcadeGate(isNight(look) ? v.night.theme : v?.theme); };
+/**
+ * HallFlix Modes → Arcade is one switch for everything fighting-game. With Arcade mode off, the fighting-game menus,
+ * Stage Select, arcade outlines, the character select sign-in and the PRESS START title screen are off too: the rest
+ * of the site sees them switched off, while their own settings stay saved for when Arcade comes back on.
+ */
+const gated = new WeakMap();
+export function arcadeGate(t) {
+  if (!t || typeof t !== 'object' || t.modes?.arcade?.enabled === true) return t;
+  let g = gated.get(t);
+  if (!g) {
+    const L = t.login || {};
+    g = { ...t, ink: { ...(t.ink || {}), menus: false, style: null, roster: null },
+      login: { ...L, style: L.style === 'arena' ? 'classic' : L.style, start: { ...(L.start || {}), enabled: false } } };
+    gated.set(t, g);
+  }
+  return g;
+}
 
 /**
  * Screen size (the look's uiScale, in percent) on phones and TVs: the page is laid out on a wider or narrower virtual
@@ -258,7 +275,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   const hall = hallOf(libraryId, look, t);
   if (hall) body.classList.add(`hall-${hall}`);
   const signedOut = !state.profile || !!state.signinPreview;
-  if (!signedOut && ['gold', 'glass'].includes(lib.arenaFrame)) body.dataset.libraryFrame = lib.arenaFrame;
+  if (!signedOut && t.modes?.arcade?.enabled === true && ['gold', 'glass'].includes(lib.arenaFrame)) body.dataset.libraryFrame = lib.arenaFrame; // an Arcade frame
   else delete body.dataset.libraryFrame;
   // TVs: lay the page out at the chosen width, and keep the extras that cost a Fire TV Stick the most off unless asked for.
   const TV = t.tv || {};

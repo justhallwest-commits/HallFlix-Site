@@ -764,5 +764,5 @@ a.stat { color: inherit; }
   background:color-mix(in srgb, var(--violet) 8%, transparent); border:1px solid color-mix(in srgb, var(--violet) 30%, transparent); }
 .arc-go:hover, .arc-go:focus-visible { border-color:var(--violet); background:color-mix(in srgb, var(--violet) 16%, transparent); }
 .arc-go b { font-size:14px; } .arc-go span { font-size:12px; opacity:.75; line-height:1.35; }
-/* The menus and the character select work with Arcade mode off, so their cards aren't dimmed. */
-.mode-arcade.mode-off.arc-free > .card { opacity:1; }
+
+

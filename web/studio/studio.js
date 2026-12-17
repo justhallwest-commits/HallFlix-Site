@@ -915,7 +915,7 @@ function arcadeMode(theme, dev, ctx = {}) {
   const arena = theme.login?.style === 'arena';
   const SECTION = {
     overview: () => html`<div class="card gpt-main mode-switch"><h2>Arcade mode <span class="pill ${on ? 'ok' : ''}">${on ? 'On' : 'Off'}</span></h2>
-      <p class="muted small">${MODES[0][2]}. Turning it on also turns on the fighting-game menus; turning it off pauses everything below and keeps your choices.</p>
+      <p class="muted small">${MODES[0][2]}. Turning it on also turns on the fighting-game menus. Turning it off switches off everything arcade (the menus, Stage Select, frames, the character select sign-in and the title screen) and keeps all your choices for next time.</p>
       <div class="tools"><button class="btn ${on ? '' : 'primary'}" data-mode-on="arcade" data-to="${on ? 'off' : 'on'}">${on ? 'Turn Arcade mode off' : 'Turn Arcade mode on'}</button>
         <button class="btn sm" data-gpt-preview="#/">Preview Home</button><button class="btn sm" data-pv-hash="#/search/a">Preview search</button><button class="btn sm" data-pv-hash="#/me">Preview My HallFlix</button></div></div>
     <div class="card"><h2>Where everything is</h2><div class="arc-map">${ARCADE_SECTIONS.filter(([k]) => k !== 'overview').map(([k, name, what]) => html`<button class="arc-go" data-asec="${k}"><b>${name}</b><span>${what}</span></button>`)}</div>
@@ -996,9 +996,9 @@ function arcadeMode(theme, dev, ctx = {}) {
       ${part('hits', 'Hit sounds', 'A punchy hit when you confirm something: Play, Confirm, Accept challenge')}
       ${part('shake', 'Screen shake', 'A small shake on hits, K.O.s and new challengers. Skipped for anyone who asks their device for less motion.')}</div></div>`,
   };
-  return html`<div class="gpt-design mode-arcade ${on ? '' : 'mode-off'} ${sec === 'signin' || sec === 'menus' ? 'arc-free' : ''}">
+  return html`<div class="gpt-design mode-arcade ${on ? '' : 'mode-off'}">
     <div class="tabs arc-secs" role="tablist" aria-label="Arcade sections">${ARCADE_SECTIONS.map(([k, name]) => html`<button role="tab" data-asec="${k}" class="${sec === k ? 'on' : ''}" aria-selected="${sec === k}">${name}</button>`)}</div>
-    ${sec === 'overview' ? '' : html`<p class="muted small arc-state">Arcade mode is <b>${on ? 'on' : 'off'}</b>.${on ? '' : ' These choices are kept and take effect when you turn it on (in Overview).'}${sec === 'signin' || sec === 'menus' ? ' The character select sign-in and the menus can be used with Arcade mode off too.' : ''}</p>`}
+    ${sec === 'overview' ? '' : html`<p class="muted small arc-state">Arcade mode is <b>${on ? 'on' : 'off'}</b>.${on ? '' : ' Everything here is kept and comes back when you turn it on (in Overview).'}</p>`}
     ${SECTION[sec]()}
     ${dev ? html`<p class="muted small">You’re editing for ${dev === 'phone' ? 'phones' : 'TVs'}: anything you change here applies there only.</p>` : ''}
   </div>`;
@@ -1141,7 +1141,8 @@ function signinCards(theme, people = []) {
   const split = L.layout === 'split';
   const arena = L.style === 'arena';
   const styleCard = html`<div class="card"><h2>Style</h2>${choose(theme, 'login.style', 'How profiles are chosen', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}
-    <p class="muted small">${arena ? 'The character select screen (layouts, characters, extras) and the PRESS START title screen are set up in HallFlix Modes → Arcade → Sign-in. This page keeps the background, music and logo.' : 'The PRESS START title screen and the character select are set up in HallFlix Modes → Arcade → Sign-in.'}</p>
+    <p class="muted small">${arena ? 'The character select screen (layouts, characters, extras) and the PRESS START title screen are set up in HallFlix Modes → Arcade → Sign-in. This page keeps the background, music and logo.' : 'The PRESS START title screen and the character select are set up in HallFlix Modes → Arcade → Sign-in.'}
+      ${theme.modes?.arcade?.enabled === true ? '' : ' They only show while Arcade mode is on; with it off, the sign-in page is Classic.'}</p>
     <div class="tools"><a class="btn sm" href="#modes/arcade/signin">Open Arcade → Sign-in</a></div></div>`;
   if (arena) return html`${styleCard}
     <div class="card"><h2>Background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
