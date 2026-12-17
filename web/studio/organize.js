@@ -8,7 +8,7 @@ export const NAV = [
   ['', [['overview', 'Dashboard']]],
   ['Media', [['libraries', 'Libraries'], ['metadata', 'Metadata'], ['artwork', 'Artwork'], ['collections', 'Collections']]],
   ['Playback', [['prerolls', 'Pre-rolls'], ['look', 'Idents', { card: 'Ident before a feature' }], ['subtitles', 'Subtitles']]],
-  ['Appearance', [['look', 'Look and feel'], ['modes', 'HallFlix Modes'], ['look/gpt-design', 'GPT Design'], ['look/signin', 'Sign-in and title screen'], ['home', 'Home screen'], ['seasons', 'Seasons and holidays'], ['gallery', 'Theme gallery'], ['tvapp', 'Fire TV app']]],
+  ['Appearance', [['look', 'Look and feel'], ['modes', 'HallFlix Modes'], ['look/signin', 'Sign-in page'], ['home', 'Home screen'], ['seasons', 'Seasons and holidays'], ['gallery', 'Theme gallery'], ['tvapp', 'Fire TV app']]],
   ['People', [['profiles', 'Profiles'], ['guard', 'Parental controls'], ['devices', 'Devices']]],
   ['Services', [['ratings', 'Ratings'], ['lyrics', 'Lyrics'], ['plugins', 'Plugins']]],
   ['System', [['health', 'Health and scans'], ['settings', 'Settings and apps']]],
@@ -34,9 +34,8 @@ const KEYWORDS = {
   lyrics: 'lrc lrclib songs words',
   plugins: 'extensions add-ons zip install',
   look: 'theme colours colors fonts background glow effects motion banner rows tiles',
-  'look/gpt-design': 'arcade menus character profiles roster fighting game stage select paint frames signature',
-  modes: 'mode modes style styles arcade fighting game fighter round fight ko k.o. knockout continue countdown pause vs versus combo health bar hud announcer voice achievements unlocks badges rank level player card attract challenger ladder training shake hits',
-  'look/signin': 'login sign in title screen start music character select versus roster profiles picker',
+  modes: 'mode modes style styles hallflix styles arcade menus stage select stages frames outlines comic panel library frames character select sign in title screen press start insert coin roster lineup carousel honeycomb dossier license magazine jumbotron cabinet eye strip characters costumes teams timer fighting game fighter round fight ko k.o. knockout continue countdown pause vs versus combo health bar hud announcer voice achievements unlocks badges rank level player card attract challenger ladder training shake hits',
+  'look/signin': 'login sign in background picture video music logo box profiles picker',
   seasons: 'holidays christmas halloween thanksgiving easter calendar dates',
   gallery: 'themes looks catalog download',
   tvapp: 'fire tv android tv remote layout',
@@ -233,17 +232,18 @@ export function organize(ctx) {
   // Look page is also read with those choices made. Nothing is saved: the page only draws them for the search.
   const REVEAL = [
     ['look', '', { heroMotion: 'clip', rows: { panel: true }, ident: { enabled: true, freq: 'nth' }, night: { enabled: true } }],
-    ['look', 'signin', { login: { layout: 'split', sideEdge: 'fade', start: { enabled: true }, music: { enabled: true } } }],
+    ['look', 'signin', { login: { layout: 'split', sideEdge: 'fade', music: { enabled: true } } }],
     ['look', 'signin', { login: { layout: 'floating', panel: 'glass' } }],
-    ['look', 'signin', { login: { style: 'arena', start: { enabled: true } } }],
+    ['look', 'signin', { login: { style: 'arena' } }],
+    ['modes', 'arcade/signin', { login: { style: 'arena', start: { enabled: true }, arena: { teams: true } } }],
   ];
-  const VARIANTS = [['look', 'gpt-design'], ['look', 'signin'], ['look', 'lib'], ...REVEAL.map(([id, sub, reveal]) => [id, sub, { reveal }]), ...['general', 'rules', 'clips', 'coverage'].map((t) => ['prerolls', t]),
+  const VARIANTS = [...['menus', 'signin', 'watching', 'browsing', 'people', 'together', 'moments'].map((k) => ['modes', `arcade/${k}`]), ['look', 'signin'], ['look', 'lib'], ...REVEAL.map(([id, sub, reveal]) => [id, sub, { reveal }]), ...['general', 'rules', 'clips', 'coverage'].map((t) => ['prerolls', t]),
     ...['libraries', 'screensaver', 'folders'].map((t) => ['artwork', t]),
     ...['values', 'sheet', 'history'].map((t) => ['metadata', t])];
   const SKIP = new Set(['overview', 'devices', 'health']); // live status, not settings
   function collect(m, id, sub) {
-    const tabs = $$('.tabs', m).filter((t) => !t.closest('.devsw'));
-    const tab = sub ? norm($('button.on', tabs[0] || m)?.textContent || '') : '';
+    const tabs = $$('.tabs', m).filter((t) => !t.closest('.devsw, .preview'));
+    const tab = sub ? norm($('button.on', tabs[tabs.length - 1] || m)?.textContent || '') : ''; // the innermost tabs (Arcade's sections)
     const out = [];
     for (const el of $$(LABELS, m)) {
       const text = labelText(el);
