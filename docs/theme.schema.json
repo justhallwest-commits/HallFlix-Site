@@ -75,6 +75,21 @@
               "type": "boolean",
               "default": true
             },
+            "stageLook": {
+              "enum": [
+                "list",
+                "map",
+                "arena",
+                "grid",
+                "slices",
+                "ring",
+                "hex",
+                "comic",
+                "pixel",
+                ""
+              ],
+              "default": "list"
+            },
             "parts": {
               "type": "object",
               "additionalProperties": false,

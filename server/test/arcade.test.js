@@ -46,6 +46,11 @@ test('arcade: theme contract keeps sound links for known calls only', async () =
   assert.ok(problems.some((p) => p.includes('voice.clips.nope')) && problems.some((p) => p.includes('voice.clips.fight')));
   const { DEFAULT_THEME } = await import('../src/look.js');
   assert.equal(DEFAULT_THEME.modes.arcade.enabled, false, 'off until it is switched on');
+  assert.equal(DEFAULT_THEME.ink.stageLook, 'list', 'Stage Select keeps the original list until another look is chosen');
+  for (const look of ['map', 'arena', 'grid', 'slices', 'ring', 'hex', 'comic', 'pixel']) assert.equal(checkTheme({ ink: { stageLook: look } }).theme.ink.stageLook, look);
+  const bad = checkTheme({ ink: { stageLook: 'cabinet' } });
+  assert.equal(bad.theme.ink?.stageLook, undefined);
+  assert.ok(bad.problems.some((x) => x.includes('ink.stageLook')));
 });
 
 test('arcade: the player card counts K.O.s, combos and a perfect season', async () => {
