@@ -16,6 +16,7 @@ import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
 import { mountArena, arenaOn } from './arena.js';
 import { titleDue, showTitle } from './titlescreen.js';
 import * as fight from './fight.js';
+import * as fp from './fightplus.js';
 /** How the welcome ident sounds: its own audio, silent with the sign-in music carrying on, or silent. */
 export const splashAudio = (S = {}) => (['own', 'music', 'silent'].includes(S.audio) ? S.audio : S.sound === false ? 'silent' : 'own');
 import { initRows } from './rows.js';
@@ -32,7 +33,7 @@ export const isStale = () => stale;
 
 // ---------- pieces ----------
 const metaLine = (it, extra = []) => html`<div class="meta">
-  ${it.score ? html`<span class="score">★ ${it.score.toFixed(1)}</span>` : ''}${it.year ? html`<span>${it.year}</span>` : ''}
+  ${it.score ? (fight.on('tiers') ? html`<span class="score">${fp.tierHtml(it.score)} ${it.score.toFixed(1)}</span>` : html`<span class="score">★ ${it.score.toFixed(1)}</span>`) : ''}${it.year ? html`<span>${it.year}</span>` : ''}
   ${it.rating ? html`<span class="tag">${it.rating}</span>` : ''}${it.kind === 'movie' && it.runtime ? html`<span>${fmtRuntime(it.runtime)}</span>` : ''}
   ${extra.map((x) => html`<span>${x}</span>`)}${(it.genres || []).slice(0, 3).map((g) => html`<span>${g}</span>`)}</div>`;
 
@@ -77,7 +78,8 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
       ${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${it.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>${under ? label : ''}</a>`;
 }
 
-const rowHtml = (r) => html`<section class="row ${r.shape === 'wide' ? 'keep' : ''} ${r.shape === 'square' ? 'squares' : ''} ${r.shape === 'ranked' ? 'ranked' : ''}" data-row="${r.id}">
+const rowHtml = (r) => (fight.on('rowNames') ? rowHtmlPlain({ ...r, title: fp.rowTitle(r) }) : rowHtmlPlain(r));
+const rowHtmlPlain = (r) => html`<section class="row ${r.shape === 'wide' ? 'keep' : ''} ${r.shape === 'square' ? 'squares' : ''} ${r.shape === 'ranked' ? 'ranked' : ''}" data-row="${r.id}">
   <h2>${r.title}${signature.active() && r.id === 'continue' && r.items.some(i => i.progress?.position > 0) && r.items.some(i => !i.progress?.position) ? html`<button class="sig-in-progress" aria-pressed="false">In progress only</button>` : ''}${r.library ? html`<a href="#/library/${r.library}">See all ›</a>` : ''}</h2>
   <button class="arrow l" hidden aria-label="Scroll left" tabindex="-1">‹</button>
   <div class="scroller">${r.items.map((it, i) => (r.shape === 'ranked' ? html`<div class="rank"><span class="num" aria-hidden="true">${i + 1}</span>${cardHtml(it)}</div>` : cardHtml(it, { wide: r.shape === 'wide', read: r.id === 'reading' })))}</div>
@@ -201,7 +203,9 @@ function startHero(list) {
     const signature = document.body.classList.contains('signature');
     c.classList.remove('swap');
     const mq = hero.classList.contains('marquee');
-    c.innerHTML = String(html`<div class="sig-caption">Spotlight · ${i + 1} / ${list.length}</div>${mq ? palace.nowShowing(it) : ''}${it.logo ? html`<img class="logo-art banner-logo" src="${it.logo}" alt="${it.title}">` : html`<h1 class="${mq ? 'mq-title' : ''}">${it.title}</h1>`}
+    const rival = fight.on('mainEvent') && list.length > 1 && !mq ? fp.rivalOf(list, i) : null;
+    if (rival) c.innerHTML = String(fp.mainEventHtml(it, rival, i, list.length)); // Arcade mode: tonight's main event, this title against a rival
+    else c.innerHTML = String(html`<div class="sig-caption">Spotlight · ${i + 1} / ${list.length}</div>${mq ? palace.nowShowing(it) : ''}${it.logo ? html`<img class="logo-art banner-logo" src="${it.logo}" alt="${it.title}">` : html`<h1 class="${mq ? 'mq-title' : ''}">${it.title}</h1>`}
       ${metaLine(it)}<p class="overview">${it.tagline || it.overview || ''}</p>
       <div class="actions"><a class="btn primary" href="#/watch/${it.kind === 'movie' ? it.id : ''}" data-play="${it.id}">${icons.play} Play</a>
       <a class="btn" href="#/title/${it.id}">${icons.info} More info</a></div>`);
@@ -345,6 +349,7 @@ async function onClick(e) {
   if (t.closest('[data-menu]')) { toggleMenu(); return; }
   if (!t.closest('.menu')) $('.menu')?.remove();
   const act = t.closest('[data-do]')?.dataset.do;
+  if (act === 'switch' && fight.on('changeChar')) { $('.menu')?.remove(); fp.changeCharacter(); return; }
   if (act === 'signout' || act === 'switch') { await api('POST', '/api/logout'); location.hash = '#/'; location.reload(); }
   if (act === 'server') window.HallFlixNative?.changeServer();
   if (act === 'updates') { $('.menu')?.remove(); window.HallFlixNative?.checkUpdates?.(); return; }
@@ -371,6 +376,7 @@ function toggleMenu() {
     ${can('me') ? html`<a href="#/me">My HallFlix</a>` : ''}${can('remote') ? html`<a href="#/remote">Remote for another screen</a>` : ''}${can('wrapped') ? html`<a href="#/wrapped">Your year in review</a>` : ''}
     ${themeNow()?.previews !== false && !document.body.classList.contains('tv') ? html`<button data-do="previews">${more.previewsOn() ? 'Turn previews off' : 'Turn previews on'}</button>` : ''}${themeNow()?.effect && themeNow().effect !== 'none' && !document.body.classList.contains('tv') ? html`<button data-do="fx">${effectsOff() ? 'Turn seasonal effects on' : 'Turn seasonal effects off'}</button>` : ''}${feel.soundsAvailable() ? html`<button data-do="sounds">${feel.soundsOn() ? 'Turn sounds off' : 'Turn sounds on'}</button>` : ''}
     ${canDownload() ? html`<button data-do="downloads">Downloads</button>` : ''}${window.HallFlixNative ? html`<button data-do="server">Change server</button>` : ''}${window.HallFlixNative?.checkUpdates ? html`<button data-do="updates">Check for updates</button>` : ''}${window.HallFlixNative?.setNativeTv && document.body.classList.contains('tv') && !window.HallFlixNative.nativeTvOn?.() ? html`<button data-do="nativetv">Use the fast TV screens</button>` : ''}<button data-do="signout">Sign out</button></div>`));
+  if (fight.on('options')) { $('.menu').classList.add('fz-opt'); $('.menu .who').insertAdjacentHTML('beforebegin', '<div class="fz-opt-h">Options</div>'); }
   $('.menu button').focus();
   for (const a of $$('.menu a')) a.addEventListener('click', () => $('.menu')?.remove());
 }
@@ -402,7 +408,7 @@ export async function show(name, arg) {
   const keepF = (k, d = '') => (same ? base[k] ?? d : d);
   base = { name, arg, sort: keepF('sort', 'title'), genre: keepF('genre'), status: keepF('status'), decade: keepF('decade'), cert: keepF('cert'), letter: keepF('letter'), tab: keepF('tab'), mood: name === 'home' ? base?.mood || '' : '' };
   const routeState = base;
-  const doneLoading = signature.loading(view());
+  const doneLoading = signature.loading(view()), doneFight = fp.loadingStart(view());
   const draw = async () => {
    try {
     if (name === 'library') await library(+arg);
@@ -421,15 +427,17 @@ export async function show(name, arg) {
    } catch (e) {
      if (base !== routeState) return;
      const v = view(); // gone if the page was swapped out meanwhile (the Studio preview jumping to the sign-in page)
-     if (v) v.innerHTML = String(html`<div class="page"><div class="empty"><h2>Something went wrong</h2><p>${e.message}</p></div></div>`);
+     if (v && fight.on('gameOver')) fp.gameOver(v, e.message, () => { if (base === routeState) show(name, arg); }); // Arcade mode: GAME OVER · CONTINUE?
+     else if (v) v.innerHTML = String(html`<div class="page"><div class="empty"><h2>Something went wrong</h2><p>${e.message}</p></div></div>`);
    }
    if (base === routeState) scrollTo(0, keepY);
   };
   // Pages cross-fade into each other where the browser can do it cheaply; TVs and reduced-motion get a plain swap.
   const smooth = !signature.active() && document.startViewTransition && !same && !document.body.classList.contains('tv') && !matchMedia('(prefers-reduced-motion: reduce)').matches && !state.preview;
   if (smooth) { try { await document.startViewTransition(draw).updateCallbackDone; } catch { /* drawn anyway */ } } else await draw();
-  doneLoading();
+  doneLoading(); doneFight();
   if (base !== routeState) return;
+  if (name === 'library' && !same && fight.on('stageIntro')) fp.stageIntro(state.libraries.find((l) => l.id === +arg));
   if (signature.active() && !same && !state.preview && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('tv')) {
     view()?.animate?.([{opacity: .65}, {opacity: 1}], { duration: 180 });
   }
@@ -450,7 +458,7 @@ async function home() {
     catch (e) { console.error('[plugin row]', x.id, e); }
   }
   if (!rows.length && !data.spotlight.length && !data.libraries?.length) {
-    view().innerHTML = String(html`<div class="page"><div class="empty"><h2>Your library is empty</h2>
+    view().innerHTML = String(html`<div class="page"><div class="empty"><h2>${fp.emptyTitle('Your library is empty')}</h2>
       <p>${state.profile.admin ? raw('Add your movie and show folders in the Studio and they will appear here as soon as the first scan finishes.<br><br><a class="btn primary" href="/studio#libraries">Open the Studio</a>') : 'Nothing has been added yet. Check back soon.'}</p></div></div>`);
     return;
   }
@@ -461,6 +469,7 @@ async function home() {
   startHero(data.spotlight);
   await drawRows();
   fight.challenger();
+  fp.unlocked();
 }
 
 /** The rows under the spotlight: the Studio's layout, or one mood's picks when the dial is turned. */
@@ -575,7 +584,7 @@ async function loadLibrary(reset) {
         $('[data-clearf]').hidden = !filtersOn();
       }
       $('.chips').innerHTML = String(html`<button class="chip ${base.genre ? '' : 'on'}" data-genre="">All</button>${d.genres.map((g) => html`<button class="chip ${base.genre === g ? 'on' : ''}" data-genre="${g}">${g}</button>`)}`);
-      if (!d.total) grid.outerHTML = filtersOn() ? '<div class="empty grid"><p>Nothing matches those filters.</p><button class="btn" data-clearf>Clear filters</button></div>' : '<div class="empty grid"><p>Nothing here yet. If you just added this library, the first scan may still be running.</p></div>';
+      if (!d.total) grid.outerHTML = filtersOn() ? '<div class="empty grid"><p>Nothing matches those filters.</p><button class="btn" data-clearf>Clear filters</button></div>' : `<div class="empty grid">${fight.on('gameOver') ? '<h2>No challengers yet</h2>' : ''}<p>Nothing here yet. If you just added this library, the first scan may still be running.</p></div>`;
     }
     $('.grid')?.insertAdjacentHTML('beforeend', String(html`${d.items.map((it) => cardHtml(it))}`));
     base.offset += d.items.length;
@@ -612,8 +621,8 @@ async function myList() {
   setNav('me'); applyLook(state.look, null);
   const d = await api('GET', '/api/home');
   const row = d.rows.find((r) => r.id === 'mylist');
-  view().innerHTML = String(html`<div class="page"><div class="lib-head"><h1>My List</h1></div>
-    ${row ? html`<div class="grid">${row.items.map((it) => cardHtml(it))}</div>` : html`<div class="empty"><p>Add titles with the + button and they will wait for you here.</p></div>`}</div>`);
+  view().innerHTML = String(html`<div class="page"><div class="lib-head"><h1>${fight.on('rowNames') ? 'Roster' : 'My List'}</h1></div>
+    ${row ? html`<div class="grid">${row.items.map((it) => cardHtml(it))}</div>` : html`<div class="empty">${fight.on('gameOver') ? html`<h2>No challengers yet</h2>` : ''}<p>Add titles with the + button and they will wait for you here.</p></div>`}</div>`);
 }
 
 // ---------- title sheet ----------

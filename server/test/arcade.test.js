@@ -112,3 +112,54 @@ test('arcade: sign-in cards get a main genre and streak only when the mode is on
   assert.ok(!(await signedOut()).profiles.find((p) => p.name === 'Jus').arcade, 'its own switch turns it off');
   await hf.api('PUT', '/api/studio/theme', { theme: {}, label: 'reset' });
 });
+
+test('arcade: weeks run Monday to Sunday on the viewer’s clock, and initials', () => {
+  const wed = Date.parse('2026-12-16T12:00:00Z'), w = arcade.weekOf(wed, 0);
+  assert.equal(new Date(w.start).toISOString(), '2026-12-14T00:00:00.000Z', 'Monday');
+  assert.equal(new Date(w.end).toISOString(), '2026-12-21T00:00:00.000Z');
+  assert.equal(arcade.weekOf(Date.parse('2026-12-20T23:00:00Z'), 0).n, w.n, 'Sunday night is the same week');
+  assert.equal(arcade.weekOf(Date.parse('2026-12-21T01:00:00Z'), 300).n, w.n, 'still Sunday in New York');
+  assert.equal(arcade.initialsOf('Jus'), 'JUS');
+  assert.equal(arcade.initialsOf('Mary Jane Watson'), 'MJW');
+});
+
+test('arcade: high scores, weekly challenges and the Weekly champion badge', async () => {
+  const s = await hf.api('GET', '/api/arcade/scores?tz=300');
+  assert.equal(s.$status, 200);
+  const me = s.scores.find((x) => x.name === 'Jus');
+  assert.equal(me.initials, 'JUS');
+  assert.ok(me.month >= 4 && me.combo >= 3, 'this month’s K.O.s and best combo');
+  const c = await hf.api('GET', '/api/arcade/challenges?tz=300');
+  assert.equal(c.challenges.length >= 2, true);
+  const eps = c.challenges.find((x) => x.id === 'episodes');
+  assert.equal(eps.target, 5);
+  assert.ok(eps.have >= 1 && eps.have <= 5);
+  // Finish five episodes this week: the challenge clears and the badge unlocks.
+  const { q } = await import('../src/db.js');
+  const [show] = await q(`select id from items where kind = 'show' limit 1`);
+  const extra = [];
+  for (let k = 0; k < 5; k++) extra.push((await q(`insert into items (library_id, kind, parent_id, show_id, title, season_no, episode_no, matched) select library_id, 'episode', id, id, 'Bonus ' || $2::text, 9, $2::int, true from items where id = $1 returning id`, [show.id, k + 1]))[0].id);
+  for (const id of extra) await hf.api('POST', '/api/watched', { itemId: id, watched: true });
+  const c2 = await hf.api('GET', '/api/arcade/challenges?tz=300');
+  assert.ok(c2.challenges.find((x) => x.id === 'episodes').done);
+  const card = await hf.api('GET', '/api/arcade/card?tz=300');
+  assert.ok(card.unlocks.find((u) => u.id === 'weekly').earned, 'Weekly champion');
+  await q(`delete from items where id = any($1::bigint[])`, [extra]);
+});
+
+test('arcade: change character roster and new moves on shows you follow', async () => {
+  const r = await hf.api('GET', '/api/arcade/roster');
+  assert.ok(r.profiles.find((p) => p.name === 'Jus' && p.me));
+  const { q } = await import('../src/db.js');
+  const first = await hf.api('GET', '/api/arcade/unlocked');
+  assert.deepEqual(first.items, [], 'nothing before the device has looked');
+  const [show] = await q(`select id from items where kind = 'show' limit 1`);
+  await hf.api('POST', '/api/mylist', { itemId: show.id, on: true });
+  const [ep] = await q(`insert into items (library_id, kind, parent_id, show_id, title, season_no, episode_no, matched) select library_id, 'episode', id, id, 'Brand new', 3, 1, true from items where id = $1 returning id`, [show.id]);
+  const d = await hf.api('GET', `/api/arcade/unlocked?after=${Date.now() - 60e3}`);
+  assert.equal(d.items[0]?.id, ep.id);
+  assert.equal(d.items[0].season, 3);
+  await hf.api('POST', '/api/watched', { itemId: ep.id, watched: true });
+  assert.equal((await hf.api('GET', `/api/arcade/unlocked?after=${Date.now() - 60e3}`)).items.length, 0, 'not once it has been watched');
+  await q(`delete from items where id = $1`, [ep.id]);
+});

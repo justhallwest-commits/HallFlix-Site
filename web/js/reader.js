@@ -2,6 +2,8 @@
 // EPUBs as flowing text laid out in pages, with the reader's own size, typeface and colours.
 import { $, $$, api, html, raw, icons, toast } from './core.js';
 import { comicReader } from './comic.js';
+import { on as arcadeOn } from './fight.js';
+import { chapterClear } from './fightplus.js';
 
 let R = null;
 const pref = (k, d) => { try { return localStorage.getItem(`hf_read_${k}`) ?? d; } catch { return d; } };
@@ -151,7 +153,7 @@ function common(r) {
 function endCard(r) {
   const end = $('.rd-end', r.el), n = r.d.next;
   end.hidden = false;
-  end.innerHTML = String(html`<div>${n ? html`<img class="rd-next-cover" src="/api/cover/${n.id}" alt="" onerror="this.remove()">` : ''}<p>You finished ${r.d.title}.</p>${n ? html`<a class="btn primary" href="#/read/${n.id}" data-replace>${icons.play} Read ${n.title}</a>` : ''}
+  end.innerHTML = String(html`<div>${arcadeOn('story') ? html`<b class="fz-clear-h">${n ? 'Chapter clear!' : 'Story clear!'}</b>` : ''}${n ? html`<img class="rd-next-cover" src="/api/cover/${n.id}" alt="" onerror="this.remove()">` : ''}<p>You finished ${r.d.title}.</p>${n ? html`<a class="btn primary" href="#/read/${n.id}" data-replace>${icons.play} Read ${n.title}</a>` : ''}
     <button class="btn" data-act="close">Back to ${r.d.series?.title || 'the library'}</button></div>`);
   $('.btn', end).focus();
   $('[data-replace]', end)?.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', `#/read/${n.id}`); openReader(n.id); });
@@ -255,7 +257,7 @@ function book(el, d) {
     frameEl.src = d.base + d.spine[r.chapter].split('/').map(encodeURIComponent).join('/');
   });
   r.turn = (dir) => {
-    if (dir > 0) { if (r.page < r.pages - 1) { r.page++; show(true); } else if (r.chapter < d.spine.length - 1) load(r.chapter + 1, 0); else if (!r.ended) { r.ended = true; r.save(true); toast(`You finished ${d.title}`); } }
+    if (dir > 0) { if (r.page < r.pages - 1) { r.page++; show(true); } else if (r.chapter < d.spine.length - 1) { if (arcadeOn('story')) chapterClear(el); load(r.chapter + 1, 0); } else if (!r.ended) { r.ended = true; r.save(true); toast(`You finished ${d.title}`); } }
     else if (r.page > 0) { r.page--; show(true); } else if (r.chapter > 0) load(r.chapter - 1, 'end');
   };
   r.goTo = (pos) => { const c = Math.min(d.spine.length - 1, Math.floor(pos)); if (c !== r.chapter) load(c, pos % 1); else { r.page = Math.round((pos % 1) * (r.pages - 1)); show(); } };
@@ -265,7 +267,7 @@ function book(el, d) {
     if (a === 'toc') {
       panel(r, html`<h4>Contents</h4><div class="rd-toc">${(d.toc.length ? d.toc : d.spine.map((h, i) => ({ label: `Part ${i + 1}`, href: h }))).map((t) => {
         const i = d.spine.indexOf(t.href.split('#')[0]);
-        return i < 0 ? '' : html`<button data-act="goto" data-i="${i}" data-hash="${t.href.includes('#') ? `#${t.href.split('#')[1]}` : ''}" class="${i === r.chapter ? 'on' : ''}">${t.label}</button>`;
+        return i < 0 ? '' : html`<button data-act="goto" data-i="${i}" data-hash="${t.href.includes('#') ? `#${t.href.split('#')[1]}` : ''}" class="${i === r.chapter ? 'on' : i < r.chapter ? 'done' : ''}">${t.label}</button>`;
       })}</div>`);
       return;
     }

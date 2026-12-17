@@ -1,6 +1,8 @@
 // Ratings from IMDb, Rotten Tomatoes, Metacritic, Letterboxd and others: the strip on a title's page and the badge on cards.
 // Each source gets a small mark in its own colour (not the services' logos), so they're easy to tell apart at a glance.
 import { html, raw, state, api } from './core.js';
+import { on as arcadeOn } from './fight.js';
+import { tierHtml } from './fightplus.js';
 
 const SVG = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const MARKS = {
@@ -46,6 +48,7 @@ export function badge(it) {
   const r = key && it.ratings[key];
   if (!r) return '';
   const [v, max] = r;
+  if (arcadeOn('tiers')) return html`<span class="rbadge fz-tierbadge" title="${MARKS[key]?.short || key}">${tierHtml((v / max) * 10)}</span>`; // Arcade mode: S to D
   const txt = max === 100 ? (['rt', 'rtAudience', 'trakt'].includes(key) ? `${Math.round(v)}%` : String(Math.round(v))) : max === 4 ? `${v}/4` : Number(v).toFixed(1);
   return html`<span class="rbadge" title="${MARKS[key]?.short || key}">${raw(icon(key, v, max))}${txt}</span>`;
 }
