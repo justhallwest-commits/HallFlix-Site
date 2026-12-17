@@ -844,6 +844,81 @@ const bottomRoster = theme => choose(theme, 'ink.roster', 'Bottom roster (Versus
   ['arc', 'Tournament Arc'],
 ]);
 
+const arcadeFrames = (theme, withRoster) => html`<div class="card"><h2>Arcade outlines</h2>
+          <p class="muted small">Add corner accents to profile portraits and the selected fighter. Your own portrait frame takes priority. Images and backgrounds stay unchanged.</p>
+          ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
+          ${withRoster ? bottomRoster(theme) : ''}
+          ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}
+        </div>`;
+const signatureControls = theme => theme.preset === 'hallflix-signature' ? html`<div class="card"><h2>HallFlix Signature</h2>
+          <p class="muted small">Use your library images and videos from each library tab. Artwork only hides overlaid names and covers on tiles with an image.</p>
+          ${range(theme, 'signature.interval', 'Spotlight rotation (seconds)', 5, 30, 1, 9)}
+          ${check(theme, 'signature.artOnly', 'Artwork only on library tiles')}
+          ${check(theme, 'signature.compact', 'Smaller poster cards in browsing rows')}
+          ${check(theme, 'signature.spoilers', 'Hide unwatched episode images, names and descriptions')}
+          ${check(theme, 'signature.finish', 'Estimated finish time in the video player')}
+          ${check(theme, 'signature.intro', 'Animated profile welcome when no welcome video is set')}
+        </div>` : '';
+
+// These shortcuts edit the same theme paths as the full Studio forms.
+const arcadeParts = [
+  ['stages', 'Stage Select', 'Interactive Home library tiles and the Stages shortcut'],
+  ['nav', 'Navigation', 'Header, profile menu and mobile navigation'],
+  ['cards', 'Posters and rows', 'P1 cursor, row headings and watch progress'],
+  ['details', 'Browsing and details', 'Spotlight, filters, title screens and episode lists'],
+  ['player', 'Music and video', 'Playback controls, track selection and seek bar'],
+  ['motion', 'Menu animations', 'Stage transitions and page entrances'],
+];
+
+function gptDesign(theme, dev, libraries, libs) {
+  return html`<div class="gpt-design">
+    <div class="card gpt-main"><h2>Arcade menus</h2>
+      ${check(theme, 'ink.menus', 'Enable fighting-game menus')}
+      <p class="muted small">This switch controls the six features below. Turn it off to pause them and keep your choices. Profile selection, frames and sounds work independently.</p>
+      <div class="gpt-parts">${arcadeParts.map(([key, label, hint]) => html`<div>
+        ${check(theme, 'ink.parts.' + key, label)}<p class="muted small">${hint}</p>
+      </div>`)}</div>
+      <button class="btn sm" data-gpt-preview="#/">Preview Home</button>
+    </div>
+    <div class="card"><h2>Profile selection</h2>
+      ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic'], ['arena', 'Character select']])}
+      ${choose(theme, 'login.arena.layout', 'Character layout', [['versus', 'Versus · bottom roster'], ['roster', 'Roster · side grid']])}
+      ${bottomRoster(theme)}
+      ${choose(theme, 'login.arena.switchFx', 'Profile transitions', [['cut', 'Instant'], ['slide', 'Slide'], ['glitch', 'Glitch']])}
+      ${text(theme, 'login.arena.badge', 'Selected profile badge (leave blank to hide)', 'P1')}
+      ${check(theme, 'login.arena.header', 'Show the character title bar')}
+      ${check(theme, 'login.arena.bar', 'Show Back and Confirm buttons')}
+      ${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%)', 5, 100, 1, 100)}
+      ${check(theme, 'login.tileMotion', 'Animate character art')}
+      ${check(theme, 'login.arena.nameplate', 'Show the profile nameplate')}
+      ${check(theme, 'login.arena.grey', 'Dim unselected profiles')}
+      <p class="muted small">Choose Character select and Versus to use the ten bottom rosters. Your custom art and backgrounds stay in the Sign-in page tab.</p>
+      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button>
+        <button class="btn sm" data-tab="signin">Edit profile artwork</button></div>
+    </div>
+    <div class="card"><h2>Startup</h2>
+      ${check(theme, 'login.start.enabled', 'Show the title screen before sign-in')}
+      <button class="btn sm" data-gpt-preview="#/title">Preview title screen</button>
+    </div>
+    ${arcadeFrames(theme, false)}
+    ${!dev && libraries.length ? html`<div class="card"><h2>Library frames</h2>
+      <p class="muted small">Each frame applies to the library page on all devices. Choose Current theme to remove it. Your pictures and videos stay unchanged.</p>
+      ${libraries.map(l => html`<label class="f"><span>${l.name}</span><select data-gpt-frame="${l.id}">
+        ${[['', 'Current theme'], ['gold', 'Arena Gold'], ['glass', 'Midnight Glass']].map(([id, title]) =>
+          html`<option value="${id}" ${(libs[l.id]?.arenaFrame || '') === id ? 'selected' : ''}>${title}</option>`)}
+      </select></label>`)}
+    </div>` : ''}
+    ${dev ? '' : html`<div class="card"><h2>Menu sounds</h2>
+      ${choose(theme, 'sounds', 'Sound pack', Object.entries(PACK_NAMES))}
+      ${range(theme, 'soundFx.volume', 'Volume', 0, 1, 0.05, 0.8)}
+      <p class="muted small">Choose Off for silent navigation. Edit individual sounds in Whole app.</p></div>`}
+    ${theme.preset === 'hallflix-signature' ? signatureControls(theme) : html`<div class="card"><h2>HallFlix Signature</h2>
+      <p class="muted small">Select the HallFlix Signature preset in Whole app to unlock its spotlight, card sizes, spoiler protection and profile welcome settings here.</p>
+      <button class="btn sm" data-tab="theme">View presets</button></div>`}
+    ${designsCard(theme)}
+  </div>`;
+}
+
 function arenaCards(theme, people) {
   const A = theme.login?.arena || {};
   const c = (id) => `login.arena.cast.${id}`;
@@ -995,7 +1070,7 @@ pages.look = async (main, sub = '', opts = {}) => {
   if (opts.reveal) theme = merge(theme, opts.reveal); // search only: open every choice so the settings behind it are found
   const libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look)]));
   // "#look/signin" opens the Sign-in page tab, "#look/lib-3" one library's, "#look/lib" the first library's.
-  let tab = sub === 'signin' ? 'signin' : sub === 'lib' && L.libraries[0] ? `lib-${L.libraries[0].id}` : L.libraries.some((l) => `lib-${l.id}` === sub) ? sub : 'theme', dirty = false;
+  let tab = ['signin', 'gpt-design'].includes(sub) ? sub : sub === 'lib' && L.libraries[0] ? `lib-${L.libraries[0].id}` : L.libraries.some((l) => `lib-${l.id}` === sub) ? sub : 'theme', dirty = false;
   // Which device the form edits: '' is everywhere; 'phone' and 'tv' edit theme.devices[dev], which holds only what
   // differs on that device. The form shows that device's look (everyday + its own settings) and writes its changes there.
   let dev = '';
@@ -1033,7 +1108,7 @@ pages.look = async (main, sub = '', opts = {}) => {
     if (dev && tab.startsWith('lib-')) tab = 'theme'; // library looks are shared by every device
     const theme = view(); // what this device sees; edits go to editing()
     const lib = L.libraries.find((l) => `lib-${l.id}` === tab);
-    box.innerHTML = String(html`${head('Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
+    box.innerHTML = String(html`${head(tab === 'gpt-design' ? 'GPT Design' : 'Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
       <div class="devsw"><span>Editing for</span><div class="tabs"><button data-dev="" class="${dev ? '' : 'on'}">Everywhere</button><button data-dev="phone" class="${dev === 'phone' ? 'on' : ''}">📱 Phones</button><button data-dev="tv" class="${dev === 'tv' ? 'on' : ''}">📺 TVs</button></div></div>
       ${dev ? html`<div class="card devnote"><h2>${dev === 'phone' ? 'Phone look' : 'TV look'}</h2>
         <p class="muted small">${dev === 'phone' ? 'Used by the HallFlix app on Android phones and tablets.' : 'Used by the Fire TV and Android TV apps, Roku and TV web browsers.'}
@@ -1044,8 +1119,8 @@ pages.look = async (main, sub = '', opts = {}) => {
         ${dev === 'tv' && L.fastTv ? html`<div class="fasttv"><button class="btn primary" data-fast-tv>⚡ Fast on TVs</button>
           <span class="muted small">${fastOn() ? 'On. ' : ''}Turns off what slows a Fire TV Stick most: see-through glass panels, blur, glow, the 3D tile movement, atmosphere, banner clips and motion, pop-up previews and moving backgrounds. Each one is marked below and can be put back on its own.</span></div>` : ''}
         <div class="tools"><span class="muted small" data-own-count>No settings set for ${DEV_NAMES[dev]} yet</span><button class="btn sm danger" data-dev-reset>Reset the ${dev === 'phone' ? 'phone' : 'TV'} look</button></div></div>` : ''}
-      <div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>
-      ${tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
+      <div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="gpt-design" class="${tab === 'gpt-design' ? 'on' : ''}">GPT Design</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>
+      ${tab === 'gpt-design' ? gptDesign(theme, dev, L.libraries, libs) : tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
           ${image(libs[lib.id], 'background', 'Library page background (picture or video). The Home tile has its own setting below.')}${range(libs[lib.id], 'dim', 'Darken background', 0, 0.95, 0.05, theme.background.dim)}
           ${range(libs[lib.id], 'blur', 'Blur background', 0, 30, 1, theme.background.blur || 0)}${choose(libs[lib.id], 'shade', 'Shade', BG_SHADES, 'Same as whole app')}${choose(libs[lib.id], 'position', 'Keep in view', BG_PLACES, 'Same as whole app')}
           <p class="muted small">You can also change this on the ${lib.name} page itself: admins see a picture button next to the library name.</p>
@@ -1073,23 +1148,10 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Arcade menus</h2>
           ${check(theme, 'ink.menus', 'Enable fighting-game menus across HallFlix')}
           <p class="muted small">Stage Select turns the Home library tiles into a game menu. Use Stages in the navigation bar to switch libraries. Arrow keys preview a stage and Enter opens it. Your tile art, videos and sign-in layout stay in place.</p>
-          <p class="muted small">For extra paint accents, choose a frame in Arcade outlines below.</p>
+          <button class="btn sm" data-tab="gpt-design">Customize in GPT Design</button>
         </div>
-        <div class="card"><h2>Arcade outlines</h2>
-          <p class="muted small">Add corner accents to profile portraits and the selected fighter. Your own portrait frame takes priority. Images and backgrounds stay unchanged.</p>
-          ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
-          ${bottomRoster(theme)}
-          ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}
-        </div>
-        ${theme.preset === 'hallflix-signature' ? html`<div class="card"><h2>HallFlix Signature</h2>
-          <p class="muted small">Use your library images and videos from each library tab. Artwork only hides overlaid names and covers on tiles with an image.</p>
-          ${range(theme, 'signature.interval', 'Spotlight rotation (seconds)', 5, 30, 1, 9)}
-          ${check(theme, 'signature.artOnly', 'Artwork only on library tiles')}
-          ${check(theme, 'signature.compact', 'Smaller poster cards in browsing rows')}
-          ${check(theme, 'signature.spoilers', 'Hide unwatched episode images, names and descriptions')}
-          ${check(theme, 'signature.finish', 'Estimated finish time in the video player')}
-          ${check(theme, 'signature.intro', 'Animated profile welcome when no welcome video is set')}
-        </div>` : ''}
+        ${arcadeFrames(theme, true)}
+        ${signatureControls(theme)}
         ${designsCard(theme)}
         ${lightCard(theme)}
         <div class="card"><h2>Texture and effects</h2>${select(theme, 'texture', 'Texture', L.options.textures)}${select(theme, 'effect', 'Moving effect', L.options.effects)}${select(theme, 'effectDensity', 'How many', L.options.densities)}
@@ -1142,6 +1204,20 @@ pages.look = async (main, sub = '', opts = {}) => {
     markOwn();
     for (const s of $$('[data-sizer]', box)) fitSizer(s);
   };
+  box.addEventListener('click', e => {
+    const preview = e.target.closest('[data-gpt-preview]');
+    if (!preview) return;
+    const select = $('[data-pv-go]', main);
+    select.value = preview.dataset.gptPreview;
+    select.onchange({ target: select });
+  });
+  box.addEventListener('change', e => {
+    const id = e.target.dataset.gptFrame;
+    if (!id || !libs[id]) return;
+    if (e.target.value) libs[id].arenaFrame = e.target.value;
+    else delete libs[id].arenaFrame;
+    touched(false);
+  });
   const curLib = () => L.libraries.find((l) => `lib-${l.id}` === tab);
   const target = () => (curLib() ? libs[curLib().id] : editing());
   // The form edits whichever of the whole-app theme or the open library is showing.

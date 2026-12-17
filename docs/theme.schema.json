@@ -74,6 +74,36 @@
             "media": {
               "type": "boolean",
               "default": true
+            },
+            "parts": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "stages": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "nav": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "cards": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "details": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "player": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "motion": {
+                  "type": "boolean",
+                  "default": true
+                }
+              }
             }
           }
         },

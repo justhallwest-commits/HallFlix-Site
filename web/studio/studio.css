@@ -722,3 +722,14 @@ a.stat { color: inherit; }
 .art-stage small { position:absolute; bottom:8px; color:white; }
 .art-stage .art-logo { position:absolute; max-width:75%; max-height:65%; }
 .art-libraries .tools { flex-wrap:wrap; }
+
+/* GPT Design uses the Studio form and its device override controls. */
+.gpt-design .gpt-main { border-top:3px solid var(--cyan); background:linear-gradient(130deg,#211837,var(--panel) 45%); }
+.gpt-main > .check { font-weight:700; font-size:16px; }
+.gpt-main > .check::after { content:"Paused"; margin-left:auto; color:var(--muted); font-size:12px; }
+.gpt-main > .check:has(input:checked)::after { content:"Active"; color:var(--cyan); }
+.gpt-parts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:8px; margin:16px 0; }
+.gpt-parts > div { border:1px solid var(--line); border-radius:9px; padding:12px; background:#0b091566; }
+.gpt-parts .check { margin:0; font-weight:650; }
+.gpt-parts p { margin:4px 0 0 25px; }
+.gpt-main:has([data-path="ink.menus"]:checked) .gpt-parts > div:has(input:checked) { border-color:#35d0d075; }

@@ -235,6 +235,10 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   if (['rush', 'burst', 'gilded'].includes(t.ink?.style)) body.dataset.ink = t.ink.style;
   else delete body.dataset.ink;
   body.classList.toggle('hf-arcade', !!t.ink?.menus);
+  // Older themes only had the main switch, which enabled every part.
+  for (const part of ['stages', 'nav', 'cards', 'details', 'player', 'motion']) {
+    body.classList.toggle('hf-use-' + part, !!t.ink?.menus && t.ink.parts?.[part] !== false);
+  }
   body.toggleAttribute('data-ink-media', t.ink?.media !== false);
   const DZ = t.designs || {};
   body.className = body.className.replace(/\b(dz|hall)-\S+/g, '').trim();

@@ -8,7 +8,7 @@ export const NAV = [
   ['', [['overview', 'Dashboard']]],
   ['Media', [['libraries', 'Libraries'], ['metadata', 'Metadata'], ['artwork', 'Artwork'], ['collections', 'Collections']]],
   ['Playback', [['prerolls', 'Pre-rolls'], ['look', 'Idents', { card: 'Ident before a feature' }], ['subtitles', 'Subtitles']]],
-  ['Appearance', [['look', 'Look and feel'], ['look/signin', 'Sign-in and title screen'], ['home', 'Home screen'], ['seasons', 'Seasons and holidays'], ['gallery', 'Theme gallery'], ['tvapp', 'Fire TV app']]],
+  ['Appearance', [['look', 'Look and feel'], ['look/gpt-design', 'GPT Design'], ['look/signin', 'Sign-in and title screen'], ['home', 'Home screen'], ['seasons', 'Seasons and holidays'], ['gallery', 'Theme gallery'], ['tvapp', 'Fire TV app']]],
   ['People', [['profiles', 'Profiles'], ['guard', 'Parental controls'], ['devices', 'Devices']]],
   ['Services', [['ratings', 'Ratings'], ['lyrics', 'Lyrics'], ['plugins', 'Plugins']]],
   ['System', [['health', 'Health and scans'], ['settings', 'Settings and apps']]],
@@ -34,6 +34,7 @@ const KEYWORDS = {
   lyrics: 'lrc lrclib songs words',
   plugins: 'extensions add-ons zip install',
   look: 'theme colours colors fonts background glow effects motion banner rows tiles',
+  'look/gpt-design': 'arcade menus character profiles roster fighting game stage select paint frames signature',
   'look/signin': 'login sign in title screen start music character select versus roster profiles picker',
   seasons: 'holidays christmas halloween thanksgiving easter calendar dates',
   gallery: 'themes looks catalog download',
@@ -235,7 +236,7 @@ export function organize(ctx) {
     ['look', 'signin', { login: { layout: 'floating', panel: 'glass' } }],
     ['look', 'signin', { login: { style: 'arena', start: { enabled: true } } }],
   ];
-  const VARIANTS = [['look', 'signin'], ['look', 'lib'], ...REVEAL.map(([id, sub, reveal]) => [id, sub, { reveal }]), ...['general', 'rules', 'clips', 'coverage'].map((t) => ['prerolls', t]),
+  const VARIANTS = [['look', 'gpt-design'], ['look', 'signin'], ['look', 'lib'], ...REVEAL.map(([id, sub, reveal]) => [id, sub, { reveal }]), ...['general', 'rules', 'clips', 'coverage'].map((t) => ['prerolls', t]),
     ...['libraries', 'screensaver', 'folders'].map((t) => ['artwork', t]),
     ...['values', 'sheet', 'history'].map((t) => ['metadata', t])];
   const SKIP = new Set(['overview', 'devices', 'health']); // live status, not settings

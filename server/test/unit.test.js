@@ -319,6 +319,18 @@ test('theme contract: bad values are fixed or left out, and every built-in look 
     { background: { image: '/plugins/neon/assets/bg.jpg' }, logo: { image: '/plugins/neon/logo.png' }, login: { image: 'https://x.test/a.jpg' }, splash: { image: '/uploads/s.png' }, css: 'a{background:url(assets/x.png)}' });
 });
 
+test('GPT Design keeps individual menu preferences while paused and accepts per-device overrides', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const parts = { stages: false, nav: true, cards: false, details: true, player: true, motion: false };
+  const ink = { menus: false, parts, roster: 'arc', style: 'rush' };
+  const devices = { phone: { ink: { parts: { stages: true } } }, tv: { ink: { parts: { nav: false } } } };
+  const { theme, problems } = checkTheme({ ink, devices });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(theme.ink, ink);
+  assert.deepEqual(theme.devices.phone.ink, devices.phone.ink);
+  assert.deepEqual(theme.devices.tv.ink, devices.tv.ink);
+});
+
 test('Arcade menus are optional and independent of profile selection and artwork', async () => {
   const { checkTheme } = await import('../src/themespec.js');
   for (const menus of [true, false]) {

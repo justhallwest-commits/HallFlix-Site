@@ -3,7 +3,8 @@ import { q, getSetting } from './db.js';
 
 export const DEFAULT_THEME = {
   preset: 'neon-marquee',
-  ink: { menus: false, style: 'off', roster: 'classic', media: true },
+  ink: { menus: false, style: 'off', roster: 'classic', media: true,
+    parts: { stages: true, nav: true, cards: true, details: true, player: true, motion: true } },
   signature: { interval: 9, intro: true, spoilers: false, artOnly: false, compact: false, finish: true },
   interface: 'futuristic', // futuristic | classic: the shape language of every screen (apps read this too)
   siteName: 'HallFlix',

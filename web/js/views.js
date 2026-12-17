@@ -149,7 +149,7 @@ function tilesHtml(list, popup = false) {
         ${ls.count ? html`<span class="tile-count">${l.count ?? ''} ${noun}${l.fresh ? html`<em>${l.fresh} new</em>` : ''}</span>` : ''}</span>`; })()}
       <span class="tile-sweep"></span><span class="tile-shine"></span><span class="tile-ring"></span></a></div>`;
   });
-  if (themeNow()?.ink?.menus) return stageMenu(list, tiles);
+  if (document.body.classList.contains('hf-use-stages')) return stageMenu(list, tiles);
   return html`<div class="libs-wrap${row ? ' as-row' : ''}">${row ? html`<button class="arrow l" hidden aria-label="Scroll left" tabindex="-1">‹</button>` : ''}<section class="libs${row ? ' scroller' : ''}" data-count="${list.length}">${tiles}</section>${row ? html`<button class="arrow r" aria-label="Scroll right" tabindex="-1">›</button>` : ''}</div>`;
 }
 
