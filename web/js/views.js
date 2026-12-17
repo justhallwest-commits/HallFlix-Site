@@ -893,9 +893,11 @@ export function login(boot) {
   const preview = !!state.signinPreview; // drawn inside the Studio's live preview: nothing signs in
   const box = () => $('.login .box');
   /** Sign in, then reload into the app. Throws with a message the page can show. */
-  const signIn = async (body) => {
+  const signIn = async ({ outro, ...body }) => {
     await api('POST', '/api/login', body);
     feel.sound('signin');
+    // The character select's moment after signing in (a VS loading screen or a victory pose).
+    if (outro) await outro().catch(() => {});
     try { sessionStorage.setItem('hf_welcome', 'signin'); } catch { /* private mode */ }
     // The welcome ident can keep the sign-in music going (it picks up where it was after the page reloads);
     // otherwise the music bows out before the app loads.

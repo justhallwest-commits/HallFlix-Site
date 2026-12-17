@@ -89,6 +89,10 @@ export function showTitle({ done = () => {}, hold = false }) {
     logo.hidden = !!S.hideLogo || !src;
     if (logo.getAttribute('src') !== src) logo.setAttribute('src', src);
     $('.ts-start span', el).textContent = S.button || 'PRESS START';
+    // Insert Coin: "INSERT COIN" under START and a credits counter in the corner, which ticks up when START is pressed.
+    el.classList.toggle('ts-coin', !!S.coin);
+    $('.ts-coin-line', el).hidden = !S.coin;
+    $('.ts-credits', el).hidden = !S.coin;
   };
 
   app.innerHTML = `<div class="titlescreen" role="dialog" aria-label="Title screen">
@@ -96,6 +100,7 @@ export function showTitle({ done = () => {}, hold = false }) {
     <img class="ts-logo" alt="" draggable="false">
     <button class="ts-start" type="button"><span></span></button>
     <div class="ts-line"></div>
+    <div class="ts-coin-line" aria-hidden="true" hidden>Insert coin</div><div class="ts-credits" aria-hidden="true" hidden>Credits <b>00</b></div>
     ${hold ? `<div class="ts-off" hidden>The title screen is switched off: visitors go straight to the sign-in page.</div>
       <div class="ts-tip">Drag the logo, START or the extra words to move them · click START to try it</div>` : ''}
     <div class="ts-flash" aria-hidden="true"></div></div>`;
@@ -127,6 +132,7 @@ export function showTitle({ done = () => {}, hold = false }) {
     if (hold) { // the preview page: back to the title screen, ready to try again
       started = false;
       el.classList.remove('ts-pressed', 'ts-out');
+      const c = $('.ts-credits b', el); if (c) c.textContent = '00'; $('.ts-credits', el)?.classList.remove('paid');
       fadeIn();
       return;
     }
@@ -152,6 +158,7 @@ export function showTitle({ done = () => {}, hold = false }) {
     started = true;
     feel.sound('select');
     el.classList.add('ts-pressed');
+    if (S.coin) { const c = $('.ts-credits b', el); if (c) c.textContent = '01'; $('.ts-credits', el)?.classList.add('paid'); }
     // The arcade moment: the button flickers, the screen flashes, then everything fades to black.
     setTimeout(() => el.classList.add('ts-out'), 650);
     setTimeout(() => (S.video ? cinematic() : leave()), 1250);

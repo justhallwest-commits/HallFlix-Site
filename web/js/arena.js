@@ -12,6 +12,7 @@
 import { $, $$, html, raw, themeNow, logoUrl, toast, avatarStyle, tvSrc } from './core.js';
 import { signinLine } from './fight.js';
 import * as feel from './feel.js';
+import * as looks from './arenalooks.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -57,7 +58,8 @@ let live = null; // the screen on show now: listeners from an earlier one (the S
 export function arenaLook(t = themeNow()) {
   const A = t?.login?.arena || {};
   return { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', figureSize: 100, figureSide: 'left', tileWidth: 150, layout: 'versus', columns: 4, badge: 'P1',
-    grey: true, header: true, bar: true, nameplate: true, ...A, cast: A.cast && typeof A.cast === 'object' ? A.cast : {} };
+    grey: true, header: true, bar: true, nameplate: true, stats: true, timer: 0, teams: false, teamA: 'Free agents', costumes: false, randomTile: false, lockedSlot: false,
+    homeStage: false, pinPad: 'keyboard', outro: 'none', ...A, cast: A.cast && typeof A.cast === 'object' ? A.cast : {} };
 }
 export const arenaOn = (t = themeNow()) => t?.login?.style === 'arena';
 
@@ -141,29 +143,39 @@ export function mountArena({ profiles, preview, signIn, others }) {
   const me = {}; live = me;
   const gone = () => live !== me || !$('.login.arena');
   let A = arenaLook();
-  let cur = 0, mode = 'pick', pinFor = null;
+  let cur = 0, mode = 'pick', pinFor = null, timer = null, spinning = false;
+  const layoutOf = () => (looks.LAYOUTS.has(A.layout) ? A.layout : 'versus');
   try { const last = +localStorage.getItem(LAST); const i = profiles.findIndex((p) => p.id === last); if (i >= 0) cur = i; } catch { /* private mode */ }
 
   let plateObserver;
   const shell = () => {
     plateObserver?.disconnect();
-    app.innerHTML = String(html`<div class="login arena" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${A.layout === 'roster' ? 'roster' : 'versus'}">
+    timer?.stop(); timer = null;
+    const layout = layoutOf(), inkRoster = layout === 'versus' && bottomRosters.has(themeNow()?.ink?.roster);
+    // Teams: tiles grouped under each team's banner (the team is set with each character's art), in grid and row layouts.
+    const teams = looks.teamsOn(A, layout, inkRoster);
+    const order = profiles.map((p, i) => i);
+    const teamOf = (i) => (A.cast[profiles[i].id] || A.cast[String(profiles[i].id)] || {}).team || A.teamA || 'Free agents';
+    if (teams) { const names = [...new Set(order.map(teamOf))]; order.sort((x, y) => names.indexOf(teamOf(x)) - names.indexOf(teamOf(y)) || x - y); }
+    app.innerHTML = String(html`<div class="login arena ${teams ? 'ar-teams' : ''}" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${layout}">
       ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${tvSrc(themeNow()?.login?.logo) || logoUrl()}" alt="">` : ''}
       <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${tvSrc(A.headerImage)}" alt="">` : html`<i class="ar-plate"></i>`}
         <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${tvSrc(A.titleImage)}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
       <div class="ar-figure" aria-hidden="true"></div>
       <section class="ar-card" aria-live="polite"><div class="ar-portrait"><div class="ar-portrait-in"></div><span class="hf-edge" aria-hidden="true"></span>${A.portraitFrame ? html`<img class="ar-pframe" src="${tvSrc(A.portraitFrame)}" alt="">` : ''}</div>
-        <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div><p class="fz-signin" hidden></p></section>
-      <div class="ar-grid" role="listbox" aria-label="Profiles">${profiles.map((p, i) => {
-        const a = artOf(p, A);
-        return html`<button class="ar-tile" role="option" data-i="${i}" aria-label="${a.name}" style="${a.accent ? `--ar-own:${a.accent}` : ''}">
+        <div class="ar-name" ${A.nameplate === false ? raw('hidden') : ''}><span></span></div><p class="fz-signin" hidden></p>${looks.cardExtras(A, layout)}</section>
+      ${looks.shellExtras(A, layout)}
+      <div class="ar-grid" role="listbox" aria-label="Profiles">${order.map((i, n) => {
+        const p = profiles[i], a = artOf(p, A);
+        const flag = teams && (n === 0 || teamOf(order[n - 1]) !== teamOf(i)) ? html`<span class="ar-team" aria-hidden="true">${teamOf(i)}</span>` : '';
+        return html`${flag}<button class="ar-tile" role="option" data-i="${i}" aria-label="${a.name}" style="${a.accent ? `--ar-own:${a.accent}` : ''}">
           <span class="ar-tile-in">${a.tile ? fillPic(a.tile, a.tileX, a.tileY, a.tileZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`}</span>
-          <span class="hf-edge" aria-hidden="true"></span><span class="ar-reticle">${emblem(A)}</span>${A.badge ? html`<span class="ar-badge">${A.badge}</span>` : ''}</button>`;
-      })}</div>
+          ${looks.tileFigure(p, a, layout)}<span class="hf-edge" aria-hidden="true"></span><span class="ar-reticle">${emblem(A)}</span>${A.badge ? html`<span class="ar-badge">${A.badge}</span>` : ''}</button>`;
+      })}${teams && (A.randomTile || A.lockedSlot) ? html`<span class="ar-team" aria-hidden="true"></span>` : ''}${looks.extraTiles(A)}</div>
       <form class="ar-pin" hidden autocomplete="on"><h2></h2><p class="ar-hi"></p>
         <label class="ar-field" data-namefield hidden><span>Name</span><input name="name" autocomplete="username"></label>
         <label class="ar-field"><span>Password or PIN</span><input name="password" type="password" autocomplete="current-password"></label>
-        <div class="err" role="alert"></div><button type="submit" hidden></button></form>
+        ${A.pinPad === 'arcade' ? looks.padHtml() : ''}<div class="err" role="alert"></div><button type="submit" hidden></button></form>
       <div class="ar-more" hidden><div class="box"></div></div>
       ${A.bar === false ? html`<button class="ar-link" data-more>Other ways to sign in</button>` : ''}
       <footer class="ar-bar" ${A.bar === false ? raw('hidden') : ''}>${A.barImage ? html`<img class="ar-skin" src="${tvSrc(A.barImage)}" alt="">` : html`<i class="ar-plate"></i>`}
@@ -177,7 +189,15 @@ export function mountArena({ profiles, preview, signIn, others }) {
       plateObserver.observe(plate);
     }
     document.fonts?.ready.then(() => fitName(plate));
+    if (layout === 'hive') looks.placeHive($('.login.arena'));
     select(cur, { quiet: true, first: true });
+    // The select timer: at zero the profile last used on this device is picked (the password step comes next).
+    if (A.timer > 0) {
+      timer = looks.selectTimer($('.login.arena'), Math.round(num(A.timer, 0, 0, 99)), {
+        alive: () => !gone(),
+        zero: () => { if (mode !== 'pick' || spinning) return; let i = cur; try { const k = profiles.findIndex((p) => p.id === +localStorage.getItem(LAST)); if (k >= 0) i = k; } catch { /* private mode */ } select(i, { quiet: true }); confirm(); },
+      });
+    }
     // Load and decode every profile's art up front, so moving between profiles never waits on a big picture mid-switch.
     setTimeout(() => {
       if (gone()) return;
@@ -195,7 +215,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     s.setProperty('--ar-edge', HEX.test(A.edge || '') ? A.edge : '#22d3ee');
     s.setProperty('--ar-gold', HEX.test(A.gold || '') ? A.gold : '#f0a531');
     s.setProperty('--ar-plate', HEX.test(A.plate || '') ? A.plate : '#120c1c');
-    s.setProperty('--ar-font', A.font ? `'${A.font === 'System' ? 'system-ui' : A.font}', var(--font-display)` : 'var(--font-display)');
+    s.setProperty('--ar-font', A.font ? `'${A.font === 'System' ? 'system-ui' : A.font}', var(--font-display)` : el.dataset.layout === 'pixel' ? "'Press Start 2P', monospace" : 'var(--font-display)');
     s.setProperty('--ar-tile-w', `${num(A.tileWidth, 150, 90, 240)}px`);
     s.setProperty('--ar-fig', String(num(A.figureSize, 100, 40, 160) / 100));
     s.setProperty('--ar-figop', String(num(A.figureOpacity, 100, 5, 100) / 100)); // how solid the full-length art is
@@ -203,7 +223,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
     // Roster: like a fighting game's roster, a short row goes at the top, against the outer edge.
     const cols = Math.round(num(A.columns, 4, 2, 8)), extra = profiles.length % cols, first = $('.ar-tile', el);
     s.setProperty('--ar-rows', String(Math.max(1, Math.ceil(profiles.length / cols))));
-    if (first) first.style.gridColumnStart = A.layout === 'roster' && extra && A.figureSide !== 'right' ? String(cols - extra + 1) : '';
+    s.setProperty('--ar-n', String(Math.max(1, profiles.length))); // the lineup sizes its fighters to fit them all
+    if (first) first.style.gridColumnStart = A.layout === 'roster' && extra && A.figureSide !== 'right' && !el.classList.contains('ar-teams') ? String(cols - extra + 1) : '';
     const roster = t.ink?.roster;
     if (el.dataset.layout === 'versus' && bottomRosters.has(roster)) {
       el.dataset.roster = roster;
@@ -255,11 +276,16 @@ export function mountArena({ profiles, preview, signIn, others }) {
     const p = profiles[i], a = artOf(p, A), el = $('.login.arena');
     if (!el) return;
     el.style.setProperty('--ar-own', a.accent || 'var(--ar-frame)');
+    looks.applyCostume(el, p.id, A);
     if (!changed) return;
+    if (el.dataset.layout === 'carousel') looks.placeRing(el, i, profiles.length);
+    looks.fillInfo(el, p, A, el.dataset.layout);
     if (el.dataset.roster === 'split') $('.ar-grid', el).dataset.count = (i + 1) + ' / ' + profiles.length;
-    for (const t of $$('.ar-tile', el)) {
+    for (const t of $$('.ar-tile[data-i]', el)) {
       const offset = +t.dataset.i - i;
       t.classList.toggle('on', offset === 0);
+      if (offset !== 0) t.classList.remove('flipped');
+      if (el.dataset.layout === 'cards') { const tilt = Math.max(-3, Math.min(3, +t.dataset.i - (profiles.length - 1) / 2)); t.style.setProperty('--tilt', String(tilt)); t.style.setProperty('--depth', String(Math.abs(tilt))); }
       t.setAttribute('aria-selected', String(offset === 0));
       positionTile(t, el.dataset.roster, offset, profiles.length);
     }
@@ -286,9 +312,12 @@ export function mountArena({ profiles, preview, signIn, others }) {
   };
 
   const confirm = () => {
-    if (!profiles.length) return;
+    if (!profiles.length || spinning) return;
     feel.sound('select');
     try { localStorage.setItem(LAST, String(profiles[cur].id)); } catch { /* private mode */ }
+    const el = $('.login.arena');
+    // 16-bit: fly to the profile's home stage first.
+    if (el?.dataset.layout === 'pixel' && mode === 'pick') { mode = 'flying'; const p = profiles[cur]; looks.flight(el, p, artOf(p, A).name, () => { if (!gone()) showPin(p); }); return; }
     showPin(profiles[cur]);
   };
   /** The password step, drawn in place of the grid: the chosen character stays on screen. */
@@ -303,12 +332,14 @@ export function mountArena({ profiles, preview, signIn, others }) {
     $('[data-namefield]', form).hidden = !!p;
     $('.err', form).textContent = '';
     form.password.value = '';
+    looks.paintChips(form);
     labels();
     if (!preview) (p ? form.password : form.name).focus();
   };
   const backToGrid = () => {
     const el = $('.login.arena'); if (!el) return;
     mode = 'pick'; pinFor = null;
+    timer?.reset();
     el.classList.remove('ar-pinning');
     $('.ar-pin', el).hidden = true; $('.ar-more', el).hidden = true; $('.ar-grid', el).hidden = false;
     labels();
@@ -341,7 +372,10 @@ export function mountArena({ profiles, preview, signIn, others }) {
   const submit = async () => {
     const form = $('.login.arena .ar-pin');
     if (preview) { toast('This is a preview: signing in is switched off here'); return; }
-    try { await signIn({ profileId: pinFor?.id, name: pinFor ? undefined : form.name.value, password: form.password.value }); }
+    // The moment after signing in (a VS loading screen or a victory pose) plays before HallFlix opens.
+    const who = pinFor ? artOf(pinFor, A) : null;
+    const after = A.outro && A.outro !== 'none' && who ? () => looks.outro(A.outro, who) : null;
+    try { await signIn({ profileId: pinFor?.id, name: pinFor ? undefined : form.name.value, password: form.password.value, outro: after }); }
     catch (err) { $('.err', form).textContent = err.message; form.password.select(); }
   };
 
@@ -351,26 +385,38 @@ export function mountArena({ profiles, preview, signIn, others }) {
     // Moving a rotating strip under a stationary pointer would trigger further selections.
     // Select on the first click there, then confirm with the active tile or Confirm.
     grid.addEventListener('keydown', e => {
-      if (!el.dataset.roster || !e.target.matches('.ar-tile') || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (!(el.dataset.roster || ['carousel', 'lineup', 'slices', 'cards'].includes(el.dataset.layout)) || !e.target.matches('.ar-tile[data-i]') || e.altKey || e.metaKey || e.ctrlKey) return;
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       const next = (+e.target.dataset.i + (e.key === 'ArrowLeft' ? -1 : 1) + profiles.length) % profiles.length;
       grid.querySelector('[data-i="' + next + '"]').focus({ preventScroll: true });
     });
     let wasOn = false;
-    grid.addEventListener('pointerdown', (e) => { const t = e.target.closest('.ar-tile'); wasOn = !!t && +t.dataset.i === cur; });
+    grid.addEventListener('pointerdown', (e) => { const t = e.target.closest('.ar-tile[data-i]'); wasOn = !!t && +t.dataset.i === cur; });
     // A mouse previews a profile by pointing at it, like a fighting game's cursor; a click picks it.
-    grid.addEventListener('pointerover', (e) => { if (rotating(el) || e.pointerType !== 'mouse') return; const t = e.target.closest('.ar-tile'); if (t) select(+t.dataset.i); });
-    grid.addEventListener('focusin', (e) => { const t = e.target.closest('.ar-tile'); if (t) select(+t.dataset.i); });
+    // (The carousel turns under the pointer, so there a click brings a profile to the front first.)
+    const pointTurns = () => rotating(el) || el.dataset.layout === 'carousel';
+    grid.addEventListener('pointerover', (e) => { if (spinning || pointTurns() || e.pointerType !== 'mouse') return; const t = e.target.closest('.ar-tile[data-i]'); if (t) select(+t.dataset.i); });
+    grid.addEventListener('focusin', (e) => { if (spinning) return; const t = e.target.closest('.ar-tile[data-i]'); if (t) select(+t.dataset.i); });
     grid.addEventListener('click', (e) => {
-      const t = e.target.closest('.ar-tile'); if (!t) return;
+      // The random-select and locked tiles.
+      const x = e.target.closest('.ar-extra')?.dataset.x;
+      if (x === 'random') { if (!spinning) { spinning = true; looks.spin(profiles.length, cur, (i) => select(i), (i) => { spinning = false; select(i, { quiet: true }); looks.call(el, 'Random select!'); $(`.ar-tile[data-i="${i}"]`, el)?.focus({ preventScroll: true }); }); } return; }
+      if (x === 'locked') { looks.lockedSlot(el); return; }
+      const t = e.target.closest('.ar-tile[data-i]'); if (!t || spinning) return;
       const i = +t.dataset.i;
+      // Cards: pressing the chosen card turns it over to its stats; pressing it again plays it.
+      if (el.dataset.layout === 'cards' && i === cur && !t.classList.contains('flipped')) { t.classList.add('flipped'); feel.sound('move'); return; }
+      if (pointTurns() && e.detail && !wasOn) { select(i); return; }
       if (rotating(el) && e.detail && !wasOn) { select(i); return; }
       // Keyboard and remote (detail 0) and mouse pick straight away; a tap picks a profile already showing, else shows it.
       if (e.detail === 0 || e.pointerType === 'mouse' || wasOn || matchMedia('(hover: hover) and (pointer: fine)').matches) { select(i, { quiet: true }); confirm(); }
       else select(i);
     });
-    grid.addEventListener('dblclick', (e) => { if (e.target.closest('.ar-tile')) confirm(); });
+    grid.addEventListener('dblclick', (e) => { if (e.target.closest('.ar-tile[data-i]')) confirm(); });
+    // Costumes: ◀ ▶ under the name (or [ and ] on a keyboard).
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-costume]'); if (!b) return; looks.stepCostume(profiles[cur].id, +b.dataset.costume); looks.applyCostume(el, profiles[cur].id, A); feel.sound('move'); });
+    looks.wirePad($('.ar-pin', el));
     $('[data-go]', el).onclick = () => (mode === 'pin' ? submit() : mode === 'more' ? backToGrid() : confirm());
     $('[data-back]', el).onclick = () => { feel.sound('back'); if (mode === 'pick') showMore(); else backToGrid(); };
     $('.ar-pin', el).onsubmit = (e) => { e.preventDefault(); submit(); };
@@ -382,7 +428,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
   // Escape / the remote's Back from the password step returns to the grid.
   const onKey = (e) => {
     if (gone()) { removeEventListener('keydown', onKey, true); return; }
-    if ((e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') && mode !== 'pick') { e.preventDefault(); e.stopImmediatePropagation(); feel.sound('back'); backToGrid(); }
+    if ((e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') && mode !== 'pick' && mode !== 'flying') { e.preventDefault(); e.stopImmediatePropagation(); feel.sound('back'); backToGrid(); }
+    if ((e.key === '[' || e.key === ']') && mode === 'pick' && A.costumes && !e.target.matches?.('input')) { const el = $('.login.arena'); looks.stepCostume(profiles[cur].id, e.key === '[' ? -1 : 1); looks.applyCostume(el, profiles[cur].id, A); feel.sound('move'); }
   };
   addEventListener('keydown', onKey, true);
   // In the Studio's preview: show the profile whose art is being edited.

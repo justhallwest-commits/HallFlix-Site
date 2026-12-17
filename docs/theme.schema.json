@@ -949,6 +949,14 @@
                   "enum": [
                     "versus",
                     "roster",
+                    "lineup",
+                    "carousel",
+                    "hive",
+                    "slices",
+                    "cards",
+                    "pixel",
+                    "cpu",
+                    "dossier",
                     ""
                   ],
                   "default": "versus"
@@ -970,6 +978,58 @@
                 },
                 "cast": {
                   "type": "object"
+                },
+                "stats": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "timer": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 99,
+                  "default": 0
+                },
+                "teams": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "teamA": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "default": "Free agents"
+                },
+                "costumes": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "randomTile": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "lockedSlot": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "homeStage": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "pinPad": {
+                  "enum": [
+                    "keyboard",
+                    "arcade",
+                    ""
+                  ],
+                  "default": "keyboard"
+                },
+                "outro": {
+                  "enum": [
+                    "none",
+                    "vs",
+                    "victory",
+                    ""
+                  ],
+                  "default": "none"
                 }
               }
             }

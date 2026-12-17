@@ -72,7 +72,11 @@ const RULES = {
   'login.arena.back': { maxLength: 24 },
   'login.arena.confirm': { maxLength: 24 },
   'login.arena.pinTitle': { maxLength: 40 },
-  'login.arena.layout': { enum: ['versus', 'roster'] },
+  'login.arena.layout': { enum: ['versus', 'roster', 'lineup', 'carousel', 'hive', 'slices', 'cards', 'pixel', 'cpu', 'dossier'] },
+  'login.arena.timer': { min: 0, max: 99 }, // select timer in seconds (0 = none); counts down while nobody touches anything
+  'login.arena.pinPad': { enum: ['keyboard', 'arcade'] },
+  'login.arena.outro': { enum: ['none', 'vs', 'victory'] },
+  'login.arena.teamA': { maxLength: 24 },
   'login.arena.columns': { min: 2, max: 8 },
   'login.arena.badge': { maxLength: 6 },
   'logo.height': { min: 20, max: 120 },
@@ -230,6 +234,7 @@ function cleanCast(cast, problems) {
     if (!/^\d{1,9}$/.test(id) || !c || typeof c !== 'object' || Array.isArray(c)) { fail(problems, `login.arena.cast.${id}`, 'not a profile, ignored'); continue; }
     const o = {};
     if (typeof c.name === 'string') o.name = c.name.slice(0, 40);
+    if (typeof c.team === 'string' && c.team.trim()) o.team = c.team.trim().slice(0, 24); // Teams on the character select
     for (const k of CAST_PICS) {
       if (typeof c[k] !== 'string' || !c[k]) continue;
       if (PIC_URL.test(c[k].trim())) o[k] = c[k].trim(); else fail(problems, `login.arena.cast.${id}.${k}`, 'not a picture link, ignored');

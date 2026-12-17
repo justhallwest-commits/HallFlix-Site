@@ -62,7 +62,13 @@ export const DEFAULT_THEME = {
       gold: '#f0a531', plate: '#120c1c', figureSize: 100, figureOpacity: 100, figureSide: 'left', tileWidth: 150, grey: true, header: true, bar: true, nameplate: true,
       emblem: '', headerImage: '', barImage: '', portraitFrame: '',
       // layout: 'versus' (art and framed close-up over a honeycomb) or 'roster' (art on one side, a grid of portrait tiles on the other).
-      layout: 'versus', columns: 4, badge: 'P1', titleImage: '', cast: {} } },
+      layout: 'versus', columns: 4, badge: 'P1', titleImage: '', cast: {},
+      // The newer layouts (lineup, carousel, hive, slices, cards, pixel, cpu, dossier) show each profile's arcade stats.
+      stats: true,
+      // Extras for any layout: a select timer (seconds, 0 = none), teams (each character's team is set with its art),
+      // costume colours, a random-select tile, a locked "new challenger" slot, the home stage under the name,
+      // the PIN typed on round arcade buttons, and a moment after signing in ('vs' loading screen or 'victory' pose).
+      timer: 0, teams: false, teamA: 'Free agents', costumes: false, randomTile: false, lockedSlot: false, homeStage: false, pinPad: 'keyboard', outro: 'none' } },
   logo: { image: '', height: 46, favicon: '' },
   effect: 'none', // none | snow | snowflakes | embers | hearts | leaves | petals | clovers | eggs | fireflies | fireworks | confetti | stars | bats
   effectDensity: 'normal', // light | normal | heavy
