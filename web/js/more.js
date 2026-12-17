@@ -3,6 +3,7 @@ import { castPending } from './cast.js';
 import { $, $$, api, html, raw, icons, state, themeNow, fmtTime, fmtRuntime, toast, avatarStyle, logoUrl } from './core.js';
 import { cardHtml } from './views.js';
 import * as fight from './fight.js';
+import * as fp from './fightplus.js';
 
 const tv = () => document.body.classList.contains('tv');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,6 +21,7 @@ export async function hub(view, rowHtml) {
     ${d.rows.length ? d.rows.map(rowHtml) : html`<div class="empty"><p>Start something and it will be waiting for you here: what you are watching and reading, your list, and the music you played.</p></div>`}
     ${d.playlists.length ? html`<section class="row"><h2>Playlists</h2><div class="hub-lists">${d.playlists.map((pl) => html`<a class="chip" href="#/playlist/${pl.id}">${pl.name} · ${pl.count}</a>`)}</div></section>` : ''}</div>`);
   if (fight.on('card')) await fight.card(view); // Arcade mode: the player card and unlocks
+  await fp.scoresSection($('.hub', view)); await fp.challengesSection($('.hub', view)); // high scores, weekly challenges
 }
 
 // ---------- cast and crew ----------
@@ -27,6 +29,7 @@ export async function person(view, name) {
   let d;
   try { d = await api('GET', `/api/person?name=${encodeURIComponent(name)}`); }
   catch (e) { view.innerHTML = String(html`<div class="page"><div class="empty"><h2>${name}</h2><p>${e.message}</p></div></div>`); return; }
+  if (fight.on('bios')) return fp.bio(view, d); // Arcade mode: a fighter bio
   view.innerHTML = String(html`<div class="page person"><header class="person-head">${d.photo ? html`<img src="${d.photo}" alt="">` : html`<div class="ph">${d.name[0]}</div>`}
       <div><p class="m-kind">In your library</p><h1>${d.name}</h1><p class="count">${d.items.length} title${d.items.length === 1 ? '' : 's'}</p></div></header>
     <div class="person-list">${d.items.map((it) => html`<a class="person-item" href="#/title/${it.id}"><span class="still" style="background-image:${bgUrl(it.backdrop || it.poster)}"></span>
@@ -130,7 +133,7 @@ async function startSaver() {
   saver.innerHTML = String(html`<div class="sv-bg"></div><div class="sv-bg"></div><div class="sv-info"><img src="${logoUrl()}" alt=""><b></b><small></small></div><div class="sv-clock"></div>`);
   document.body.append(saver);
   const arcade = fight.on('attract');
-  if (arcade) fight.attract(saver); // Arcade mode: attract mode, like a cabinet waiting for a player
+  if (arcade) { fight.attract(saver); fp.attractScores(saver); } // Arcade mode: attract mode, like a cabinet waiting for a player, with the high scores now and then
   let i = -1, layer = 0;
   const next = () => {
     i = (i + 1) % list.length; layer = 1 - layer;
@@ -221,7 +224,7 @@ export async function remote(view) {
     let list;
     try { list = (await api('GET', '/api/remote/devices')).filter((d) => !d.idle); } catch { return; }
     if (dragging) return;
-    box.innerHTML = String(list.length ? html`${list.map((d) => html`<section class="rm-card" data-device="${d.id}">
+    box.innerHTML = String(list.length ? html`${list.map((d) => fight.on('controller') ? fp.controllerCard(d) : html`<section class="rm-card" data-device="${d.id}">
         <div class="rm-art" style="${d.art ? `background-image:${bgUrl(d.art)}` : ''}"></div>
         <p class="rm-where">${d.name}</p><h2>${d.title || 'Starting…'}</h2><p class="rm-sub">${d.subtitle || ''}</p>
         <div class="rm-seek"><span>${fmtTime(d.position)}</span><input type="range" min="0" max="${Math.max(1, Math.round(d.duration))}" value="${Math.round(d.position)}" aria-label="Seek"><span>${fmtTime(d.duration)}</span></div>

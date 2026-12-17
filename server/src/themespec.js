@@ -207,7 +207,7 @@ function kindOf(path, def) {
 const fail = (problems, path, why) => problems.push(`${path}: ${why}`);
 
 // Arcade mode's announcer clips (modes.arcade.voice.clips[call]): an uploaded sound and its name for each call.
-export const ANNOUNCER_CALLS = ['round', 'fight', 'ko', 'perfect', 'clear', 'continue', 'gameover', 'challenger', 'select'];
+export const ANNOUNCER_CALLS = ['round', 'fight', 'ko', 'perfect', 'clear', 'continue', 'gameover', 'challenger', 'select', 'random', 'joined', 'unlocked', 'youwin'];
 function cleanClips(value, problems) {
   const out = {};
   for (const [k, c] of Object.entries(value)) {

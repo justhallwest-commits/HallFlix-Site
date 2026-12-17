@@ -208,6 +208,86 @@
                   "type": "boolean",
                   "default": true
                 },
+                "mainEvent": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "difficulty": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "roulette": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "rowNames": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "stageIntro": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "scores": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "challenges": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "bios": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "changeChar": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "options": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "versus": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "controller": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "soundTest": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "story": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "loading": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "toasts": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "gameOver": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "results": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "tiers": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "unlocked": {
+                  "type": "boolean",
+                  "default": true
+                },
                 "attract": {
                   "type": "boolean",
                   "default": true

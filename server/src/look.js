@@ -16,6 +16,10 @@ export const DEFAULT_THEME = {
       continue: true, continueSeconds: 10, // the CONTINUE? countdown before the next episode
       select: true, card: true, challenger: true, ladder: true, training: true, signinStats: true, // browsing and profiles
       posters: true, // poster cards as fighter cards: notched frames, name plates, K.O. stamps
+      mainEvent: true, difficulty: true, roulette: true, rowNames: true, stageIntro: true, // Home and browsing
+      scores: true, challenges: true, bios: true, changeChar: true, options: true, // people and profiles
+      versus: true, controller: true, soundTest: true, story: true, // watching together, music, books and comics
+      loading: true, toasts: true, gameOver: true, results: true, tiers: true, unlocked: true, // moments across the site
       attract: true, attractMinutes: 5, // attract mode instead of the screensaver
       hits: true, shake: true, // hit sounds and screen shake
       announcer: true, voice: { builtin: true, volume: 0.9, clips: {} }, // announcer calls: uploaded clips, else the device's voice

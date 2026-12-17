@@ -5,6 +5,8 @@
 import { canDownload, DL_ICON, download } from './downloads.js';
 import { $, $$, api, html, raw, icons, fmtTime, toast } from './core.js';
 import { tint } from './feel.js';
+import { on as arcadeOn } from './fight.js';
+import { soundTest } from './fightplus.js';
 
 const S = {
   queue: [], order: [], at: -1, shuffle: false, repeat: 'off', offset: 0, audio: null, ctx: null, analyser: null, raf: 0, seeking: null,
@@ -567,6 +569,7 @@ function drawFull() {
         <div class="np-side"></div>
       </div>
       <section class="np-big" aria-label="Lyrics"></section></div>`);
+  if (arcadeOn('soundTest')) soundTest(f, t, S.at + 1); // Arcade mode: the player as a Sound Test
   if (S.full) drawLyrics(); else drawSide();
   tint(f, t.poster);
   paint(); progress(); paintVolume(); paintSleep(); paintQueueCount();

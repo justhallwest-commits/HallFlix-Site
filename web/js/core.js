@@ -35,9 +35,14 @@ export async function api(method, path, body) {
   return data;
 }
 
+// Arcade mode's combo messages say the everyday things the arcade way.
+const COMBO_WORDS = [[/^Added to My List$/, 'Added to roster!'], [/^Removed from My List$/, 'Left the roster'], [/^Marked as watched$/, 'Marked as K.O.!'],
+  [/^Marked as unwatched$/, 'Rematch ready'], [/ marked as watched$/, ' cleared!'], [/^Invite link copied$/, 'Player 2 invite copied!']];
 export function toast(text, ms = 3200) {
   const el = document.createElement('div');
-  el.className = 'toast'; el.textContent = text;
+  const combo = document.body.classList.contains('fz-toasts');
+  if (combo) { for (const [re, to] of COMBO_WORDS) if (re.test(text)) { text = text.replace(re, to); break; } }
+  el.className = combo ? 'toast fz-combo-toast' : 'toast'; el.textContent = text;
   $('#toasts').append(el);
   emit('toast', text);
   setTimeout(() => el.remove(), ms);
@@ -243,6 +248,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   // HallFlix Modes: Arcade (fight.js draws its parts; this class lets the styles know the mode is on).
   body.classList.toggle('fz-on', t.modes?.arcade?.enabled === true);
   body.classList.toggle('fz-posters', t.modes?.arcade?.enabled === true && t.modes.arcade.posters !== false);
+  for (const part of ['difficulty', 'options', 'toasts', 'story', 'versus', 'tiers', 'loading']) body.classList.toggle(`fz-${part}`, t.modes?.arcade?.enabled === true && t.modes.arcade[part] !== false);
   const DZ = t.designs || {};
   body.className = body.className.replace(/\b(dz|hall)-\S+/g, '').trim();
   for (const k of ['doors', 'tabBar', 'marquee', 'halls', 'ticket', 'score', 'roster', 'vhs', 'posterTitles', 'posterFrame']) if (DZ[k] === true) body.classList.add(`dz-${k}`);

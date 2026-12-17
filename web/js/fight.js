@@ -22,11 +22,13 @@ export const on = (part, t = themeNow()) => { const a = arcade(t); return a.enab
 const CALLS = {
   round: (v) => `Round ${v.n || 1}`, fight: () => 'Fight!', ko: () => 'K.O.!', perfect: () => 'Perfect!', clear: () => 'Season clear!',
   continue: () => 'Continue?', gameover: () => 'Game over', challenger: () => 'Here comes a new challenger!', select: () => 'Select your title',
+  random: () => 'Random select!', joined: () => 'A new player has entered the ring!', unlocked: () => 'New move unlocked!', youwin: () => 'You win!',
 };
 /** What the announcer says for each call, for the Studio's list. */
 export const CALL_NAMES = [['round', 'Round', '“Round 4” as an episode starts'], ['fight', 'Fight!', 'Right after the round'], ['ko', 'K.O.!', 'When a movie or episode ends'],
   ['perfect', 'Perfect!', 'Watched start to end without skipping ahead'], ['clear', 'Season clear!', 'The last episode of a season'], ['continue', 'Continue?', 'The countdown to the next episode'],
-  ['gameover', 'Game over', 'Leaving the countdown'], ['challenger', 'New challenger', 'A new arrival is announced'], ['select', 'Select your title', 'Opening search']];
+  ['gameover', 'Game over', 'Leaving the countdown, or an error'], ['challenger', 'New challenger', 'A new arrival is announced'], ['select', 'Select your title', 'Opening search'],
+  ['random', 'Random select!', 'Surprise Me lands on a title'], ['joined', 'Player has entered', 'Someone joins a watch party'], ['unlocked', 'New move unlocked!', 'A new episode of a show on your roster'], ['youwin', 'You win!', 'Your year in review']];
 const SOUND_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
 let lastCall = 0;
 export function announce(call, vars = {}, { test = false, t = themeNow() } = {}) {

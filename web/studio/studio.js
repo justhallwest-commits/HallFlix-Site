@@ -924,7 +924,30 @@ function arcadeMode(theme, dev) {
       ${part('challenger', 'Here comes a new challenger!', 'Announces the newest arrival once, the first time each profile opens Home after it’s added')}
       ${part('training', 'Training mode row', 'A Home row of titles not watched yet, with their clip or trailer')}
       ${part('ladder', 'Collections as an arcade ladder', 'Climb a collection in order, with the last one as the boss')}
-      ${part('card', 'Player card and unlocks', 'Rank, level, stats and badges at the top of My HallFlix, worked out from what each profile has watched')}</div></div>
+      ${part('card', 'Player card and unlocks', 'Rank, level, stats and badges at the top of My HallFlix, worked out from what each profile has watched')}
+      ${part('mainEvent', 'Main Event spotlight', 'The Home and library banner pairs two similar titles: “Tonight’s main event: X vs Y”, pick a side')}
+      ${part('difficulty', 'Moods as difficulty select', 'Cozy is Easy, Funny Normal, Intense Hard, Dark Nightmare, with skull pips')}
+      ${part('roulette', 'Surprise me as Random select', 'Slanted portraits spin and land with a flash and a “Random select!” call')}
+      ${part('rowNames', 'Arcade row names', 'My List becomes Roster, Recently added New challengers, Continue watching Unfinished fights, Top rated Hall of Fame')}
+      ${part('stageIntro', 'Stage intros on library pages', '“STAGE 02 · SHOWS” slides across as a library opens, and the filters become fighting-style chips')}
+      ${part('tiers', 'Ratings as tiers', 'S, A, B, C and D badges instead of star scores on posters, banners and title pages')}</div></div>
+    <div class="card"><h2>People and profiles</h2><div class="gpt-parts">
+      ${part('scores', 'High scores', 'A household leaderboard (initials, K.O.s this month, best combo) on My HallFlix and now and then in attract mode')}
+      ${part('challenges', 'Weekly challenges', 'Three new challenges every Monday; clearing one earns the Weekly champion badge')}
+      ${part('bios', 'Cast pages as fighter bios', 'A notched photo frame, stats as power bars and their titles as a move list')}
+      ${part('changeChar', 'Switch profile as Change character', 'A quick character select; the chosen profile is ready on the sign-in screen')}
+      ${part('options', 'Profile menu as an options screen', 'The menu styled like a game’s settings screen')}</div></div>
+    <div class="card"><h2>Together, music, books and comics</h2><div class="gpt-parts">
+      ${part('versus', 'Versus mode watch parties', '“Player 2 has entered the ring!”, P1/P2/P3 badges for each watcher, reactions as hit sparks')}
+      ${part('controller', 'Phone remote as a controller', 'A D-pad, A/B buttons, Start and Select instead of plain controls')}
+      ${part('soundTest', 'Music player as a Sound Test', '“BGM 01” track numbers and the album as the stage')}
+      ${part('story', 'Story mode for books and comics', 'Chapters and issues as a chapter select, and “Chapter clear!” when one is finished')}</div></div>
+    <div class="card"><h2>Moments across the site</h2><div class="gpt-parts">
+      ${part('loading', 'NOW LOADING with tips', 'Fighter-style tips while pages and videos load, instead of plain spinners')}
+      ${part('toasts', 'Messages as combo pop-ups', '“Added to roster!” and “Marked as K.O.!” punch in from the side')}
+      ${part('gameOver', 'GAME OVER errors', 'Errors offer “Continue?” with a countdown to try again; empty lists say “No challengers yet”')}
+      ${part('results', 'Year in review as a results screen', 'Tournament tallies, your rank and a big “You win!”')}
+      ${part('unlocked', 'New move unlocked!', 'Announces a new episode of a show on your roster or one you’ve started')}</div></div>
     <div class="card"><h2>Profiles and sign-in</h2>
       ${part('signinStats', 'Main genre and win streak on profile cards', 'Shown under the name on the character select sign-in screen')}
       ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic'], ['arena', 'Character select']])}

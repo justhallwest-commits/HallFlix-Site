@@ -4,6 +4,7 @@ import { $, $$, api, html, raw, esc, icons, fmtTime, emit, toast, state, themeNo
 import { identSound } from './feel.js';
 import { pauseEffects } from './effects.js';
 import * as fight from './fight.js';
+import * as fp from './fightplus.js';
 
 let capsCache;
 // On mobile data the server holds films to the Studio's "Quality on mobile data" (phone browsers that can tell).
@@ -114,7 +115,10 @@ function fail(p, message) {
   if (p.closed) return;
   p.root.classList.remove('waiting');
   $('.err', p.root)?.remove();
-  p.root.insertAdjacentHTML('beforeend', String(html`<div class="err"><div><h2>Can't play this right now</h2><p>${message}</p><button class="btn primary" data-act="back">Go back</button></div></div>`));
+  p.root.insertAdjacentHTML('beforeend', String(fight.on('gameOver')
+    ? html`<div class="err fz-go"><div><h2>Game over</h2><p>${message}</p><p class="fz-go-q">Continue?</p><div class="actions"><button class="btn primary" data-act="retry">Continue</button><button class="btn" data-act="back">Quit</button></div></div></div>`
+    : html`<div class="err"><div><h2>Can't play this right now</h2><p>${message}</p><button class="btn primary" data-act="back">Go back</button></div></div>`));
+  if (fight.on('gameOver')) fight.announce('gameover');
   $('.err button', p.root).focus();
 }
 
@@ -273,7 +277,7 @@ function partyUi(p) {
   bar.hidden = !k;
   if (!k) return;
   const link = `${location.origin}/#/party/${k.code}`;
-  bar.innerHTML = String(html`<span class="who">${icons.people} ${k.people.length} watching${k.people.length > 1 ? html` · ${k.people.join(', ')}` : ''}</span>
+  bar.innerHTML = String(html`${fight.on('versus') ? fp.partyWho(k.people) : html`<span class="who">${icons.people} ${k.people.length} watching${k.people.length > 1 ? html` · ${k.people.join(', ')}` : ''}</span>`}
     <button class="btn small" data-act="partylink" data-link="${link}">Copy invite link</button>
     <span class="emoji">${['😂', '😮', '❤️', '👏', '😱'].map((x) => html`<button data-react="${x}" aria-label="React ${x}">${x}</button>`)}</span>`);
 }
@@ -285,8 +289,8 @@ function partyJoin(p, code) {
     if (p.closed) return es.close();
     const m = JSON.parse(ev.data), v = p.slots[p.active].video;
     if (m.type === 'hello') { p.party.you = m.you; p.party.people = m.people; p.party.first = m.state; partyUi(p); partyReady(p); return; }
-    if (m.type === 'people') { p.party.people = m.people; partyUi(p); if (m.joined) toast(`${m.joined} joined`); if (m.left) toast(`${m.left} left`); return; }
-    if (m.type === 'react') { const r = document.createElement('span'); r.textContent = m.emoji; r.style.left = `${10 + Math.random() * 80}%`; $('.reactions', p.root).append(r); setTimeout(() => r.remove(), 2600); return; }
+    if (m.type === 'people') { p.party.people = m.people; partyUi(p); if (m.joined) { if (fight.on('versus')) fp.partyJoined(p.root, m.joined, m.people.length); else toast(`${m.joined} joined`); } if (m.left) toast(`${m.left} left`); return; }
+    if (m.type === 'react') { const r = document.createElement('span'); r.textContent = m.emoji; if (fight.on('versus')) { r.className = 'fz-spark'; fight.hit(0.5); } r.style.left = `${10 + Math.random() * 80}%`; $('.reactions', p.root).append(r); setTimeout(() => r.remove(), 2600); return; }
     if (!p.party.ready) return;
     if (m.type === 'pause') apply(() => { v.pause(); if (Math.abs(now(p) - m.position) > 1.5) seekTo(p, m.position, true); });
     if (m.type === 'play') apply(() => { if (Math.abs(now(p) - m.position) > 1.5) seekTo(p, m.position, true); play(p); });
@@ -634,7 +638,7 @@ export async function openPlayer(itemId, opts = {}) {
     <video playsinline preload="auto"></video><video playsinline preload="auto" class="standby"></video>
     <div class="reactions" aria-hidden="true"></div>
     <div class="subs"></div>
-    <div class="center"><div class="spinner"></div><button class="bigplay" data-act="toggle" aria-label="Play">${icons.play}</button></div>
+    <div class="center"><div class="spinner"></div>${fight.on('loading') ? fp.playerLoadHtml() : ''}<button class="bigplay" data-act="toggle" aria-label="Play">${icons.play}</button></div>
     <div class="ui">
       <div class="bar-top"><button class="pbtn" data-act="back" aria-label="Back">${icons.back}</button><h2><span class="title"></span><small class="sub"></small></h2><span class="sig-finish"></span></div>
       <div class="bar-bottom">
@@ -697,6 +701,7 @@ export async function openPlayer(itemId, opts = {}) {
     cancelnext: () => { clearInterval(p.countdown); if ($('.fz-continue', root)) fight.announce('gameover'); if (activeVideo().ended) history.back(); else $('.upnext', root)?.remove(); },
     skipintro: () => { const m = p.slots[p.active].entry?.marks; if (m?.introEnd) { p.introSkip = true; seekTo(p, m.introEnd); p.introSkip = false; if (fight.on('superSkip')) { fight.hit(1); fight.shake(0.8); } } },
     party: () => partyStart(p),
+    retry: () => { $('.err', root)?.remove(); const s = p.slots[p.active]; s.retries = 0; recover(p, s, 'retry'); },
     partylink: () => { const l = $('[data-act=partylink]', root).dataset.link; (navigator.clipboard?.writeText(l) || Promise.reject()).then(() => toast('Invite link copied'), () => prompt('Copy this invite link', l)); },
   };
   root.onclick = async (e) => {

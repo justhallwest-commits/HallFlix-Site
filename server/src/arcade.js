@@ -2,7 +2,7 @@
 // the newest arrival for "Here comes a new challenger", the Training Mode row, and the main genre and streak shown on
 // the sign-in screen's profile cards. Everything is worked out from what each profile has watched; nothing new is
 // recorded. Progress keeps one row per title (when it was last watched), so combos and streaks are read from those.
-import { q, q1 } from './db.js';
+import { q, q1, getSetting, setSetting } from './db.js';
 import { card, SEL, FROM, img } from './catalog.js';
 
 const DAY = 86400e3;
@@ -92,6 +92,8 @@ export async function playerCard(profile, tz = 0) {
     { id: 'explorer', name: 'Explorer', desc: 'Try every library', badge: 'E', earned: explorer },
     { id: 'century', name: 'Century', desc: '100 K.O.s', badge: '100', earned: kos >= 100, secret: true },
   ];
+  const trophies = (await getSetting('arcadeTrophies', {}))?.[pid] || [];
+  unlocks.splice(unlocks.length - 1, 0, { id: 'weekly', name: trophies.length > 1 ? `Weekly champion ×${trophies.length}` : 'Weekly champion', desc: 'Complete a weekly challenge', badge: 'W', earned: trophies.length > 0 });
   const earned = unlocks.filter((u) => u.earned).length;
   const xp = movies * 30 + episodes * 10 + seasons * 50 + earned * 100;
   const level = levelFor(xp);
@@ -118,6 +120,74 @@ export async function signinStats(ids, tz = 0) {
   return out;
 }
 
+// ---------- high scores ----------
+/** The household's arcade leaderboard: each profile's initials, K.O.s this month and best combo. */
+export async function highScores(tz = 0, now = Date.now()) {
+  const d = new Date(now - tz * 60e3), monthStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) + tz * 60e3;
+  const people = await q('select id, name, avatar, color from profiles order by id');
+  const rows = await q(`select p.profile_id, p.updated_at, i.kind, i.show_id from progress p join items i on i.id = p.item_id
+      where p.watched and i.kind in ('movie','episode')`);
+  return people.map((pr) => {
+    const mine = rows.filter((r) => r.profile_id === pr.id);
+    return { id: pr.id, name: pr.name, initials: initialsOf(pr.name), avatar: pr.avatar, color: pr.color,
+      month: mine.filter((r) => new Date(r.updated_at).getTime() >= monthStart).length, kos: mine.length,
+      combo: bestCombo(mine.filter((r) => r.kind === 'episode').map((r) => ({ show: r.show_id, at: r.updated_at }))) };
+  }).sort((a, b) => b.month - a.month || b.combo - a.combo || b.kos - a.kos);
+}
+export const initialsOf = (name) => {
+  const w = String(name || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w.map((x) => x[0]).join('') : w[0] || '???').slice(0, 3).padEnd(3, w.length > 1 ? '' : '.').slice(0, 3);
+};
+
+// ---------- weekly challenges ----------
+/** The week a time falls in (Monday to Sunday, the viewer's own clock): its number since 1970 and when it starts and ends. */
+export function weekOf(now = Date.now(), tz = 0) {
+  const local = now - tz * 60e3, day = Math.floor(local / DAY), monday = day - ((day + 3) % 7); // 1 Jan 1970 was a Thursday
+  return { n: Math.floor((monday + 3) / 7), start: monday * DAY + tz * 60e3, end: (monday + 7) * DAY + tz * 60e3 };
+}
+const DECADES = [1980, 1990, 2000, 2010];
+/** This week's three challenges, the same for everyone, with this profile's progress on each. */
+export async function weeklyChallenges(profile, tz = 0, now = Date.now()) {
+  const wk = weekOf(now, tz);
+  const genres = (await q(`select g, count(*)::int as n from items, unnest(genres) g where kind = 'movie' group by g having count(*) >= 3 order by n desc, g limit 6`)).map((x) => x.g);
+  const done = await q(`select i.id, i.kind, i.year, i.runtime_s, i.added_at, coalesce(nullif(i.genres, '{}'), s.genres, '{}') as genres, p.updated_at
+      from progress p join items i on i.id = p.item_id left join items s on s.id = i.show_id
+      where p.profile_id = $1 and p.watched and i.kind in ('movie','episode') and p.updated_at >= $2 and p.updated_at < $3`, [profile.id, new Date(wk.start), new Date(wk.end)]);
+  const movies = done.filter((x) => x.kind === 'movie');
+  const list = [];
+  if (genres.length) {
+    const g = genres[wk.n % genres.length];
+    list.push({ id: `genre-${g}`, name: `Watch 3 ${g.toLowerCase()} movies`, target: 3, have: movies.filter((x) => (x.genres || []).includes(g)).length });
+  }
+  list.push({ id: 'episodes', name: 'Finish 5 episodes', target: 5, have: done.filter((x) => x.kind === 'episode').length });
+  const third = wk.n % 3;
+  if (third === 0) list.push({ id: 'long', name: 'Finish a movie over 2 hours', target: 1, have: movies.filter((x) => (x.runtime_s || 0) >= 7200).length });
+  else if (third === 1) list.push({ id: 'fresh', name: 'Watch something added in the last 30 days', target: 1, have: done.filter((x) => now - new Date(x.added_at).getTime() < 30 * DAY).length });
+  else { const dec = DECADES[wk.n % DECADES.length]; list.push({ id: `decade-${dec}`, name: `Watch a movie from the ${dec}s`, target: 1, have: movies.filter((x) => x.year >= dec && x.year < dec + 10).length }); }
+  for (const c of list) { c.have = Math.min(c.have, c.target); c.done = c.have >= c.target; }
+  // A finished challenge is kept as a trophy (once per week and challenge), which unlocks the Weekly champion badge.
+  const fresh = list.filter((c) => c.done);
+  if (fresh.length) {
+    const all = (await getSetting('arcadeTrophies', {})) || {}, mine = all[profile.id] || [];
+    const add = fresh.filter((c) => !mine.some((t) => t.week === wk.n && t.id === c.id)).map((c) => ({ week: wk.n, id: c.id, name: c.name }));
+    if (add.length) { all[profile.id] = [...mine, ...add].slice(-200); await setSetting('arcadeTrophies', all); }
+  }
+  return { week: wk.n, ends: wk.end, challenges: list };
+}
+
+// ---------- new episodes of shows on your roster ----------
+/** Episodes added after `after` (ms) to shows this profile has on My List or has started. */
+export async function newMoves(profile, after) {
+  if (!after) return [];
+  return q(`select e.id, e.title, e.season_no, e.episode_no, e.added_at, s.id as show_id, s.title as show_title, s.backdrop, s.poster
+      from items e join items s on s.id = e.show_id
+      where e.kind = 'episode' and e.added_at > $2 and coalesce(e.season_no, 0) > 0
+        and (exists (select 1 from mylist m where m.profile_id = $1 and m.item_id = s.id)
+          or exists (select 1 from progress pp join items x on x.id = pp.item_id where pp.profile_id = $1 and x.show_id = s.id))
+        and not exists (select 1 from progress pp where pp.profile_id = $1 and pp.item_id = e.id)
+      order by e.added_at desc limit 5`, [profile.id, new Date(after)]);
+}
+
 export function routes(r) {
   r.get('/api/arcade/card', async ({ profile, query }) => playerCard(profile, Math.max(-840, Math.min(840, +query.tz || 0))));
 
@@ -129,6 +199,19 @@ export function routes(r) {
     const latest = new Date(row.added_at).getTime(), after = +query.after || 0;
     const fresh = after > 0 && latest > after && !row.started; // someone who has started it already knows it's here
     return { latest, item: fresh ? { ...card(row), backdrop: img(row.backdrop, 'w1280') || card(row).backdrop } : null };
+  });
+
+  r.get('/api/arcade/scores', async ({ query }) => ({ scores: await highScores(Math.max(-840, Math.min(840, +query.tz || 0))) }));
+  r.get('/api/arcade/challenges', async ({ profile, query }) => weeklyChallenges(profile, Math.max(-840, Math.min(840, +query.tz || 0))));
+  // Change character: the profiles to choose between, when the sign-in screen lists them too.
+  r.get('/api/arcade/roster', async ({ profile }) => {
+    if (!(await getSetting('showProfilesOnLogin', true))) return { profiles: [] };
+    return { profiles: (await q('select id, name, avatar, color from profiles order by id')).map((p) => ({ ...p, me: p.id === profile.id })) };
+  });
+  r.get('/api/arcade/unlocked', async ({ profile, query }) => {
+    const latest = (await q1(`select max(added_at) as t from items where kind = 'episode'`))?.t;
+    const items = await newMoves(profile, +query.after || 0);
+    return { latest: latest ? new Date(latest).getTime() : 0, items: items.map((x) => ({ id: x.id, title: x.title, season: x.season_no, episode: x.episode_no, show: { id: x.show_id, title: x.show_title }, backdrop: img(x.backdrop, 'w780') || img(x.poster, 'w342') })) };
   });
 
   // Training Mode: titles not watched yet that have a trailer, a fresh handful each time.

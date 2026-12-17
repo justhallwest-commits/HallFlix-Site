@@ -4,13 +4,14 @@ import { $, $$, api, html, raw, icons, state, fmtRuntime, toast } from './core.j
 import { cardHtml } from './views.js';
 import { tint, sound } from './feel.js';
 import * as fight from './fight.js';
+import * as fp from './fightplus.js';
 
 const bgUrl = (u) => `url("${String(u || '').replace(/"/g, '%22')}")`;
 
 // ---------- mood dial ----------
 export const moodBar = (moods, current) => (!moods?.length ? '' : html`<div class="moods" role="group" aria-label="Mood">
   <button class="mood ${current ? '' : 'on'}" data-mood="">Everything</button>
-  ${moods.map((m) => html`<button class="mood ${current === m.id ? 'on' : ''}" data-mood="${m.id}">${m.name}</button>`)}
+  ${moods.map((m) => html`<button class="mood ${current === m.id ? 'on' : ''} ${fight.on('difficulty') ? 'fz-diff' : ''}" data-mood="${m.id}" aria-label="${m.name}">${fight.on('difficulty') ? fp.moodInner(m) : m.name}</button>`)}
   ${(state.boot?.access?.off || []).includes('surprise') ? '' : html`<button class="mood surprise-btn" data-surprise>${icons.dice} Surprise me</button>`}</div>`);
 
 // ---------- collections on Home ----------
@@ -88,6 +89,7 @@ export async function wrapped(view, arg) {
       ${w.first ? html`<div class="w-card"><h2>How the year opened</h2><p class="w-first">${w.first.title}</p><p>${new Date(w.first.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</p></div>` : ''}
     </section>
     <p class="w-foot"><a class="btn" href="#/wrapped/${w.year - 1}">${w.year - 1}</a>${w.year < new Date().getFullYear() ? html`<a class="btn" href="#/wrapped/${w.year + 1}">${w.year + 1}</a>` : ''}</p></div>`);
+  if (fight.on('results')) fp.results(view, w); // Arcade mode: the year as tournament results
   // The headline number counts up once.
   const n = $('.w-num', view), to = w.hours;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -140,6 +142,7 @@ export function surprise(preset = {}) {
     const reveal = () => {
       if (!box.isConnected) return;
       box.classList.add('landed'); sound('open');
+      if (fight.on('roulette')) fp.rouletteLanded(box);
       tint($('.s-panel', box), pick.poster);
       result.innerHTML = String(html`<h2>${pick.title}</h2>
         <p class="meta">${pick.score ? html`<span class="score">★ ${pick.score.toFixed(1)}</span>` : ''}${pick.year ? html`<span>${pick.year}</span>` : ''}${pick.kind === 'movie' && pick.runtime ? html`<span>${fmtRuntime(pick.runtime)}</span>` : ''}${(pick.genres || []).slice(0, 3).map((g) => html`<span>${g}</span>`)}</p>
@@ -163,6 +166,7 @@ export function surprise(preset = {}) {
     if (e.target.closest('a[href]')) close();
   };
   box.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  if (fight.on('roulette')) fp.rouletteDress(box); // Arcade mode: Random select
   document.body.append(box);
   chips(); $('[data-x]', box).focus(); spin();
 }
