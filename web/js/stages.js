@@ -63,7 +63,7 @@ export function stageMenu(list, tiles, meta = []) {
     if (list.length > 2 && rest) for (let k = list.length - rest; k < list.length; k++) spans[k] = 6 / rest;
     if (list.length === 1) spans[0] = 6;
     board = html`<div class="st-comic">${frame}${group('st-panels', list.map((l, i) => button(l, i, html`${art(i, false)}<i class="st-dots" aria-hidden="true"></i>
-        <small class="st-cap">Stage ${number(i + 1)}</small><b>${l.name}</b><span class="st-pow" aria-hidden="true">Pow!</span>`, `grid-column:span ${spans[i]}`)))}
+        <small class="st-cap">Stage ${number(i + 1)}</small>${m(i).logo ? html`<img class="st-logo" src="${m(i).logo}" alt="" loading="lazy">` : html`<b>${l.name}</b>`}<span class="st-pow" aria-hidden="true">Pow!</span>`, `grid-column:span ${spans[i]}`)))}
       <div class="st-caption"><span>Meanwhile, in <b class="hf-sel-name"></b>…</span><span class="hf-sel-meta"></span>${enter('Enter!')}</div></div>`;
   } else if (look === 'pixel') {
     board = html`<div class="st-pixel">${frame}${group('st-boxes', list.map((l, i) => button(l, i, html`<i class="st-cur" aria-hidden="true">▼</i>

@@ -919,6 +919,7 @@ function arcadeMode(theme, dev) {
       ${range(theme, A_('continueSeconds'), 'Countdown (seconds)', 3, 30, 1, 10)}
       <button class="btn sm" data-pv-play>Try it: play a title in the preview</button></div>
     <div class="card"><h2>Browsing</h2><div class="gpt-parts">
+      ${part('posters', 'Posters as fighter cards', 'Notched frames that light up gold, magenta and cyan, a name plate on the poster in focus, rating plates and K.O. stamps on watched titles')}
       ${part('select', 'Search as character select', 'Results as a fighter grid with a big preview, Confirm and Random select')}
       ${part('challenger', 'Here comes a new challenger!', 'Announces the newest arrival once, the first time each profile opens Home after it’s added')}
       ${part('training', 'Training mode row', 'A Home row of titles not watched yet, with their clip or trailer')}
