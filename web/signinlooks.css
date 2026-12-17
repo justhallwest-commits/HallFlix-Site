@@ -385,3 +385,187 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 .ts-credits.paid b { color: #ffc857; }
 .ts-coin-line[hidden], .ts-credits[hidden] { display: none; }
 .titlescreen.ts-pressed .ts-coin-line { animation: none; opacity: 0; transition: opacity 0.2s; }
+
+/* ======================================================================================================
+   Showcase layouts: set pieces built to show off both pictures (the full-length art and the close-up).
+   The screen's own art and close-up are moved into each set piece's places, so every Studio adjustment
+   (position, size, zoom, mirror, see-through) still applies. Set pieces are framed objects over the
+   sign-in background; none of them fills the screen.
+   ====================================================================================================== */
+@keyframes arReveal { from { transform: scale(0.14); opacity: 0; filter: brightness(3); } 60% { filter: brightness(1.4); } to { transform: none; } }
+@keyframes arHolo { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+@keyframes arGlow { 50% { box-shadow: 0 0 34px color-mix(in srgb, var(--ar-own) 90%, transparent), inset 0 0 0 3px var(--ar-gold); } }
+
+/* The places for the two pictures. */
+.login.arena .ar-slot-full, .login.arena .ar-slot-close { position: relative; min-width: 0; min-height: 0; }
+.login.arena .ar-slot-full > .ar-figure { position: absolute; inset: 0; opacity: calc(var(--ar-figop, 1) * var(--fo, 1)); }
+.login.arena .ar-slot-close > .ar-portrait { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; margin: 0; }
+.login.arena .ar-slot-close.bare > .ar-portrait { filter: none; }
+.login.arena .ar-slot-close.bare > .ar-portrait::before, .login.arena .ar-slot-close.bare > .ar-portrait::after, .login.arena .ar-slot-close.bare .ar-pframe, .login.arena .ar-slot-close.bare .hf-edge { display: none; }
+.login.arena .ar-slot-close.bare .ar-portrait-in { inset: 0; clip-path: none; border-radius: inherit; }
+.login.arena .ar-set [data-fill] { overflow-wrap: anywhere; }
+
+/* Every showcase layout: the set piece on the left, the name and stats on the right, the tiles along the bottom. */
+.login.arena.ar-setlook, .login.arena[data-layout="reveal"] { grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); }
+.login.arena.ar-setlook > .ar-set { grid-column: 1; grid-row: 2; z-index: 1; container-type: size; }
+.login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-card { grid-column: 2; grid-row: 2; align-self: center; z-index: 3; }
+.login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-grid { grid-column: 1 / -1; grid-row: 3; }
+.login.arena:is(.ar-setlook, [data-layout="reveal"]) :is(.ar-pin, .ar-more) { grid-column: 2; grid-row: 2 / 4; align-self: center; z-index: 6; }
+.login.arena.ar-pinning:is(.ar-setlook, [data-layout="reveal"]) .ar-card { display: none; }
+
+/* ---------- Eye strip: a band with the close-up zoomed in on the eyes, the full art behind ---------- */
+.login.arena[data-layout="eyes"] > .ar-set { grid-column: 1 / -1; container-type: normal; }
+.login.arena .ar-set-eyes .ar-slot-full { position: absolute; left: 0; top: 0; bottom: 0; width: 58%; }
+.ar-set-eyes .ar-eyes { position: absolute; left: -2%; right: -2%; top: 24%; height: 21%; z-index: 2; overflow: hidden; transform: skewY(-4deg);
+  background: color-mix(in srgb, var(--ar-plate) 70%, transparent); box-shadow: 0 -4px 0 var(--ar-own), 0 4px 0 var(--ar-edge), 0 14px 34px rgba(0,0,0,0.5); }
+.ar-set-eyes .ar-eyes-in { position: absolute; inset: -12% 0; overflow: hidden; transform: skewY(4deg); }
+.ar-set-eyes .ar-eyes-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ar-set-eyes .ar-eyes::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 4px), linear-gradient(90deg, transparent 55%, color-mix(in srgb, var(--ar-own) 40%, transparent)); }
+.ar-set-eyes .ar-eyes-name { position: absolute; right: 4%; bottom: 10%; z-index: 1; transform: skewY(4deg); font: italic 900 clamp(28px, 6.4vh, 70px)/1 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 4px 4px 0 #120921; }
+.login.arena[data-layout="eyes"] .ar-card { align-self: end; padding-bottom: 1.6vh; }
+.login.arena[data-layout="eyes"] .ar-card .ar-portrait { height: auto; width: calc(min(20vw, 30vh) * var(--ar-cu, 1)); }
+
+/* ---------- Comic cover: the full art as the cover star, the close-up in the corner box ---------- */
+.ar-set-comic { display: grid; place-items: center; }
+.ar-cv { --cw: min(100cqw, 66cqh); position: relative; width: var(--cw); aspect-ratio: 2 / 3; overflow: hidden;
+  background: radial-gradient(color-mix(in srgb, var(--ar-own) 38%, transparent) 1.2px, transparent 1.9px) 0 0 / 9px 9px, linear-gradient(170deg, color-mix(in srgb, var(--ar-own) 28%, rgba(14, 9, 24, 0.5)), rgba(14, 9, 24, 0.72));
+  box-shadow: 0 0 0 4px #f4ecd8, 0 0 0 7px #120921, 12px 14px 0 7px rgba(0,0,0,0.45); }
+.ar-cv-art { position: absolute !important; left: 0; right: 0; top: 16%; bottom: 0; overflow: hidden; }
+.ar-cv-mast { position: absolute; left: 25%; right: 0; top: 0; height: 16%; display: flex; flex-direction: column; justify-content: center; padding-left: 5%; background: linear-gradient(90deg, #e0218f, #a3165f); z-index: 2; }
+.ar-cv-mast b { font: italic 900 calc(var(--cw) * 0.12)/0.85 var(--ar-font); text-transform: uppercase; color: #ffc857; text-shadow: 3px 3px 0 #120921; letter-spacing: -0.01em; }
+.ar-cv-mast span { font: italic 900 calc(var(--cw) * 0.045)/1 var(--ar-font); text-transform: uppercase; letter-spacing: 0.3em; color: #fff; }
+.ar-cv-box { position: absolute !important; left: 0; top: 0; width: 25%; height: 16%; z-index: 3; background: #120921; box-shadow: inset 0 0 0 3px #f4ecd8; }
+.ar-cv-box > .ar-portrait { inset: 3px !important; }
+.ar-cv-issue { position: absolute; left: 3%; top: 17%; z-index: 2; font: italic 900 calc(var(--cw) * 0.04) var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 2px 2px 0 #120921; }
+.ar-cv-price { position: absolute; right: 3%; top: 17%; z-index: 2; font: italic 900 calc(var(--cw) * 0.04) var(--ar-font); color: #fff; text-shadow: 2px 2px 0 #120921; }
+.ar-cv-burst { position: absolute; right: 4%; top: 24%; z-index: 2; width: calc(var(--cw) * 0.3); aspect-ratio: 1; display: grid; place-items: center; box-sizing: border-box; padding: 6%; text-align: center; transform: rotate(12deg);
+  font: italic 900 calc(var(--cw) * 0.042)/1 var(--ar-font); text-transform: uppercase; color: #120921; background: #ffc857;
+  clip-path: polygon(50.0% 0.0%, 57.0% 14.7%, 69.1% 3.8%, 70.0% 20.1%, 85.4% 14.6%, 79.9% 30.0%, 96.2% 30.9%, 85.3% 43.0%, 100.0% 50.0%, 85.3% 57.0%, 96.2% 69.1%, 79.9% 70.0%, 85.4% 85.4%, 70.0% 79.9%, 69.1% 96.2%, 57.0% 85.3%, 50.0% 100.0%, 43.0% 85.3%, 30.9% 96.2%, 30.0% 79.9%, 14.6% 85.4%, 20.1% 70.0%, 3.8% 69.1%, 14.7% 57.0%, 0.0% 50.0%, 14.7% 43.0%, 3.8% 30.9%, 20.1% 30.0%, 14.6% 14.6%, 30.0% 20.1%, 30.9% 3.8%, 43.0% 14.7%); }
+.ar-cv-title { position: absolute; left: 4%; right: 4%; bottom: 8%; z-index: 2; font: italic 900 calc(var(--cw) * 0.15)/0.88 var(--ar-font); text-transform: uppercase; color: #fff; -webkit-text-stroke: 2px #120921; text-shadow: 5px 5px 0 #120921; }
+.ar-cv-tag { position: absolute; left: 4%; bottom: 3%; z-index: 2; font: italic 900 calc(var(--cw) * 0.036) var(--ar-font); text-transform: uppercase; color: #ffc857; text-shadow: 2px 2px 0 #120921; }
+
+/* ---------- Jumbotron: the close-up on a big screen above the full art on a lit stage ---------- */
+.ar-set-jumbo { display: flex; flex-direction: column; align-items: center; }
+.ar-jt { position: relative; z-index: 2; height: 36%; aspect-ratio: 16 / 9; max-width: 92%; box-sizing: border-box; padding: 1.4%; background: #0d0a14; border-radius: 8px;
+  box-shadow: 0 0 0 3px #2a1f3d, 0 0 44px color-mix(in srgb, var(--ar-own) 40%, transparent); outline: 4px dotted var(--ar-gold); outline-offset: 5px; }
+.ar-jt-screen { width: 100%; height: 100%; overflow: hidden; background: #000; border-radius: 3px; }
+.ar-jt-screen::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 2px, transparent 2px 4px), radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0,0,0,0.5)); }
+.ar-jt-label { position: absolute; left: 50%; bottom: -16px; z-index: 3; transform: translateX(-50%) skewX(-10deg); padding: 3px 16px; white-space: nowrap; font: italic 900 clamp(13px, 2vh, 20px) var(--ar-font); text-transform: uppercase; color: #fff; background: var(--ar-frame); box-shadow: 3px 3px 0 #120921; }
+.ar-jt-stage { position: relative; flex: 1; width: 100%; min-height: 0; margin-top: 1.4vh; }
+.login.arena .ar-jt-stage .ar-slot-full { position: absolute; inset: 2% 18% 5%; }
+.ar-jt-beam { position: absolute; top: -12%; bottom: 0; width: 42%; pointer-events: none; background: linear-gradient(rgba(255,255,255,0.18), transparent 92%); }
+.ar-jt-beam.l { left: 6%; clip-path: polygon(0 0, 14% 0, 100% 100%, 48% 100%); }
+.ar-jt-beam.r { right: 6%; clip-path: polygon(86% 0, 100% 0, 52% 100%, 0 100%); }
+.ar-jt-floor { position: absolute; left: 14%; right: 14%; bottom: 0; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--ar-own) 60%, transparent), transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ar-edge) 40%, transparent); }
+
+/* ---------- Character intro: the full art, and the close-up on a TV beside the stats ---------- */
+.ar-set-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2vw; }
+.ar-set-intro > .ar-slot-full { height: 100%; }
+.ar-tv { position: relative; width: min(28vw, 60cqh); aspect-ratio: 1.3; box-sizing: border-box; padding: 6% 20% 6% 6%; border-radius: 22px;
+  background: linear-gradient(160deg, #5a3f2a, #2c1d12); box-shadow: inset 0 0 0 4px #1a120b, inset 0 6px 0 rgba(255,255,255,0.08), 0 16px 40px rgba(0,0,0,0.6); }
+.ar-tv-screen { width: 100%; height: 100%; overflow: hidden; background: #000; border-radius: 16% / 12%; box-shadow: 0 0 0 6px #0d0906; }
+.ar-tv-screen::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(160deg, rgba(255,255,255,0.18), transparent 35%), repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 2px, transparent 2px 4px), radial-gradient(ellipse, transparent 55%, rgba(0,0,0,0.6)); }
+.ar-tv-side { position: absolute; right: 4%; top: 12%; bottom: 12%; width: 11%; display: flex; flex-direction: column; align-items: center; gap: 12%; }
+.ar-tv-side i { width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #c9b08a, #6b5236); box-shadow: 0 3px 0 #1a120b; }
+.ar-tv-side span { flex: 1; width: 80%; background: repeating-linear-gradient(0deg, #1a120b 0 3px, transparent 3px 7px); }
+.ar-tv-rec { position: absolute; left: 6%; bottom: -1.9em; font: italic 900 clamp(11px, 1.5vh, 15px) var(--ar-font); letter-spacing: 0.12em; text-transform: uppercase; color: #ff3b3b; text-shadow: 1px 1px 0 #000; }
+
+/* ---------- Health bar HUD: the close-up at the end of a big health bar, the full art below ---------- */
+.ar-set-hud { display: flex; flex-direction: column; }
+.ar-hud-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 1.2vw; height: clamp(80px, 17vh, 170px); padding-right: 1vw; }
+.ar-hud-face { height: 100%; aspect-ratio: 1; flex: none; background: var(--ar-plate); clip-path: polygon(0 0, 100% 0, 100% 76%, 76% 100%, 0 100%); }
+.ar-hud-face::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; box-shadow: inset 0 0 0 4px var(--ar-gold); }
+.ar-hud-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.8vh; }
+.ar-hud-name { font: italic 900 clamp(20px, 3.8vh, 42px)/1 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #120921; }
+.ar-hud-life { display: block; height: clamp(16px, 3.4vh, 34px); background: rgba(10, 6, 18, 0.75); transform: skewX(-20deg); box-shadow: inset 0 0 0 3px rgba(255,255,255,0.22), 0 0 0 2px #120921; }
+.ar-hud-life > i { display: block; height: 100%; width: 100%; background: linear-gradient(#ffe08a, var(--ar-gold) 50%, #ff6a3d); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.25); }
+.ar-hud-row { display: flex; align-items: center; gap: 12px; font: italic 900 clamp(11px, 1.5vh, 15px) var(--ar-font); text-transform: uppercase; color: var(--ar-edge); text-shadow: 1px 1px 0 #000; }
+.ar-hud-super { display: block; width: 55%; height: 10px; background: rgba(10, 6, 18, 0.75); transform: skewX(-20deg); box-shadow: 0 0 0 2px #120921; }
+.ar-hud-super > i { display: block; height: 100%; background: linear-gradient(90deg, var(--ar-edge), #3b82f6); }
+.ar-hud-time { font: italic 900 clamp(34px, 7vh, 76px)/1 var(--ar-font); color: #fff; text-shadow: 3px 3px 0 #120921; }
+.ar-set-hud > .ar-slot-full { flex: 1; }
+
+/* ---------- Cabinet art: the close-up on the glowing marquee, the full art painted down the side ---------- */
+.ar-set-cabinet { display: grid; place-items: center; }
+.ar-cab { --cw: min(100cqw, 84cqh); position: relative; width: var(--cw); aspect-ratio: 0.84; display: grid; grid-template-columns: 36% 64%; }
+.ar-cab-side { clip-path: polygon(0 7%, 100% 0, 100% 100%, 0 95%); overflow: hidden; background: linear-gradient(90deg, rgba(14, 9, 24, 0.82), color-mix(in srgb, var(--ar-own) 30%, rgba(14, 9, 24, 0.72))); box-shadow: inset -3px 0 0 #3a2a5c; }
+.ar-cab-front { position: relative; display: grid; grid-template-rows: 19% 40% 15% 1fr; gap: 2.4%; box-sizing: border-box; padding: 4% 6%; background: linear-gradient(180deg, rgba(29, 20, 48, 0.94), rgba(15, 10, 24, 0.94)); box-shadow: inset 0 0 0 3px #3a2a5c; }
+.ar-cab-marquee { overflow: hidden; background: #000; box-shadow: 0 0 22px color-mix(in srgb, var(--ar-own) 70%, transparent), inset 0 0 0 3px var(--ar-gold); animation: arGlow 2.4s ease-in-out infinite; }
+.ar-cab-marquee > .ar-portrait { inset: 3px !important; }
+.ar-cab-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%; text-align: center; border-radius: 10% / 14%; background: radial-gradient(#1b3d8f, #070512); box-shadow: inset 0 0 0 6px #05030a, inset 0 0 40px #000; }
+.ar-cab-screen b { font: italic 900 calc(var(--cw) * 0.075)/1 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #a3165f; }
+.ar-cab-screen small { font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; color: #ffc857; }
+.ar-cab-screen span { font: italic 900 calc(var(--cw) * 0.026) var(--ar-font); text-transform: uppercase; letter-spacing: 0.2em; color: #fff; animation: arBlink 1.2s steps(1) infinite; }
+.ar-cab-panel { display: flex; align-items: center; gap: 6%; padding: 0 8%; background: linear-gradient(#2a1f3d, #16101f); transform: perspective(300px) rotateX(24deg); box-shadow: inset 0 0 0 2px #3a2a5c; }
+.ar-cab-panel i { display: block; aspect-ratio: 1; border-radius: 50%; }
+.ar-cab-panel .stick { width: 9%; background: radial-gradient(circle at 40% 35%, #ff7a7a, #c11); box-shadow: 0 6px 0 #222; margin-right: 6%; }
+.ar-cab-panel .b { width: 10%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3), 0 3px 0 #05030a; }
+.ar-cab-coin { display: flex; align-items: center; justify-content: center; gap: 12%; }
+.ar-cab-coin i { width: 11%; height: 34%; background: #0b0714; box-shadow: inset 0 0 0 2px var(--ar-gold); }
+
+/* ---------- Zoom-in reveal: close-up tiles; picking one zooms out to the full art with a flash ---------- */
+.login.arena[data-layout="reveal"] .ar-figure { grid-column: 1; grid-row: 2; }
+.login.arena[data-layout="reveal"] .ar-figure.rv { animation: arReveal 0.55s cubic-bezier(.2,.9,.2,1) both; transform-origin: var(--ox, 50%) var(--oy, 100%); }
+.login.arena[data-layout="reveal"] .ar-portrait { display: none; } /* the close-ups are the tiles */
+.login.arena[data-layout="reveal"] .ar-grid { --ar-tile-w: calc(var(--ar-tile-w0, 150px) * 1.25); }
+.login.arena[data-layout="reveal"] > .ar-flash { grid-column: 1; grid-row: 2 / 4; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 60%, #fff, transparent 70%); }
+.login.arena[data-layout="reveal"] > .ar-flash.rv { animation: arOFlash 0.45s ease-out both; }
+
+/* ---------- Fighter license: the close-up as the photo, the full art faded behind ---------- */
+.ar-set-license { display: grid; place-items: center; }
+.ar-lic { --cw: min(100cqw, 150cqh); position: relative; width: var(--cw); aspect-ratio: 1.586; overflow: hidden; box-sizing: border-box; padding: 4% 4.5%; border-radius: calc(var(--cw) * 0.04);
+  display: grid; grid-template-columns: 28% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 5%; color: #fff;
+  background: linear-gradient(135deg, rgba(235, 228, 250, 0.16), rgba(40, 26, 64, 0.62) 45%, rgba(14, 9, 24, 0.75)); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35), 0 20px 50px rgba(0,0,0,0.55); }
+.ar-lic-ghost { position: absolute !important; top: 0; bottom: 0; right: -6%; width: 62%; pointer-events: none; }
+.ar-lic-ghost > .ar-figure { opacity: calc(0.24 * var(--fo, 1)) !important; }
+.ar-lic header { position: relative; grid-column: 1 / -1; display: flex; align-items: baseline; gap: 3%; padding-bottom: 2.4%; border-bottom: 2px solid var(--ar-edge); }
+.ar-lic header b { font: italic 900 calc(var(--cw) * 0.055)/1 var(--ar-font); text-transform: uppercase; color: var(--ar-gold); }
+.ar-lic header span { font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; letter-spacing: 0.2em; }
+.ar-lic header em { margin-left: auto; font: italic 900 calc(var(--cw) * 0.03) var(--ar-font); text-transform: uppercase; color: #cfc6ea; }
+.ar-lic header em b { font-size: 2em; }
+.ar-lic-photo { grid-row: 2 / 4; align-self: start; margin-top: 10%; aspect-ratio: 0.8; overflow: hidden; background: #120921; box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(0,0,0,0.5); }
+.ar-lic-dl { position: relative; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4% 5%; align-content: center; margin: 0; font-size: calc(var(--cw) * 0.032); }
+.ar-lic-dl dt { font: italic 900 0.78em var(--ar-font); text-transform: uppercase; letter-spacing: 0.08em; color: #a99fcb; }
+.ar-lic-dl dd { margin: 0; font-weight: 800; text-shadow: 0 1px 3px #000; }
+.ar-lic-sig { position: relative; grid-column: 2; font: italic 400 calc(var(--cw) * 0.06)/1 'Brush Script MT', 'Segoe Script', cursive; color: #fffbe8; opacity: 0.85; }
+.ar-lic-no { position: absolute; right: 4.5%; bottom: 4%; font: 700 calc(var(--cw) * 0.024) ui-monospace, monospace; letter-spacing: 0.2em; color: #cfc6ea; }
+.ar-lic-bar { position: absolute; right: 4.5%; bottom: 9%; width: 26%; height: 9%; opacity: 0.6; background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 5px, transparent 5px 8px, #fff 8px 11px, transparent 11px 13px); }
+.ar-lic-holo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 43, 214, 0.18) 45%, rgba(34, 211, 238, 0.18) 52%, transparent 62%); background-size: 250% 100%; animation: arHolo 6s linear infinite; }
+
+/* ---------- Magazine cover: the full art as the cover shot, the close-up beside "Player of the Month" ---------- */
+.ar-set-magazine { display: grid; place-items: center; }
+.ar-mag { --cw: min(100cqw, 76cqh); position: relative; width: var(--cw); aspect-ratio: 0.76; overflow: hidden;
+  background: linear-gradient(180deg, rgba(14, 9, 24, 0.22), rgba(14, 9, 24, 0.62)); box-shadow: 0 0 0 3px #fff, 14px 16px 0 3px rgba(0,0,0,0.4); }
+.ar-mag-mast { position: absolute; left: 4%; right: 4%; top: 2%; z-index: 0; font: italic 900 calc(var(--cw) * 0.21)/0.85 var(--ar-font); text-transform: uppercase; letter-spacing: -0.02em; color: var(--ar-frame); text-shadow: 4px 4px 0 #120921; }
+.ar-mag-mast small { display: block; margin-top: 1%; font: 800 calc(var(--cw) * 0.026)/1 var(--font-display); letter-spacing: 0.14em; color: #fff; text-shadow: 0 1px 3px #000; }
+.ar-mag-art { position: absolute !important; inset: 8% 0 0; z-index: 1; } /* the cover star stands in front of the masthead, like a real cover */
+.ar-mag-rank { position: absolute; right: 4%; top: 30%; z-index: 2; transform: rotate(-4deg); padding: 1% 3%; font: italic 900 calc(var(--cw) * 0.032) var(--ar-font); text-transform: uppercase; color: #120921; background: var(--ar-gold); }
+.ar-mag-lines { position: absolute; right: 4%; top: 38%; z-index: 2; width: 36%; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(var(--cw) * 0.03); text-align: right;
+  font: italic 800 calc(var(--cw) * 0.03)/1.15 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 0 2px 6px #000; }
+.ar-mag-lines b { display: block; font-size: 1.6em; color: var(--ar-gold); }
+.ar-mag-pom { position: absolute; left: 4%; right: 24%; bottom: 5%; z-index: 2; display: flex; align-items: center; gap: 4%; }
+.ar-mag-face { flex: none; width: 30%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px var(--ar-gold), 0 8px 20px rgba(0,0,0,0.5); }
+.ar-mag-face .ar-portrait-in { border-radius: 50%; }
+.ar-mag-pom p { margin: 0; min-width: 0; }
+.ar-mag-pom small { display: block; font: italic 900 calc(var(--cw) * 0.036) var(--ar-font); text-transform: uppercase; color: var(--ar-gold); text-shadow: 2px 2px 0 #120921; }
+.ar-mag-pom b { display: block; font: italic 900 calc(var(--cw) * 0.1)/0.9 var(--ar-font); text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #120921; }
+.ar-mag-bar { position: absolute; right: 4%; bottom: 4%; z-index: 2; width: 16%; height: 7%; background: #fff repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 5px, transparent 5px 8px); box-shadow: 0 0 0 3px #fff; }
+
+/* Phones: the set piece on top, then the name, the tiles and the buttons. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .login.arena:is(.ar-setlook, [data-layout="reveal"]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  .login.arena.ar-setlook > .ar-set, .login.arena[data-layout="reveal"] .ar-figure { grid-column: 1; grid-row: 2; }
+  .login.arena[data-layout="eyes"] > .ar-set { grid-column: 1; }
+  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-card { grid-column: 1; grid-row: 3; padding-top: 0.6vh; }
+  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-card .ar-meta { display: none; }
+  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-grid { grid-column: 1; grid-row: 4; }
+  .login.arena:is(.ar-setlook, [data-layout="reveal"]) .ar-bar { grid-row: 5; }
+  .login.arena:is(.ar-setlook, [data-layout="reveal"]) :is(.ar-pin, .ar-more) { grid-column: 1; grid-row: 2 / 5; }
+  .login.arena[data-layout="reveal"] > .ar-flash { grid-column: 1; grid-row: 2; }
+  .login.arena[data-layout="eyes"] .ar-card .ar-portrait { display: none; }
+  .ar-set-intro { grid-template-columns: minmax(0, 1fr) auto; }
+  .ar-tv { width: 46vw; }
+  .ar-hud-top { height: 13vh; }
+}

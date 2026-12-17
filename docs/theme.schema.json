@@ -971,6 +971,15 @@
                     "pixel",
                     "cpu",
                     "dossier",
+                    "eyes",
+                    "comic",
+                    "jumbo",
+                    "intro",
+                    "hud",
+                    "cabinet",
+                    "reveal",
+                    "license",
+                    "magazine",
                     ""
                   ],
                   "default": "versus"

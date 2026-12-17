@@ -12,13 +12,15 @@ import { $, $$, html, raw, api, toast } from './core.js';
 import { announce } from './fight.js';
 import * as feel from './feel.js';
 
-export const LAYOUTS = new Set(['versus', 'roster', 'lineup', 'carousel', 'hive', 'slices', 'cards', 'pixel', 'cpu', 'dossier']);
+export const LAYOUTS = new Set(['versus', 'roster', 'lineup', 'carousel', 'hive', 'slices', 'cards', 'pixel', 'cpu', 'dossier', 'eyes', 'comic', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'license', 'magazine']);
 /** Layouts where each tile shows the profile's full-length art. */
 export const FIGURES = new Set(['lineup', 'carousel', 'slices', 'cards']);
 /** Layouts that show the stats line under the name. */
-const STATS = new Set(['lineup', 'carousel', 'hive', 'slices', 'cards', 'pixel', 'cpu']);
+const STATS = new Set(['lineup', 'carousel', 'hive', 'slices', 'cards', 'pixel', 'cpu', 'eyes', 'comic', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'license', 'magazine']);
+/** Layouts built around a set piece (a comic cover, a jumbotron...) with places for the full art and the close-up. */
+export const SETS = new Set(['eyes', 'comic', 'jumbo', 'intro', 'hud', 'cabinet', 'license', 'magazine']);
 /** Layouts where the tiles are a plain grid or row, so teams can group them. */
-const TEAMS = new Set(['versus', 'roster', 'pixel', 'cpu', 'dossier']);
+const TEAMS = new Set(['versus', 'roster', 'pixel', 'cpu', 'dossier', 'eyes', 'comic', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'license', 'magazine']);
 export const teamsOn = (A, layout, roster) => A.teams === true && TEAMS.has(layout) && !(layout === 'versus' && roster);
 
 // A fighting style from the main genre: "Thriller assassin", "Comedy trickster".
@@ -57,9 +59,66 @@ export function cardExtras(A, layout) {
     ${layout === 'dossier' ? html`<span class="ar-stamp" aria-hidden="true">Cleared to fight</span>` : ''}<p class="ar-call" aria-live="polite"></p>`;
 }
 
+// ---------- set pieces ----------
+// Each set piece has a place for the full-length art (.ar-slot-full) and one for the close-up (.ar-slot-close);
+// mountSet moves the screen's own art and close-up into them, so every Studio adjustment still applies.
+// Text marked data-fill is filled in for the chosen profile (fillSet).
+const SET_HTML = {
+  eyes: () => html`<div class="ar-slot-full"></div><div class="ar-eyes" aria-hidden="true"><div class="ar-eyes-in"></div><span class="ar-eyes-name" data-fill="name"></span></div>`,
+  comic: () => html`<div class="ar-cv"><div class="ar-cv-art ar-slot-full"></div><div class="ar-cv-mast"><b>HallFlix</b><span>Comics</span></div><div class="ar-cv-box ar-slot-close bare"></div>
+    <span class="ar-cv-issue">No. <b data-fill="issue"></b></span><span class="ar-cv-price">25¢</span><span class="ar-cv-burst">First appearance!</span>
+    <span class="ar-cv-title" data-fill="name"></span><span class="ar-cv-tag" data-fill="style"></span></div>`,
+  jumbo: () => html`<div class="ar-jt"><div class="ar-jt-screen ar-slot-close bare"></div><span class="ar-jt-label" data-fill="name"></span></div>
+    <div class="ar-jt-stage"><i class="ar-jt-beam l"></i><i class="ar-jt-beam r"></i><i class="ar-jt-floor"></i><div class="ar-slot-full"></div></div>`,
+  intro: () => html`<div class="ar-slot-full"></div><div class="ar-tv"><div class="ar-tv-screen ar-slot-close bare"></div><div class="ar-tv-side"><i></i><i></i><span></span></div><span class="ar-tv-rec">● Character intro</span></div>`,
+  hud: () => html`<div class="ar-hud-top"><div class="ar-hud-face ar-slot-close bare"></div>
+    <div class="ar-hud-bar"><span class="ar-hud-name" data-fill="name"></span><i class="ar-hud-life"><i></i></i><span class="ar-hud-row"><i class="ar-hud-super"><i></i></i><span>Super Lv <b data-fill="level"></b></span></span></div>
+    <span class="ar-hud-time">99</span></div><div class="ar-slot-full"></div>`,
+  cabinet: () => html`<div class="ar-cab"><div class="ar-cab-side ar-slot-full"></div><div class="ar-cab-front"><div class="ar-cab-marquee ar-slot-close bare"></div>
+    <div class="ar-cab-screen"><b data-fill="name"></b><small data-fill="rank"></small><span>Insert coin</span></div>
+    <div class="ar-cab-panel"><i class="stick"></i><i class="b c0"></i><i class="b c1"></i><i class="b c2"></i><i class="b c3"></i></div><div class="ar-cab-coin"><i></i><i></i></div></div></div>`,
+  license: () => html`<div class="ar-lic"><div class="ar-lic-ghost ar-slot-full"></div><header><b>HallFlix</b><span>Fighter license</span><em>Class <b data-fill="class"></b></em></header>
+    <div class="ar-lic-photo ar-slot-close bare"></div>
+    <dl class="ar-lic-dl"><dt>Name</dt><dd data-fill="name"></dd><dt>Style</dt><dd data-fill="style"></dd><dt>Rank</dt><dd data-fill="rank"></dd><dt>Home stage</dt><dd data-fill="stage"></dd><dt>K.O.s this month</dt><dd data-fill="kos"></dd></dl>
+    <span class="ar-lic-sig" data-fill="name"></span><span class="ar-lic-no" data-fill="id"></span><i class="ar-lic-bar"></i><i class="ar-lic-holo"></i></div>`,
+  magazine: () => html`<div class="ar-mag"><div class="ar-mag-mast">Fighter<small>HallFlix monthly · <span data-fill="month"></span></small></div><div class="ar-mag-art ar-slot-full"></div>
+    <span class="ar-mag-rank" data-fill="rank"></span>
+    <ul class="ar-mag-lines"><li><b data-fill="kos"></b>K.O.s this month</li><li><b data-fill="combo"></b>Best combo</li><li><b data-fill="sig"></b>Signature move</li></ul>
+    <div class="ar-mag-pom"><div class="ar-mag-face ar-slot-close bare"></div><p><small>Player of the month</small><b data-fill="name"></b></p></div><i class="ar-mag-bar"></i></div>`,
+};
+/** Move the screen's full-length art and close-up into the set piece's places. */
+export function mountSet(el) {
+  const set = $('.ar-set', el); if (!set) return;
+  const full = $('.ar-slot-full', set), close = $('.ar-slot-close', set);
+  const fig = $(':scope > .ar-figure', el), pic = $('.ar-card .ar-portrait', el);
+  if (full && fig) full.append(fig);
+  if (close && pic) close.append(pic);
+}
+const CLASS = { Champion: 'S', Platinum: 'A', Gold: 'B', Silver: 'C', Bronze: 'D' };
+/** Fill the set piece's words for profile p (shown as `name`, the i-th profile). */
+export function fillSet(el, p, name, i) {
+  const f = p.fighter || {};
+  const v = { name, rank: f.rank || 'Unranked', style: styleOf(p.fighter), kos: String(f.month ?? 0), combo: String(f.combo ?? 0), level: String(f.level || 1),
+    sig: f.signature || (p.fighter && !f.open ? 'Classified' : '—'), stage: f.stage || '—', issue: String(i + 1).padStart(2, '0'), id: `HF-${String(p.id).padStart(4, '0')}`,
+    class: CLASS[(f.rank || '').split(' ')[0]] || 'D', month: new Date().toLocaleString(undefined, { month: 'long', year: 'numeric' }) };
+  for (const n of $$('.ar-set [data-fill]', el)) n.textContent = v[n.dataset.fill] ?? '';
+  const sup = $('.ar-hud-super > i', el); if (sup) sup.style.width = `${(((f.level || 1) % 10) + 1) * 10}%`;
+}
+/** Zoom-in reveal: the full art bursts out of the chosen tile, with a flash. */
+export function revealFx(el) {
+  const fig = $('.ar-figure', el), tile = $('.ar-tile.on', el), flash = $('.ar-flash', el);
+  if (fig && tile) {
+    const f = fig.getBoundingClientRect(), t = tile.getBoundingClientRect();
+    fig.style.setProperty('--ox', `${Math.round(t.left + t.width / 2 - f.left)}px`); fig.style.setProperty('--oy', `${Math.round(t.top + t.height / 2 - f.top)}px`);
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const n of [fig, flash]) if (n) { n.classList.remove('rv'); void n.offsetWidth; n.classList.add('rv'); }
+}
+
 /** Extra pieces on the screen: the timer, P1 vs CPU's health bars and opponent, the honeycomb's P2, the 16-bit flight. */
 export function shellExtras(A, layout) {
-  return html`${A.timer > 0 ? html`<div class="ar-timer" role="timer" aria-label="Select timer"><small>Time</small><b>${String(A.timer).padStart(2, '0')}</b></div>` : ''}
+  return html`${SETS.has(layout) ? html`<div class="ar-set ar-set-${layout}">${SET_HTML[layout]()}</div>` : ''}${layout === 'reveal' ? html`<i class="ar-flash" aria-hidden="true"></i>` : ''}
+    ${A.timer > 0 ? html`<div class="ar-timer" role="timer" aria-label="Select timer"><small>Time</small><b>${String(A.timer).padStart(2, '0')}</b></div>` : ''}
     ${layout === 'cpu' ? html`<div class="ar-hp" aria-hidden="true"><b>P1</b><i class="l"><i></i></i><span>99</span><i class="r"><i></i></i><b>CPU</b></div>
       <div class="ar-vs" aria-hidden="true">VS</div><section class="ar-cpu" aria-live="polite"><div class="ar-cpu-art"></div><small></small><b></b></section>` : ''}
     ${layout === 'hive' ? html`<div class="ar-p2" aria-hidden="true">${FIGURE_SVG}<small>P2</small><b>Press start<br>to join</b></div>` : ''}
