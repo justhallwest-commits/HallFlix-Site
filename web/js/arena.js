@@ -223,6 +223,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     // The newer layouts' sizes (Studio → Arcade → Sign-in → Layout).
     s.setProperty('--ar-ring', String(num(A.ringSize, 100, 50, 150) / 100)); s.setProperty('--ar-spread', String(num(A.ringSpread, 100, 40, 160) / 100));
     s.setProperty('--ar-cpu', String(num(A.cpuPoster, 100, 50, 150) / 100));
+    s.setProperty('--ar-card', String(num(A.cardSize, 100, 50, 160) / 100)); // the fighter file or license
     s.setProperty('--ar-cover', String(num(A.coverSize, 100, 50, 120) / 100)); s.setProperty('--ar-cover-art', String(num(A.coverArt, 100, 50, 200) / 100));
     s.setProperty('--ar-fig', String(num(A.figureSize, 100, 40, 160) / 100));
     s.setProperty('--ar-figop', String(num(A.figureOpacity, 100, 5, 100) / 100)); // how solid the full-length art is

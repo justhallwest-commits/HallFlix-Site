@@ -343,9 +343,9 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 .login.arena :is(.ar-cv-art, .ar-mag-art) { --ar-fig: var(--ar-cover-art, 1); }
 
 /* ---------- the fighter license (beside the magazine cover) ---------- */
-.login.arena[data-layout="magazine"] .ar-card { container-type: inline-size; width: 100%; }
+.login.arena[data-layout="magazine"] .ar-card { width: 100%; }
 .login.arena[data-layout="magazine"] .ar-card :is(.ar-portrait, .ar-name) { display: none; } /* the license has the photo and the name */
-.login.arena .ar-lic-wrap { width: 100%; margin-bottom: 1.4vh; }
+.login.arena .ar-lic-wrap { container-type: inline-size; width: calc(100% * var(--ar-card, 1)); max-width: 92vw; flex: none; margin-bottom: 1.4vh; } /* Studio: License size */
 /* ---------- Fighter license: the close-up as the photo, the full art faded behind ---------- */
 .ar-lic { --cw: 100cqw; position: relative; width: var(--cw); aspect-ratio: 1.586; overflow: hidden; box-sizing: border-box; padding: 4% 4.5%; border-radius: calc(var(--cw) * 0.04);
   display: grid; grid-template-columns: 28% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 5%; color: #fff;
@@ -384,3 +384,14 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 .login.arena .ar-stamp { z-index: 3; }
 .login.arena[data-layout="magazine"] .fz-signin { display: none; }
 .login.arena[data-layout="comic"] .ar-bar-meter { width: min(7vw, 110px); }
+
+/* Studio: File card size. The fighter file grows or shrinks as a whole (text, photo and all). */
+.login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-card { zoom: var(--ar-card, 1); }
+/* A bigger comic file takes the room it needs (growing toward the cover) instead of squeezing its stats. */
+@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
+  .login.arena[data-layout="comic"] .ar-card { width: max-content; max-width: calc(60vw / var(--ar-card, 1)); justify-self: end; }
+}
+/* Phones keep the file and license within the screen. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-card { zoom: min(var(--ar-card, 1), 1); }
+}

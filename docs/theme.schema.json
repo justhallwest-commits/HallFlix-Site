@@ -951,6 +951,12 @@
                   "maximum": 200,
                   "default": 100
                 },
+                "cardSize": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 160,
+                  "default": 100
+                },
                 "figureSide": {
                   "enum": [
                     "left",

@@ -1019,9 +1019,9 @@ function layoutSizes(theme, layout) {
     slices: html`${fig}<p class="muted small">The strips show each character’s close-up, with its own position and zoom.</p>`,
     cpu: html`${fig}${range(theme, 'login.arena.cpuPoster', 'CPU poster size (%)', 50, 150, 2, 100)}${cu}
       ${choose(theme, 'login.arena.cpuReveal', 'Show the CPU poster (what each profile is in the middle of) for', [['open', 'Profiles without a password (others show “?” until signed in)'], ['all', 'Every profile, even ones with a password']])}`,
-    dossier: html`${fig}${cu}`,
-    comic: html`${cover}${cu}`,
-    magazine: cover,
+    dossier: html`${range(theme, 'login.arena.cardSize', 'File card size (%)', 50, 160, 2, 100)}${fig}${cu}`,
+    comic: html`${cover}${range(theme, 'login.arena.cardSize', 'File card size (%)', 50, 160, 2, 100)}${cu}`,
+    magazine: html`${cover}${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}`,
   };
   return S[layout] ? html`<h3 class="sub">Sizes for this layout</h3>${S[layout]}<p class="muted small">Each character’s own position, size and zoom (in the cast list below) apply on top.</p>` : '';
 }
