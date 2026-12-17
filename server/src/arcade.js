@@ -133,15 +133,17 @@ function isOpen(pass) {
 }
 let fighterCache = { at: 0, key: '', data: {} };
 /** The fight that's next for a profile: what it was watching last (with the show's poster for an episode). */
+// What a profile is in the middle of (started, not finished) comes first; failing that, what it watched last.
 export async function nextFight(pid) {
-  const r = await q1(`select i.id, i.kind, i.title, i.season_no, i.episode_no, coalesce(s.poster, i.poster) as poster, coalesce(s.backdrop, i.backdrop) as backdrop, s.title as show_title
+  const r = await q1(`select i.id, i.kind, i.title, i.season_no, i.episode_no, coalesce(s.poster, i.poster) as poster, coalesce(s.backdrop, i.backdrop) as backdrop, s.title as show_title,
+        (not p.watched and p.position_s > 0) as resume
       from progress p join items i on i.id = p.item_id left join items s on s.id = i.show_id
-      where p.profile_id = $1 and i.kind in ('movie','episode') order by p.updated_at desc limit 1`, [pid]);
+      where p.profile_id = $1 and i.kind in ('movie','episode') order by (not p.watched and p.position_s > 0) desc, p.updated_at desc limit 1`, [pid]);
   if (!r) return null;
-  return { id: r.id, title: r.show_title || r.title, sub: r.kind === 'episode' ? `S${r.season_no || 0} E${r.episode_no || 0}` : '', poster: img(r.poster, 'w342'), backdrop: img(r.backdrop, 'w780') };
+  return { id: r.id, title: r.show_title || r.title, sub: r.kind === 'episode' ? `S${r.season_no || 0} E${r.episode_no || 0}` : '', resume: !!r.resume, poster: img(r.poster, 'w342'), backdrop: img(r.backdrop, 'w780') };
 }
-export async function fighterCards(ids) {
-  const key = ids.join(',');
+export async function fighterCards(ids, { revealAll = false } = {}) {
+  const key = `${ids.join(',')}${revealAll ? ':all' : ''}`;
   if (fighterCache.key === key && Date.now() - fighterCache.at < 5 * 60e3) return fighterCache.data;
   const people = await q('select id, pass from profiles where id = any($1::int[])', [ids]);
   const out = {};
@@ -152,8 +154,9 @@ export async function fighterCards(ids) {
     const month = (await q1(`select count(*)::int as n from progress p join items i on i.id = p.item_id
         where p.profile_id = $1 and p.watched and i.kind in ('movie','episode') and p.updated_at >= date_trunc('month', now())`, [pr.id]))?.n || 0;
     const f = { rank: `${c.rank} ${c.division}`, level: c.level, kos: c.kos || 0, month, combo: c.bestCombo || 0, genre: c.mainGenre || null, stage, open: isOpen(pr.pass) };
+    // P1 vs CPU's poster can be shown for every profile when the Studio says so (login.arena.cpuReveal = 'all').
+    if (f.open || revealAll) f.last = await nextFight(pr.id);
     if (f.open) {
-      f.last = await nextFight(pr.id);
       f.signature = (await q1(`select s.title from progress p join items i on i.id = p.item_id join items s on s.id = i.show_id
           where p.profile_id = $1 and p.watched group by s.title order by count(*) desc limit 1`, [pr.id]))?.title
         || (await q1(`select i.title from progress p join items i on i.id = p.item_id where p.profile_id = $1 and p.watched and i.kind = 'movie' order by p.updated_at desc limit 1`, [pr.id]))?.title || null;
@@ -247,9 +250,10 @@ export function routes(r) {
 
   // The sign-in screen's moment after signing in: what this profile is about to pick up.
   // The Studio's sign-in preview: the same fighter stats the sign-in page gets.
-  r.get('/api/studio/fighters', async () => {
+  r.get('/api/studio/fighters', async ({ query }) => {
     const ids = (await q('select id from profiles order by id')).map((p) => p.id);
-    return { fighters: ids.length ? await fighterCards(ids) : {} };
+    const all = query?.all === '1'; // the preview asks for what the look being edited says
+    return { fighters: ids.length ? await fighterCards(ids, { revealAll: all }) : {} };
   }, { admin: true });
   r.get('/api/arcade/nextfight', async ({ profile }) => ({ fight: await nextFight(profile.id) }));
   r.get('/api/arcade/scores', async ({ query }) => ({ scores: await highScores(Math.max(-840, Math.min(840, +query.tz || 0))) }));

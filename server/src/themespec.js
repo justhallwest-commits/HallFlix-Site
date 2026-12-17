@@ -73,7 +73,12 @@ const RULES = {
   'login.arena.back': { maxLength: 24 },
   'login.arena.confirm': { maxLength: 24 },
   'login.arena.pinTitle': { maxLength: 40 },
-  'login.arena.layout': { enum: ['versus', 'roster', 'lineup', 'carousel', 'hive', 'slices', 'cards', 'pixel', 'cpu', 'dossier', 'eyes', 'comic', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'license', 'magazine'] },
+  'login.arena.layout': { enum: ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'comic', 'magazine'] },
+  // Sizes for the newer layouts (100 = as designed): the carousel's fighters and ring, P1 vs CPU's poster, and the
+  // comic or magazine cover and the art inside it.
+  'login.arena.ringSize': { min: 50, max: 150 }, 'login.arena.ringSpread': { min: 40, max: 160 }, 'login.arena.cpuPoster': { min: 50, max: 150 },
+  'login.arena.coverSize': { min: 50, max: 120 }, 'login.arena.coverArt': { min: 50, max: 200 },
+  'login.arena.cpuReveal': { enum: ['open', 'all'] }, // P1 vs CPU's poster before sign-in: profiles without a password, or every profile
   'login.arena.timer': { min: 0, max: 99 }, // select timer in seconds (0 = none); counts down while nobody touches anything
   'login.arena.pinPad': { enum: ['keyboard', 'arcade'] },
   'login.arena.outro': { enum: ['none', 'vs', 'victory'] },
@@ -227,7 +232,7 @@ function cleanClips(value, problems) {
 // pictures are links (uploads, the NAS or the web), numbers are clamped, and the name is cut to 40 characters.
 const CAST_PICS = ['full', 'portrait', 'tile'];
 const CAST_NUMS = { fullX: [-60, 60], fullY: [-60, 60], fullSize: [30, 200], fullOpacity: [5, 100], portraitX: [0, 100], portraitY: [0, 100], portraitZoom: [100, 400],
-  tileX: [0, 100], tileY: [0, 100], tileZoom: [100, 400], eyesX: [0, 100], eyesY: [0, 100], eyesZoom: [100, 600] };
+  tileX: [0, 100], tileY: [0, 100], tileZoom: [100, 400] };
 const PIC_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
 function cleanCast(cast, problems) {
   const out = {};

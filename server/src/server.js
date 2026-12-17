@@ -85,14 +85,14 @@ r.get('/api/boot', async (ctx) => {
     // The newer character select layouts (and the home stage extra) show each profile's arcade stats.
     const A = lk.theme?.login?.arena || {};
     if (lk.theme?.login?.style === 'arena' && A.stats !== false && out.profiles.length && (FIGHTER_LAYOUTS.has(A.layout) || A.homeStage === true)) {
-      const f = await arcadeMod.fighterCards(out.profiles.map((p) => p.id)).catch(() => ({}));
+      const f = await arcadeMod.fighterCards(out.profiles.map((p) => p.id), { revealAll: A.cpuReveal === 'all' }).catch(() => ({}));
       for (const p of out.profiles) if (f[p.id]) p.fighter = f[p.id];
     }
   }
   return out;
 }, open);
 
-const FIGHTER_LAYOUTS = new Set(['lineup', 'carousel', 'hive', 'slices', 'cards', 'pixel', 'cpu', 'dossier', 'eyes', 'comic', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'license', 'magazine']);
+const FIGHTER_LAYOUTS = new Set(['carousel', 'slices', 'cpu', 'dossier', 'comic', 'magazine']);
 
 r.post('/api/setup', async ({ req, res }) => {
   if (await q1('select 1 from profiles limit 1')) throw new HttpError(403, 'HallFlix is already set up');

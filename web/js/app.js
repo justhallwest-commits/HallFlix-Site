@@ -88,7 +88,8 @@ async function signinPreview() {
     const [st, list] = await Promise.all([api('GET', '/api/studio/settings'), api('GET', '/api/studio/profiles')]);
     if (st.showProfilesOnLogin !== false) profiles = (Array.isArray(list) ? list : list.profiles || []).map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color }));
     // The character select's fighter stats (rank, K.O.s, home stage...), as the sign-in page gets them.
-    const f = profiles.length ? (await api('GET', '/api/studio/fighters').catch(() => null))?.fighters || {} : {};
+    const all = themeNow()?.login?.arena?.cpuReveal === 'all' ? '?all=1' : ''; // P1 vs CPU's poster for every profile
+    const f = profiles.length ? (await api('GET', `/api/studio/fighters${all}`).catch(() => null))?.fighters || {} : {};
     for (const p of profiles) if (f[p.id]) p.fighter = f[p.id];
   } catch { /* show the name-and-password form */ }
   for (const el of document.querySelectorAll('#player, .mini, .np, #overlay')) el.hidden = true;
