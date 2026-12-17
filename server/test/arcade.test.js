@@ -163,3 +163,30 @@ test('arcade: change character roster and new moves on shows you follow', async 
   assert.equal((await hf.api('GET', `/api/arcade/unlocked?after=${Date.now() - 60e3}`)).items.length, 0, 'not once it has been watched');
   await q(`delete from items where id = $1`, [ep.id]);
 });
+
+test('arcade: the character select’s fighter stats, with history only for profiles without a password', async () => {
+  const { q } = await import('../src/db.js');
+  const { hashPassword } = await import('../src/auth.js');
+  const [open] = await q(`insert into profiles (name, pass) values ('Open', $1) returning id`, [hashPassword('')]);
+  const [movie] = await q(`select id from items where kind = 'movie' limit 1`);
+  await q(`insert into progress (profile_id, item_id, position_s, duration_s, watched, updated_at) values ($1, $2, 100, 1000, true, now())`, [open.id, movie.id]);
+  const jus = (await q(`select id from profiles where name = 'Jus'`))[0].id;
+  const f = await arcade.fighterCards([jus, open.id]);
+  assert.match(f[jus].rank, /^(Bronze|Silver|Gold|Platinum|Champion) (I|II|III)$/);
+  assert.equal(f[jus].open, false);
+  assert.equal(f[jus].last, undefined, 'a protected profile’s history stays hidden');
+  assert.equal(f[open.id].open, true);
+  assert.equal(f[open.id].last.id, movie.id, 'an open profile shows what it watched last');
+  assert.ok(f[open.id].signature, 'and its signature move');
+  assert.equal(f[open.id].month, 1);
+  assert.ok(f[open.id].stage, 'its home stage (most-watched library)');
+  // The sign-in page gets them only with a newer layout chosen.
+  await hf.api('PUT', '/api/studio/theme', { theme: { login: { style: 'arena', arena: { layout: 'dossier' } } }, label: 'x' });
+  const anon = await (await fetch(`${hf.base}/api/boot`)).json();
+  assert.ok(anon.profiles.find((p) => p.id === open.id)?.fighter?.rank, 'the sign-in page has the stats');
+  await hf.api('PUT', '/api/studio/theme', { theme: { login: { style: 'arena', arena: { layout: 'versus' } } }, label: 'x' });
+  assert.equal((await (await fetch(`${hf.base}/api/boot`)).json()).profiles.find((p) => p.id === open.id)?.fighter, undefined, 'not for Versus');
+  assert.equal((await hf.api('GET', '/api/arcade/nextfight')).$status, 200);
+  await q(`delete from progress where profile_id = $1`, [open.id]);
+  await q(`delete from profiles where id = $1`, [open.id]);
+});

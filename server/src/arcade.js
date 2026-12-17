@@ -4,6 +4,7 @@
 // recorded. Progress keeps one row per title (when it was last watched), so combos and streaks are read from those.
 import { q, q1, getSetting, setSetting } from './db.js';
 import { card, SEL, FROM, img } from './catalog.js';
+import { checkPassword } from './auth.js';
 
 const DAY = 86400e3;
 const COMBO_GAP = 90 * 60e3; // episodes of one show finished less than 90 minutes apart keep a combo going
@@ -120,6 +121,49 @@ export async function signinStats(ids, tz = 0) {
   return out;
 }
 
+// ---------- the character select's fighter stats ----------
+// The newer character select layouts show each profile's rank, K.O.s, best combo, main genre and home stage (the library
+// it watches most). What a profile watched last and its signature move (its most-watched show) are shown before
+// sign-in only for profiles without a password: anyone can open those profiles and see their history anyway.
+const openCache = new Map(); // password hash -> whether it is the empty password (scrypt is slow, so remember)
+function isOpen(pass) {
+  if (!pass) return false;
+  if (!openCache.has(pass)) { if (openCache.size > 200) openCache.clear(); openCache.set(pass, checkPassword('', pass)); }
+  return openCache.get(pass);
+}
+let fighterCache = { at: 0, key: '', data: {} };
+/** The fight that's next for a profile: what it was watching last (with the show's poster for an episode). */
+export async function nextFight(pid) {
+  const r = await q1(`select i.id, i.kind, i.title, i.season_no, i.episode_no, coalesce(s.poster, i.poster) as poster, coalesce(s.backdrop, i.backdrop) as backdrop, s.title as show_title
+      from progress p join items i on i.id = p.item_id left join items s on s.id = i.show_id
+      where p.profile_id = $1 and i.kind in ('movie','episode') order by p.updated_at desc limit 1`, [pid]);
+  if (!r) return null;
+  return { id: r.id, title: r.show_title || r.title, sub: r.kind === 'episode' ? `S${r.season_no || 0} E${r.episode_no || 0}` : '', poster: img(r.poster, 'w342'), backdrop: img(r.backdrop, 'w780') };
+}
+export async function fighterCards(ids) {
+  const key = ids.join(',');
+  if (fighterCache.key === key && Date.now() - fighterCache.at < 5 * 60e3) return fighterCache.data;
+  const people = await q('select id, pass from profiles where id = any($1::int[])', [ids]);
+  const out = {};
+  for (const pr of people) {
+    const c = await playerCard({ id: pr.id });
+    const stage = (await q1(`select l.name from progress p join items i on i.id = p.item_id join libraries l on l.id = i.library_id
+        where p.profile_id = $1 group by l.name order by count(*) desc limit 1`, [pr.id]))?.name || null;
+    const month = (await q1(`select count(*)::int as n from progress p join items i on i.id = p.item_id
+        where p.profile_id = $1 and p.watched and i.kind in ('movie','episode') and p.updated_at >= date_trunc('month', now())`, [pr.id]))?.n || 0;
+    const f = { rank: `${c.rank} ${c.division}`, level: c.level, kos: c.kos || 0, month, combo: c.bestCombo || 0, genre: c.mainGenre || null, stage, open: isOpen(pr.pass) };
+    if (f.open) {
+      f.last = await nextFight(pr.id);
+      f.signature = (await q1(`select s.title from progress p join items i on i.id = p.item_id join items s on s.id = i.show_id
+          where p.profile_id = $1 and p.watched group by s.title order by count(*) desc limit 1`, [pr.id]))?.title
+        || (await q1(`select i.title from progress p join items i on i.id = p.item_id where p.profile_id = $1 and p.watched and i.kind = 'movie' order by p.updated_at desc limit 1`, [pr.id]))?.title || null;
+    }
+    out[pr.id] = f;
+  }
+  fighterCache = { at: Date.now(), key, data: out };
+  return out;
+}
+
 // ---------- high scores ----------
 /** The household's arcade leaderboard: each profile's initials, K.O.s this month and best combo. */
 export async function highScores(tz = 0, now = Date.now()) {
@@ -201,6 +245,13 @@ export function routes(r) {
     return { latest, item: fresh ? { ...card(row), backdrop: img(row.backdrop, 'w1280') || card(row).backdrop } : null };
   });
 
+  // The sign-in screen's moment after signing in: what this profile is about to pick up.
+  // The Studio's sign-in preview: the same fighter stats the sign-in page gets.
+  r.get('/api/studio/fighters', async () => {
+    const ids = (await q('select id from profiles order by id')).map((p) => p.id);
+    return { fighters: ids.length ? await fighterCards(ids) : {} };
+  }, { admin: true });
+  r.get('/api/arcade/nextfight', async ({ profile }) => ({ fight: await nextFight(profile.id) }));
   r.get('/api/arcade/scores', async ({ query }) => ({ scores: await highScores(Math.max(-840, Math.min(840, +query.tz || 0))) }));
   r.get('/api/arcade/challenges', async ({ profile, query }) => weeklyChallenges(profile, Math.max(-840, Math.min(840, +query.tz || 0))));
   // Change character: the profiles to choose between, when the sign-in screen lists them too.

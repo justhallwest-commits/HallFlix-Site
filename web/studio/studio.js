@@ -1004,7 +1004,7 @@ function gptDesign(theme, dev, libraries, libs) {
     </div>
     <div class="card"><h2>Profile selection</h2>
       ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic'], ['arena', 'Character select']])}
-      ${choose(theme, 'login.arena.layout', 'Character layout', [['versus', 'Versus · bottom roster'], ['roster', 'Roster · side grid']])}
+      ${choose(theme, 'login.arena.layout', 'Character layout', [...SIGNIN_LAYOUTS])}
       ${bottomRoster(theme)}
       ${choose(theme, 'login.arena.switchFx', 'Profile transitions', [['cut', 'Instant'], ['slide', 'Slide'], ['glitch', 'Glitch']])}
       ${text(theme, 'login.arena.badge', 'Selected profile badge (leave blank to hide)', 'P1')}
@@ -1041,6 +1041,12 @@ function gptDesign(theme, dev, libraries, libs) {
   </div>`;
 }
 
+// The character select's layouts (login.arena.layout); the last eight show each profile's arcade stats.
+const SIGNIN_LAYOUTS = [['versus', 'Versus: art and close-up with a bottom roster'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other'],
+  ['lineup', 'Lineup: fighters standing side by side; the chosen one steps forward'], ['carousel', '3D carousel: a turning ring with the chosen fighter at the front'],
+  ['hive', 'Honeycomb: P1’s art, a cluster of hex tiles, and P2 waiting to join'], ['slices', 'Slanted slices: diagonal strips; the chosen one opens up'],
+  ['cards', 'Fighter cards: a fanned hand; press the chosen card to turn it over'], ['pixel', '16-bit: a pixel grid, then a flight to the home stage'],
+  ['cpu', 'P1 vs CPU: your fighter against what you watched last'], ['dossier', 'Dossier: the chosen fighter’s file']];
 function arenaCards(theme, people) {
   const A = theme.login?.arena || {};
   const c = (id) => `login.arena.cast.${id}`;
@@ -1048,8 +1054,10 @@ function arenaCards(theme, people) {
   return html`<div class="card"><h2>Character select screen</h2>
       <p class="muted small">Profiles are picked like characters in a fighting game. Use the arrow keys to browse and press OK to confirm. In Spotlight and Tournament Arc, click once to center a profile and again to confirm. Other layouts preview on hover.
         Back on the grid opens the other ways to sign in.</p>
-      ${choose(theme, 'login.arena.layout', 'Layout', [['versus', 'Versus: art and close-up with a bottom roster'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other']])}
-      ${A.layout !== 'roster' ? bottomRoster(theme) : ''}
+      ${choose(theme, 'login.arena.layout', 'Layout', [...SIGNIN_LAYOUTS])}
+      ${(A.layout || 'versus') === 'versus' ? bottomRoster(theme) : ''}
+      ${['versus', 'roster'].includes(A.layout || 'versus') ? '' : html`${check(theme, 'login.arena.stats', 'Show each profile’s arcade stats (rank, K.O.s this month, best combo, main genre)')}
+        <p class="muted small">This layout draws over your sign-in background without covering it. What a profile watched last and its signature move only show for profiles without a password.</p>`}
       ${text(theme, 'login.arena.title', 'Title at the top', 'CHOOSE YOUR PROFILE')}${image(theme, 'login.arena.titleImage', 'A picture instead of the title (a logo, for example)')}${text(theme, 'login.arena.pinTitle', 'Heading when asking for the PIN', 'ENTER YOUR PIN')}
       ${text(theme, 'login.arena.back', 'Left button', 'BACK')}${text(theme, 'login.arena.confirm', 'Right button', 'CONFIRM')}
       ${choose(theme, 'login.arena.font', 'Font', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
@@ -1062,8 +1070,22 @@ function arenaCards(theme, people) {
       ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
       ${choose(theme, 'login.arena.figureSide', 'Full-length art on the', [['left', 'Left (close-up on the right)'], ['right', 'Right (close-up on the left)']])}
       ${range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%): lower lets the background show through', 5, 100, 1, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
+      ${A.layout === 'pixel' ? range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4) : ''}
       ${A.layout === 'roster' ? html`${range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4)}${text(theme, 'login.arena.badge', 'Badge on the chosen tile (empty = none)', 'P1')}
         <p class="muted small">In the roster layout the close-up is not shown: each tile shows the close-up (or the tile picture), so tall pictures fit best. On phones it lays out like Versus.</p>` : ''}</div>
+    <div class="card"><h2>Extras</h2>
+      <p class="muted small">These work with every layout and draw over the sign-in background without covering it.</p>
+      ${range(theme, 'login.arena.timer', 'Select timer (seconds, 0 = off)', 0, 99, 1, 0)}
+      <p class="muted small">The timer counts down while nobody touches anything, then picks the profile last used on that device and asks for its password.</p>
+      ${check(theme, 'login.arena.teams', 'Teams: group the tiles under team banners (set each character’s team below; Versus, Roster, 16-bit, P1 vs CPU and Dossier)')}
+      ${A.teams ? text(theme, 'login.arena.teamA', 'Team for characters without one', 'Free agents') : ''}
+      ${check(theme, 'login.arena.costumes', 'Costumes: ◀ ▶ under the name recolours the chosen fighter (remembered on each device)')}
+      ${check(theme, 'login.arena.randomTile', 'Random select tile: a “?” that spins through the profiles and lands on one')}
+      ${check(theme, 'login.arena.lockedSlot', 'Locked slot: a “???” new-challenger tile')}
+      ${check(theme, 'login.arena.homeStage', 'Home stage: show the library each profile watches most under its name')}
+      ${choose(theme, 'login.arena.pinPad', 'Typing the PIN', [['keyboard', 'The usual password field'], ['arcade', 'Arcade buttons: round buttons, each digit lands as a hit (typing still works)']])}
+      ${choose(theme, 'login.arena.outro', 'After signing in', [['none', 'Go straight in'], ['vs', 'VS loading screen: your fighter against what you’re picking up'], ['victory', 'Victory pose: your fighter, a flash and a win line']])}
+      <p class="muted small">Insert Coin is in the Title screen card above.</p></div>
     <div class="card"><h2>Your own graphics (optional)</h2>
       <p class="muted small">Replace any built-in piece with your own picture. PNGs with see-through areas work best; each is stretched to fit its spot.</p>
       ${image(theme, 'login.arena.emblem', 'Emblem: the crosshair on the chosen tile and the star in the bottom bar')}
@@ -1073,6 +1095,7 @@ function arenaCards(theme, people) {
       <p class="muted small">Each profile’s art. Open one to edit it; the preview jumps to that profile. Anything left empty falls back: the tile uses the close-up, then the profile picture; the close-up uses the full-length art, then the profile picture.</p>
       ${people.length ? people.map((p) => html`<details class="cast" data-cast="${p.id}" ${castOpen.has(String(p.id)) ? raw('open') : ''}><summary><b>${p.name}</b><span class="muted small">${has(p.id) ? `${has(p.id)} of 3 pictures` : 'No art yet'}</span></summary>
         ${text(theme, `${c(p.id)}.name`, 'Name on the plate', p.name)}${color(theme, `${c(p.id)}.accent`, 'Own neon colour (empty = the screen’s)')}
+        ${A.teams ? text(theme, `${c(p.id)}.team`, 'Team', A.teamA || 'Free agents') : ''}
         <h3 class="sub">Full-length art</h3>
         ${image(theme, `${c(p.id)}.full`, 'The whole character, standing (a transparent PNG cut-out looks best)')}
         ${range(theme, `${c(p.id)}.fullSize`, 'Size (%)', 30, 200, 1, 100)}${range(theme, `${c(p.id)}.fullOpacity`, 'Opacity (%), on top of the screen’s', 5, 100, 1, 100)}${range(theme, `${c(p.id)}.fullX`, 'Move left or right', -60, 60, 1, 0)}${range(theme, `${c(p.id)}.fullY`, 'Move up or down', -60, 60, 1, 0)}
@@ -1116,6 +1139,7 @@ const titleCard = (theme) => {
       ${range(theme, 'login.start.logoX', 'Logo: across (%)', 0, 100, 0.5, 50)}${range(theme, 'login.start.logoY', 'Logo: down (%)', 0, 100, 0.5, 38)}
       ${range(theme, 'login.start.logoSize', 'Logo size (%)', 30, 250, 5, 100)}
       ${text(theme, 'login.start.button', 'Button words', 'PRESS START')}
+      ${check(theme, 'login.start.coin', 'Insert Coin: a blinking “INSERT COIN” under START and a credits counter that ticks up when START is pressed')}
       ${range(theme, 'login.start.buttonX', 'START: across (%)', 0, 100, 0.5, 50)}${range(theme, 'login.start.buttonY', 'START: down (%)', 0, 100, 0.5, 78)}
       ${range(theme, 'login.start.buttonSize', 'START size (%)', 40, 250, 5, 100)}
       ${choose(theme, 'login.start.font', 'Font (START and the extra words)', [['', 'Same as the theme’s title font'], ['Outfit', 'Outfit'], ['Audiowide', 'Audiowide'], ['Bebas Neue', 'Bebas Neue'], ['Inter', 'Inter'], ['Georgia', 'Georgia'], ['System', 'System']])}
