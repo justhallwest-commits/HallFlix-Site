@@ -272,3 +272,77 @@ export async function outro(kind, a) {
     el.addEventListener('pointerdown', end);
   });
 }
+
+// ---------- arranging the screen by dragging (the Studio's preview) ----------
+// Saved as login.arena.place[layout][piece] = { x, y (% of the screen, top-left corner), s (scale) }. Placements are
+// for TV and computer screens; phones keep each layout's own arrangement.
+const PIECES = { card: ':scope > .ar-card', art: ':scope > .ar-figure', cover: ':scope > .ar-set', poster: ':scope > .ar-cpu' };
+const PIECE_NAMES = { card: 'Name card', art: 'Full-length art', cover: 'Cover', poster: 'CPU poster' };
+const cardName = (layout) => (layout === 'magazine' ? 'License' : ['dossier', 'comic'].includes(layout) ? 'File' : 'Name card');
+/** Put each arranged piece where the Studio placed it. */
+export function applyPlace(el, A) {
+  const P = A.place?.[el.dataset.layout] || {};
+  for (const [k, sel] of Object.entries(PIECES)) {
+    const n = $(sel, el); if (!n) continue;
+    const b = P[k];
+    n.classList.toggle('ar-placed', !!b);
+    if (b) { n.style.setProperty('--px', `${b.x}%`); n.style.setProperty('--py', `${b.y}%`); n.style.setProperty('--ps', String(b.s)); }
+    else for (const v of ['--px', '--py', '--ps']) n.style.removeProperty(v);
+  }
+}
+/** Arrange mode (the Studio's preview): drag a piece to move it, drag a corner to resize it. `send(piece, box)` saves. */
+export function arrange(el, on, send) {
+  el.classList.toggle('ar-arranging', !!on);
+  for (const h of $$('.ar-handles', el)) h.remove();
+  if (!on) return;
+  const layout = el.dataset.layout;
+  for (const [k, sel] of Object.entries(PIECES)) {
+    const n = $(sel, el); if (!n || n.offsetParent === null) continue;
+    const h = document.createElement('i');
+    h.className = 'ar-handles'; h.dataset.piece = k;
+    h.innerHTML = `<span>${k === 'card' ? cardName(layout) : PIECE_NAMES[k]}</span><b data-c="nw"></b><b data-c="ne"></b><b data-c="sw"></b><b data-c="se"></b>`;
+    n.append(h);
+  }
+  if (el._arrangeWired) return;
+  el._arrangeWired = true;
+  el.addEventListener('pointerdown', (e) => {
+    if (!el.classList.contains('ar-arranging') || e.button > 0) return;
+    const h = e.target.closest('.ar-handles'); if (!h) return;
+    e.preventDefault(); e.stopPropagation();
+    const piece = h.dataset.piece, n = h.parentElement, corner = e.target.dataset?.c || '';
+    const box = el.getBoundingClientRect();
+    // A piece not yet arranged starts exactly where it is now.
+    if (!n.classList.contains('ar-placed')) {
+      const r = n.getBoundingClientRect();
+      n.style.setProperty('--px', `${((r.left - box.left) / box.width) * 100}%`); n.style.setProperty('--py', `${((r.top - box.top) / box.height) * 100}%`); n.style.setProperty('--ps', '1');
+      n.classList.add('ar-placed');
+      n.style.setProperty('--ps', String(r.width / Math.max(1, n.offsetWidth)));
+    }
+    const w0 = n.offsetWidth, h0 = n.offsetHeight; // the piece's own size, before its scale
+    const s0 = parseFloat(n.style.getPropertyValue('--ps')) || 1;
+    const x0 = (parseFloat(n.style.getPropertyValue('--px')) / 100) * box.width, y0 = (parseFloat(n.style.getPropertyValue('--py')) / 100) * box.height;
+    let x = x0, y = y0, s = s0;
+    n.classList.add('ar-dragging');
+    try { h.setPointerCapture(e.pointerId); } catch { /* fine */ }
+    const paint = () => { n.style.setProperty('--px', `${(x / box.width) * 100}%`); n.style.setProperty('--py', `${(y / box.height) * 100}%`); n.style.setProperty('--ps', String(s)); };
+    const move = (ev) => {
+      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+      if (!corner) { x = x0 + dx; y = y0 + dy; }
+      else {
+        // A corner resizes the piece in proportion, keeping the opposite corner where it is.
+        const right = corner.endsWith('e'), bottom = corner.startsWith('s');
+        const byW = (w0 * s0 + (right ? dx : -dx)) / w0, byH = (h0 * s0 + (bottom ? dy : -dy)) / h0;
+        s = Math.max(0.25, Math.min(3, Math.max(byW, byH)));
+        x = right ? x0 : x0 + w0 * s0 - w0 * s;
+        y = bottom ? y0 : y0 + h0 * s0 - h0 * s;
+      }
+      paint();
+    };
+    const up = () => {
+      h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      n.classList.remove('ar-dragging');
+      send(piece, { x: Math.round((x / box.width) * 1000) / 10, y: Math.round((y / box.height) * 1000) / 10, s: Math.round(s * 1000) / 1000 });
+    };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  }, true);
+}

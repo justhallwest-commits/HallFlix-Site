@@ -395,3 +395,33 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .login.arena:is([data-layout="dossier"], [data-layout="comic"]) .ar-card { zoom: min(var(--ar-card, 1), 1); }
 }
+
+/* ---------- pieces arranged by dragging in the Studio's preview (TV and computer screens) ---------- */
+@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
+  .login.arena > .ar-placed { position: absolute !important; grid-area: auto !important; left: var(--px) !important; top: var(--py) !important; right: auto !important; bottom: auto !important;
+    margin: 0 !important; max-width: none !important; max-height: none !important; justify-self: auto !important; align-self: auto !important;
+    transform: scale(var(--ps, 1)) !important; transform-origin: 0 0 !important; z-index: 4; }
+  /* Each piece's own size before its scale. */
+  .login.arena > .ar-figure.ar-placed { width: 30vw; height: 76vh; }
+  .login.arena > .ar-set.ar-placed { width: 30vw; height: 68vh; }
+  .login.arena > .ar-card.ar-placed { width: 40vw; zoom: 1 !important; }
+  .login.arena[data-layout="dossier"] > .ar-card.ar-placed { width: 52vw; }
+  .login.arena[data-layout="comic"] > .ar-card.ar-placed { width: 40vw; }
+  .login.arena[data-layout="magazine"] > .ar-card.ar-placed { width: 38vw; }
+  .login.arena > .ar-card.ar-placed .ar-lic-wrap { width: 100%; }
+  .login.arena > .ar-cpu.ar-placed { width: max-content; }
+}
+/* The handles: a dashed frame to drag, a corner to resize (they stay the same size whatever the piece's scale). */
+.login.arena .ar-handles { display: none; }
+.login.arena.ar-arranging .ar-handles { display: block; position: absolute; inset: 0; grid-area: auto !important; justify-self: stretch !important; align-self: stretch !important; margin: 0 !important; width: auto !important; height: auto !important; z-index: 60; cursor: move; touch-action: none; pointer-events: auto;
+  outline: calc(2px / var(--ps, 1)) dashed rgba(255,255,255,0.9); outline-offset: -1px; background: rgba(34, 211, 238, 0.07); }
+.login.arena.ar-arranging .ar-handles:hover { background: rgba(34, 211, 238, 0.14); }
+.login.arena .ar-handles span { position: absolute; left: 0; top: 0; transform-origin: 0 100%; transform: translateY(-100%) scale(calc(1 / var(--ps, 1))); padding: 4px 8px; white-space: nowrap;
+  font: 700 12px/1 Inter, system-ui, sans-serif; color: #05030a; background: #22d3ee; pointer-events: none; }
+.login.arena .ar-handles b { position: absolute; width: 18px; height: 18px; box-sizing: border-box; background: #fff; border: 3px solid #22d3ee; border-radius: 4px; transform: scale(calc(1 / var(--ps, 1))); }
+.login.arena .ar-handles b[data-c="nw"] { left: -9px; top: -9px; cursor: nwse-resize; transform-origin: 9px 9px; }
+.login.arena .ar-handles b[data-c="ne"] { right: -9px; top: -9px; cursor: nesw-resize; transform-origin: 9px 9px; }
+.login.arena .ar-handles b[data-c="sw"] { left: -9px; bottom: -9px; cursor: nesw-resize; transform-origin: 9px 9px; }
+.login.arena .ar-handles b[data-c="se"] { right: -9px; bottom: -9px; cursor: nwse-resize; transform-origin: 9px 9px; }
+.login.arena.ar-arranging .ar-dragging { transition: none !important; }
+.login.arena.ar-arranging .ar-grid, .login.arena.ar-arranging .ar-bar { pointer-events: none; } /* while arranging, clicks don't pick profiles */

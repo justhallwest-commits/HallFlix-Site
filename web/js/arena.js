@@ -53,6 +53,7 @@ function positionTile(tile, roster, offset, count) {
 
 const LAST = 'hf_arena_last';
 let live = null; // the screen on show now: listeners from an earlier one (the Studio preview redraws) step aside
+let arranging = false; // the Studio's "Arrange on the preview" is on: pieces can be dragged and resized
 
 /** This look's character select settings, with the defaults filled in. */
 export function arenaLook(t = themeNow()) {
@@ -208,6 +209,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
         .map((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); return im; });
     }, 400);
     wire();
+    if (preview && arranging) looks.arrange($('.login.arena'), true, sendPlace); // still arranging after a redraw
   };
 
   // Colours, sizes and words from the look: cheap to redo while the Studio's preview changes them.
@@ -224,6 +226,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     s.setProperty('--ar-ring', String(num(A.ringSize, 100, 50, 150) / 100)); s.setProperty('--ar-spread', String(num(A.ringSpread, 100, 40, 160) / 100));
     s.setProperty('--ar-cpu', String(num(A.cpuPoster, 100, 50, 150) / 100));
     s.setProperty('--ar-card', String(num(A.cardSize, 100, 50, 160) / 100)); // the fighter file or license
+    looks.applyPlace(el, A); // pieces arranged by dragging in the Studio's preview
     s.setProperty('--ar-cover', String(num(A.coverSize, 100, 50, 120) / 100)); s.setProperty('--ar-cover-art', String(num(A.coverArt, 100, 50, 200) / 100));
     s.setProperty('--ar-fig', String(num(A.figureSize, 100, 40, 160) / 100));
     s.setProperty('--ar-figop', String(num(A.figureOpacity, 100, 5, 100) / 100)); // how solid the full-length art is
@@ -447,6 +450,14 @@ export function mountArena({ profiles, preview, signIn, others }) {
     select(i, { quiet: true });
   };
   if (preview) addEventListener('hf-arena-show', onShow);
+  // Arrange on the preview: a dragged piece's new place goes to the Studio, which saves it with the look.
+  const sendPlace = (piece, box) => parent?.postMessage({ type: 'hallflix-arena-place', layout: $('.login.arena')?.dataset.layout, piece, box }, location.origin);
+  const onArrange = (e) => {
+    if (gone()) { removeEventListener('hf-arrange', onArrange); return; }
+    arranging = !!e.detail;
+    looks.arrange($('.login.arena'), arranging, sendPlace);
+  };
+  if (preview) addEventListener('hf-arrange', onArrange);
 
   shell();
   return {
