@@ -1046,7 +1046,13 @@ const SIGNIN_LAYOUTS = [['versus', 'Versus: art and close-up with a bottom roste
   ['lineup', 'Lineup: fighters standing side by side; the chosen one steps forward'], ['carousel', '3D carousel: a turning ring with the chosen fighter at the front'],
   ['hive', 'Honeycomb: P1’s art, a cluster of hex tiles, and P2 waiting to join'], ['slices', 'Slanted slices: diagonal strips; the chosen one opens up'],
   ['cards', 'Fighter cards: a fanned hand; press the chosen card to turn it over'], ['pixel', '16-bit: a pixel grid, then a flight to the home stage'],
-  ['cpu', 'P1 vs CPU: your fighter against what you watched last'], ['dossier', 'Dossier: the chosen fighter’s file']];
+  ['cpu', 'P1 vs CPU: your fighter against what you watched last'], ['dossier', 'Dossier: the chosen fighter’s file'],
+  // Showcase layouts: set pieces built to show off both pictures.
+  ['eyes', 'Eye strip: a band zoomed in on the eyes, the full art behind'], ['comic', 'Comic cover: the full art as the cover star, the close-up in the corner box'],
+  ['jumbo', 'Jumbotron: the close-up on a big screen above the full art on a lit stage'], ['intro', 'Character intro: the full art, and the close-up on a TV beside the stats'],
+  ['hud', 'Health bar HUD: the close-up at the end of a big health bar, the full art below'], ['cabinet', 'Cabinet art: the close-up on the glowing marquee, the full art down the side'],
+  ['reveal', 'Zoom-in reveal: close-up tiles; picking one zooms out to the full art with a flash'], ['license', 'Fighter license: the close-up as the photo, the full art faded behind'],
+  ['magazine', 'Magazine cover: the full art as the cover shot, the close-up beside “Player of the Month”']];
 function arenaCards(theme, people) {
   const A = theme.login?.arena || {};
   const c = (id) => `login.arena.cast.${id}`;
@@ -1106,6 +1112,9 @@ function arenaCards(theme, people) {
         <h3 class="sub">Close-up</h3>
         ${image(theme, `${c(p.id)}.portrait`, 'The face in the gold frame (wide pictures fit best)')}
         ${range(theme, `${c(p.id)}.portraitZoom`, 'Zoom (%)', 100, 400, 5, A.cast?.[p.id]?.portrait ? 100 : 240)}${range(theme, `${c(p.id)}.portraitX`, 'Which part: left to right', 0, 100, 1, 50)}${range(theme, `${c(p.id)}.portraitY`, 'Which part: top to bottom', 0, 100, 1, A.cast?.[p.id]?.portrait ? 30 : 8)}
+        ${A.layout === 'eyes' ? html`<h3 class="sub">Eye strip</h3><p class="muted small">The close-up picture, much closer in. Aim it at the eyes.</p>
+          ${range(theme, `${c(p.id)}.eyesZoom`, 'Zoom (%)', 100, 600, 5, Math.min(600, Math.round((A.cast?.[p.id]?.portraitZoom ?? (A.cast?.[p.id]?.portrait ? 100 : 240)) * 1.8)))}
+          ${range(theme, `${c(p.id)}.eyesX`, 'Which part: left to right', 0, 100, 1, A.cast?.[p.id]?.portraitX ?? 50)}${range(theme, `${c(p.id)}.eyesY`, 'Which part: top to bottom', 0, 100, 1, A.cast?.[p.id]?.portraitY ?? (A.cast?.[p.id]?.portrait ? 30 : 8))}` : ''}
         <h3 class="sub">Tile</h3>
         ${image(theme, `${c(p.id)}.tile`, 'The small picture in the grid')}
         ${range(theme, `${c(p.id)}.tileZoom`, 'Zoom (%)', 100, 400, 5, 100)}${range(theme, `${c(p.id)}.tileX`, 'Which part: left to right', 0, 100, 1, 50)}${range(theme, `${c(p.id)}.tileY`, 'Which part: top to bottom', 0, 100, 1, 40)}
