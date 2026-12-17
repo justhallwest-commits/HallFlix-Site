@@ -224,6 +224,8 @@ async function boot() {
       }
       // Studio → Sign-in page → Characters: show the profile being edited on the character select screen.
       if (e.data.type === 'hallflix-arena') dispatchEvent(new CustomEvent('hf-arena-show', { detail: +e.data.profileId }));
+      // Studio → Arcade → Sign-in → Arrange on the preview: drag the character select's pieces into place.
+      if (e.data.type === 'hallflix-arrange') dispatchEvent(new CustomEvent('hf-arrange', { detail: !!e.data.on }));
       if (e.data.type === 'hallflix-show' && typeof e.data.selector === 'string') document.querySelector(e.data.selector)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     parent?.postMessage({ type: 'hallflix-ready' }, location.origin);

@@ -197,7 +197,7 @@ const RULES = {
   siteName: { maxLength: 60 },
 };
 // Keys whose value is free-form: a map Studio fills in, or a list of uploads.
-const FREE = new Set(['modes.arcade.voice.clips', 'soundFx.events', 'login.music.tracks', 'login.arena.cast', 'ident.videos', 'ident.libraries']);
+const FREE = new Set(['modes.arcade.voice.clips', 'soundFx.events', 'login.music.tracks', 'login.arena.cast', 'login.arena.place', 'ident.videos', 'ident.libraries']);
 // The evening look and each device's look are themselves (partial) themes.
 const NESTED_THEMES = new Set(['night.theme', 'devices.phone', 'devices.tv']);
 
@@ -235,6 +235,24 @@ const CAST_PICS = ['full', 'portrait', 'tile'];
 const CAST_NUMS = { fullX: [-60, 60], fullY: [-60, 60], fullSize: [30, 200], fullOpacity: [5, 100], portraitX: [0, 100], portraitY: [0, 100], portraitZoom: [100, 400],
   tileX: [0, 100], tileY: [0, 100], tileZoom: [100, 400] };
 const PIC_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
+// Where the character select's pieces sit when arranged by dragging in the Studio's preview, per layout:
+// login.arena.place[layout][piece] = { x, y (% of the screen, top-left corner), s (scale) }.
+const PLACE_LAYOUTS = ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'comic', 'magazine'];
+const PLACE_PIECES = ['card', 'art', 'cover', 'poster'];
+function cleanPlace(place, problems) {
+  const out = {};
+  if (!place || typeof place !== 'object' || Array.isArray(place)) return out;
+  for (const [lay, pieces] of Object.entries(place)) {
+    if (!PLACE_LAYOUTS.includes(lay) || !pieces || typeof pieces !== 'object') { fail(problems, `login.arena.place.${lay}`, 'not a layout, ignored'); continue; }
+    for (const [k, b] of Object.entries(pieces)) {
+      if (!PLACE_PIECES.includes(k) || !b || typeof b !== 'object') { fail(problems, `login.arena.place.${lay}.${k}`, 'not a piece, ignored'); continue; }
+      const x = +b.x, y = +b.y, sc = +b.s;
+      if (![x, y, sc].every(Number.isFinite)) { fail(problems, `login.arena.place.${lay}.${k}`, 'not a position, ignored'); continue; }
+      (out[lay] ||= {})[k] = { x: Math.max(-40, Math.min(100, Math.round(x * 10) / 10)), y: Math.max(-40, Math.min(100, Math.round(y * 10) / 10)), s: Math.max(0.25, Math.min(3, Math.round(sc * 1000) / 1000)) };
+    }
+  }
+  return out;
+}
 function cleanCast(cast, problems) {
   const out = {};
   for (const [id, c] of Object.entries(cast)) {
@@ -303,6 +321,7 @@ function checkValue(path, value, def, problems, opts) {
     case 'map':
       if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(problems, path, 'expected an object'), { ok: false };
       if (path === 'login.arena.cast') return { ok: true, value: cleanCast(value, problems) };
+      if (path === 'login.arena.place') return { ok: true, value: cleanPlace(value, problems) };
       if (path === 'modes.arcade.voice.clips') return { ok: true, value: cleanClips(value, problems) };
       return { ok: true, value };
     case 'theme': {

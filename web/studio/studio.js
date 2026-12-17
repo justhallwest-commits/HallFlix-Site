@@ -1010,6 +1010,18 @@ const SIGNIN_LAYOUTS = [['versus', 'Versus: art and close-up with a bottom roste
   ['carousel', '3D carousel: a turning ring of fighters with the chosen one at the front'], ['slices', 'Slanted slices: the full art at the side, close-ups in diagonal strips'],
   ['cpu', 'P1 vs CPU: your fighter against the poster of what you’re in the middle of'], ['dossier', 'Dossier: the full art on the left, the fighter file on the right'],
   ['comic', 'Comic cover: the full art as the cover star, a fighter file beside it'], ['magazine', 'Magazine cover: the full art as the cover shot, a fighter license beside it']];
+// "Arrange on the preview" is on: the preview's character select pieces can be dragged and resized.
+let arrangeOn = false;
+/** Drag the character select's pieces into place on the preview (saved per layout in login.arena.place). */
+function arrangeTools(theme) {
+  const A = theme.login?.arena || {}, lay = A.layout || 'versus', placed = Object.keys(A.place?.[lay] || {});
+  const names = { card: ['dossier', 'comic'].includes(lay) ? 'the file' : lay === 'magazine' ? 'the license' : 'the name card', art: 'the full-length art', cover: 'the cover', poster: 'the CPU poster' };
+  return html`<h3 class="sub">Arrange by dragging</h3>
+    <p class="muted small">Turn this on, then in the preview drag a piece to move it, or drag a corner to make it bigger or smaller. Each layout keeps its own arrangement. It shows on TVs and computers; phones keep the layout’s own arrangement.</p>
+    <div class="tools"><button class="btn sm ${arrangeOn ? 'primary' : ''}" data-arrange>${arrangeOn ? 'Done arranging' : 'Arrange on the preview'}</button>
+      ${placed.map((k) => html`<button class="btn sm" data-arrange-reset="${k}">Put back ${names[k] || k}</button>`)}
+      ${placed.length > 1 ? html`<button class="btn sm" data-arrange-reset="">Put everything back</button>` : ''}</div>`;
+}
 // Each newer layout's own size controls, shown right under the Layout choice.
 function layoutSizes(theme, layout) {
   const fig = range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100), cu = range(theme, 'login.arena.closeupSize', 'Close-up size (%)', 40, 160, 2, 100);
@@ -1035,6 +1047,7 @@ function arenaCards(theme, people) {
       ${choose(theme, 'login.arena.layout', 'Layout', [...SIGNIN_LAYOUTS])}
       ${(A.layout || 'versus') === 'versus' ? bottomRoster(theme) : ''}
       ${layoutSizes(theme, A.layout)}
+      ${arrangeTools(theme)}
       ${['versus', 'roster'].includes(A.layout || 'versus') ? '' : html`${check(theme, 'login.arena.stats', 'Show each profile’s arcade stats (rank, K.O.s this month, best combo, main genre)')}
         <p class="muted small">This layout draws over your sign-in background without covering it. A profile’s signature move only shows for profiles without a password.</p>`}
       ${text(theme, 'login.arena.title', 'Title at the top', 'CHOOSE YOUR PROFILE')}${image(theme, 'login.arena.titleImage', 'A picture instead of the title (a logo, for example)')}${text(theme, 'login.arena.pinTitle', 'Heading when asking for the PIN', 'ENTER YOUR PIN')}
@@ -1205,6 +1218,7 @@ pages.look = async (main, sub = '', opts = {}) => {
   if (opts.reveal) theme = merge(theme, opts.reveal); // search only: open every choice so the settings behind it are found
   const libs = Object.fromEntries(L.libraries.map((l) => [l.id, clone(l.look)]));
   // "#look/signin" opens the Sign-in page tab, "#look/lib-3" one library's, "#look/lib" the first library's.
+  arrangeOn = false; // arranging on the preview always starts off
   // GPT Design's arcade settings moved into HallFlix Modes → Arcade, so old links land there.
   if (sub === 'gpt-design') { sub = 'mode-arcade'; opts = { ...opts, section: 'menus' }; if (!opts.harvest) noteTab('#modes/arcade/menus'); }
   let section = arcadeSection(opts.section); // Arcade's open section
@@ -1486,6 +1500,30 @@ pages.look = async (main, sub = '', opts = {}) => {
     dirty = true; draw(); send();
   };
   addEventListener('message', onTitleMove);
+  // Arrange on the preview: a piece dragged or resized there is saved here, with the look.
+  const pvFrame = () => $('.preview iframe', main);
+  const postArrange = () => pvFrame()?.contentWindow?.postMessage({ type: 'hallflix-arrange', on: arrangeOn }, location.origin);
+  const onPlace = (e) => {
+    if (!box.isConnected) { removeEventListener('message', onPlace); return; }
+    if (e.origin !== location.origin || e.source !== pvFrame()?.contentWindow || e.data?.type !== 'hallflix-arena-place') return;
+    const { layout, piece, box: b } = e.data;
+    if (!/^[a-z]{3,10}$/.test(layout || '') || !['card', 'art', 'cover', 'poster'].includes(piece) || ![b?.x, b?.y, b?.s].every((v) => Number.isFinite(+v))) return;
+    set(editing(), `login.arena.place.${layout}.${piece}`, { x: Math.max(-40, Math.min(100, +b.x)), y: Math.max(-40, Math.min(100, +b.y)), s: Math.max(0.25, Math.min(3, +b.s)) });
+    touched();
+  };
+  addEventListener('message', onPlace);
+  box.addEventListener('click', (e) => {
+    if (e.target.closest('[data-arrange]')) {
+      arrangeOn = !arrangeOn;
+      const go = $('[data-pv-go]', main);
+      if (arrangeOn && go && go.value !== '#/signin') { go.value = '#/signin'; go.dispatchEvent(new Event('change', { bubbles: true })); setTimeout(postArrange, 900); } else postArrange();
+      draw(); return;
+    }
+    const r = e.target.closest('[data-arrange-reset]'); if (!r) return;
+    const A = editing().login?.arena, lay = A?.layout || 'versus';
+    if (A?.place?.[lay]) { if (r.dataset.arrangeReset) delete A.place[lay][r.dataset.arrangeReset]; else delete A.place[lay]; }
+    touched();
+  });
   // Characters: opening a profile's art shows that profile in the preview (switching the preview to the sign-in page).
   box.addEventListener('toggle', (e) => {
     const d = e.target.closest?.('details[data-cast]'); if (!d) return;
@@ -1857,7 +1895,9 @@ pages.look = async (main, sub = '', opts = {}) => {
     }
     const as = e.target.closest('[data-asec]');
     if (as) {
-      section = arcadeSection(as.dataset.asec); draw(); box.scrollTop = 0;
+      section = arcadeSection(as.dataset.asec);
+      if (arrangeOn && section !== 'signin') { arrangeOn = false; $('.preview iframe', main)?.contentWindow?.postMessage({ type: 'hallflix-arrange', on: false }, location.origin); }
+      draw(); box.scrollTop = 0;
       noteTab(`#modes/arcade${section === 'overview' ? '' : `/${section}`}`);
       const sel = $('[data-pv-go]', main), want = section === 'signin' ? '#/signin' : '#/';
       if (sel.value !== want) { sel.value = want; sel.onchange({ target: sel }); }
