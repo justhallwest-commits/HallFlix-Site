@@ -58,7 +58,7 @@ let live = null; // the screen on show now: listeners from an earlier one (the S
 export function arenaLook(t = themeNow()) {
   const A = t?.login?.arena || {};
   return { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', figureSize: 100, figureSide: 'left', tileWidth: 150, layout: 'versus', columns: 4, badge: 'P1',
-    grey: true, header: true, bar: true, nameplate: true, stats: true, timer: 0, teams: false, teamA: 'Free agents', costumes: false, randomTile: false, lockedSlot: false,
+    grey: true, header: true, bar: true, nameplate: true, closeup: true, closeupSize: 100, fullArt: true, stats: true, timer: 0, teams: false, teamA: 'Free agents', costumes: false, randomTile: false, lockedSlot: false,
     homeStage: false, pinPad: 'keyboard', outro: 'none', ...A, cast: A.cast && typeof A.cast === 'object' ? A.cast : {} };
 }
 export const arenaOn = (t = themeNow()) => t?.login?.style === 'arena';
@@ -157,7 +157,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     const order = profiles.map((p, i) => i);
     const teamOf = (i) => (A.cast[profiles[i].id] || A.cast[String(profiles[i].id)] || {}).team || A.teamA || 'Free agents';
     if (teams) { const names = [...new Set(order.map(teamOf))]; order.sort((x, y) => names.indexOf(teamOf(x)) - names.indexOf(teamOf(y)) || x - y); }
-    app.innerHTML = String(html`<div class="login arena ${teams ? 'ar-teams' : ''}" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${layout}">
+    app.innerHTML = String(html`<div class="login arena ${teams ? 'ar-teams' : ''} ${A.closeup === false ? 'ar-noclose' : ''} ${A.fullArt === false ? 'ar-nofull' : ''}" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${layout}">
       ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${tvSrc(themeNow()?.login?.logo) || logoUrl()}" alt="">` : ''}
       <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${tvSrc(A.headerImage)}" alt="">` : html`<i class="ar-plate"></i>`}
         <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${tvSrc(A.titleImage)}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
@@ -223,7 +223,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
     // Roster: like a fighting game's roster, a short row goes at the top, against the outer edge.
     const cols = Math.round(num(A.columns, 4, 2, 8)), extra = profiles.length % cols, first = $('.ar-tile', el);
     s.setProperty('--ar-rows', String(Math.max(1, Math.ceil(profiles.length / cols))));
-    s.setProperty('--ar-n', String(Math.max(1, profiles.length))); // the lineup sizes its fighters to fit them all
+    s.setProperty('--ar-n', String(Math.max(1, profiles.length)));
+    s.setProperty('--ar-cu', String(num(A.closeupSize, 100, 40, 160) / 100)); // the close-up's size (Studio) // the lineup sizes its fighters to fit them all
     if (first) first.style.gridColumnStart = A.layout === 'roster' && extra && A.figureSide !== 'right' && !el.classList.contains('ar-teams') ? String(cols - extra + 1) : '';
     const roster = t.ink?.roster;
     if (el.dataset.layout === 'versus' && bottomRosters.has(roster)) {

@@ -66,6 +66,7 @@ const RULES = {
   'login.arena.plate': { color: true },
   'login.arena.figureSize': { min: 40, max: 160 },
   'login.arena.figureOpacity': { min: 5, max: 100 }, // how solid the full-length art is (100 = fully)
+  'login.arena.closeupSize': { min: 40, max: 160 }, // the close-up's size, in every layout (100 = as designed)
   'login.arena.figureSide': { enum: ['left', 'right'] },
   'login.arena.tileWidth': { min: 90, max: 240 },
   'login.arena.title': { maxLength: 60 },
