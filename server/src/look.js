@@ -3,7 +3,8 @@ import { q, getSetting } from './db.js';
 
 export const DEFAULT_THEME = {
   preset: 'neon-marquee',
-  ink: { menus: false, style: 'off', roster: 'classic', media: true,
+  // stageLook: how Stage Select is laid out (list, map, arena, grid, slices, ring, hex, comic, pixel).
+  ink: { menus: false, style: 'off', roster: 'classic', media: true, stageLook: 'list',
     parts: { stages: true, nav: true, cards: true, details: true, player: true, motion: true } },
   // HallFlix Modes (Studio → Appearance → HallFlix Modes): whole-site styles, each with its own on/off switch and its
   // own parts, so a mode can be put away and brought back with every choice kept. Arcade is the first.

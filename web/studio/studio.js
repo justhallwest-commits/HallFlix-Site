@@ -871,6 +871,11 @@ const arcadeParts = [
   ['motion', 'Menu animations', 'Stage transitions and page entrances'],
 ];
 
+// How Stage Select is laid out (ink.stageLook); js/stages.js draws each one.
+const STAGE_LOOKS = [['list', 'List and preview (original)'], ['map', 'World map: pins and a flight path'], ['arena', 'Full-screen stage with thumbnails'],
+  ['grid', 'Thumbnail grid'], ['slices', 'Diagonal slices'], ['ring', 'Ring carousel'], ['hex', 'Hexagon mosaic'], ['comic', 'Comic book panels'], ['pixel', '16-bit pixel']];
+const stageLook = (theme) => choose(theme, 'ink.stageLook', 'Stage Select look', STAGE_LOOKS);
+
 // ---------- HallFlix Modes ----------
 // Whole-site styles under Appearance → HallFlix Modes, one pill each. A mode has its own on/off switch and its own
 // parts; turning it off keeps every choice for next time. Arcade is the first; new modes join MODES.
@@ -894,6 +899,8 @@ function arcadeMode(theme, dev) {
     <div class="card"><h2>Menus and frames</h2>
       ${check(theme, 'ink.menus', 'Fighting-game menus across HallFlix')}
       <div class="gpt-parts">${arcadeParts.map(([key, label, hint]) => html`<div>${check(theme, 'ink.parts.' + key, label)}<p class="muted small">${hint}</p></div>`)}</div>
+      ${stageLook(theme)}
+      <p class="muted small">How the library menu on Home (and the Stages switcher) is laid out. Each look uses your own library tile pictures, logos and tile videos.</p>
       ${choose(theme, 'ink.style', 'Frame style', [['off', 'Original'], ['rush', 'Paint Rush'], ['burst', 'Comic Burst'], ['gilded', 'Crown Strike']])}
       ${check(theme, 'ink.media', 'Also accent focused posters, library tiles, row headings and details tabs')}</div>
     <div class="card"><h2>Title pages</h2><div class="gpt-parts">
@@ -949,6 +956,7 @@ function gptDesign(theme, dev, libraries, libs) {
       <div class="gpt-parts">${arcadeParts.map(([key, label, hint]) => html`<div>
         ${check(theme, 'ink.parts.' + key, label)}<p class="muted small">${hint}</p>
       </div>`)}</div>
+      ${stageLook(theme)}
       <div class="tools"><button class="btn sm" data-gpt-preview="#/">Preview Home</button><a class="btn sm" href="#modes/arcade">Everything arcade in HallFlix Modes</a></div>
     </div>
     <div class="card"><h2>Profile selection</h2>
@@ -1221,6 +1229,7 @@ pages.look = async (main, sub = '', opts = {}) => {
           ${range(theme, 'radius', theme.interface === 'classic' ? 'Card corners' : 'Corner cut', 0, 28, 1)}${select(theme, 'cardShape', 'Card shape', L.options.cardShapes)}${range(theme, 'heroHeight', 'Banner height', 40, 100, 5)}</div>
         <div class="card"><h2>Arcade menus</h2>
           ${check(theme, 'ink.menus', 'Enable fighting-game menus across HallFlix')}
+          ${stageLook(theme)}
           <p class="muted small">Stage Select turns the Home library tiles into a game menu. Use Stages in the navigation bar to switch libraries. Arrow keys preview a stage and Enter opens it. Your tile art, videos and sign-in layout stay in place.</p>
           <button class="btn sm" data-tab="gpt-design">Customize in GPT Design</button>
         </div>

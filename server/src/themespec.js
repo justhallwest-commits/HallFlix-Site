@@ -28,6 +28,7 @@ const RULES = {
   heroHeight: { min: 40, max: 100 },
   'ink.roster': { enum: ['classic', 'line', 'fan', 'spotlight', 'split', 'diamonds', 'versus', 'honeycomb', 'comic', 'arc'] },
   'ink.style': { enum: ['off', 'rush', 'burst', 'gilded'] },
+  'ink.stageLook': { enum: ['list', 'map', 'arena', 'grid', 'slices', 'ring', 'hex', 'comic', 'pixel'] },
   'modes.arcade.continueSeconds': { min: 3, max: 30 },
   'modes.arcade.attractMinutes': { min: 1, max: 60 },
   'modes.arcade.voice.volume': { min: 0, max: 1 },

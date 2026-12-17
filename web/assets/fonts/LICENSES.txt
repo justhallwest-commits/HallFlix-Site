@@ -1,3 +1,4 @@
 The fonts in this folder are all under the SIL Open Font License 1.1 (https://openfontlicense.org):
-Audiowide (Astigmatic), Bebas Neue (Dharma Type), Inter (The Inter Project Authors), Outfit (The Outfit Project Authors)
-and Monoton (Vernon Adams, Reserved Font Name "Monoton").
+Audiowide (Astigmatic), Bebas Neue (Dharma Type), Inter (The Inter Project Authors), Outfit (The Outfit Project Authors),
+Monoton (Vernon Adams, Reserved Font Name "Monoton"), Bangers (The Bangers Project Authors) and
+Press Start 2P (The Press Start 2P Project Authors, cody@zone38.net, Reserved Font Name "Press Start 2P").

@@ -150,7 +150,14 @@ function tilesHtml(list, popup = false) {
         ${ls.count ? html`<span class="tile-count">${l.count ?? ''} ${noun}${l.fresh ? html`<em>${l.fresh} new</em>` : ''}</span>` : ''}</span>`; })()}
       <span class="tile-sweep"></span><span class="tile-shine"></span><span class="tile-ring"></span></a></div>`;
   });
-  if (document.body.classList.contains('hf-use-stages')) return stageMenu(list, tiles);
+  if (document.body.classList.contains('hf-use-stages')) {
+    // Each Stage Select look also draws the libraries as its own pins, cards or panels, from the same pictures.
+    const meta = list.map((l) => {
+      const lk = libraryLook(l.id), [one, many] = NOUN[l.kind] || ['title', 'titles'];
+      return { bg: tileBg(lk, l.backdrop) || '', logo: lk.logo || '', accent: lk.accent || '', count: l.count != null ? `${l.count} ${l.count === 1 ? one : many}` : '', fresh: l.fresh || 0 };
+    });
+    return stageMenu(list, tiles, meta);
+  }
   return html`<div class="libs-wrap${row ? ' as-row' : ''}">${row ? html`<button class="arrow l" hidden aria-label="Scroll left" tabindex="-1">‹</button>` : ''}<section class="libs${row ? ' scroller' : ''}" data-count="${list.length}">${tiles}</section>${row ? html`<button class="arrow r" aria-label="Scroll right" tabindex="-1">›</button>` : ''}</div>`;
 }
 
