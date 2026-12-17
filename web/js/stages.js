@@ -12,6 +12,12 @@ export const STAGE_LOOKS = ['list', 'map', 'arena', 'grid', 'slices', 'ring', 'h
 const lookNow = () => { const l = themeNow()?.ink?.stageLook; return STAGE_LOOKS.includes(l) ? l : 'list'; };
 const cssUrl = (u) => `url("${String(u).replace(/["\\]/g, '')}")`;
 // Where the pins sit on the world map, in percent of the map (up to ten libraries; more share the last spots).
+// Where a library's logo (or name) sits on its comic panel (Studio → Look and feel → the library's tab → Comic panel):
+// fx, fy are 0–100 across and down, size a percentage. The logo leans toward its side so it never runs off the panel.
+function comicSpot(c) {
+  const n = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d);
+  return `--cx:${(n(c?.fx, 100, 0, 100) / 100).toFixed(3)};--cy:${(n(c?.fy, 100, 0, 100) / 100).toFixed(3)};--ck:${(n(c?.size, 100, 30, 250) / 100).toFixed(2)}`;
+}
 const PINS = [[16, 40], [36, 22], [46, 64], [63, 30], [82, 58], [24, 74], [70, 80], [88, 24], [54, 44], [10, 16]];
 
 /** The menu's HTML. `meta[i]`: { bg, logo, accent, count, fresh } for library i, from the same pictures as its tile. */
@@ -63,7 +69,7 @@ export function stageMenu(list, tiles, meta = []) {
     if (list.length > 2 && rest) for (let k = list.length - rest; k < list.length; k++) spans[k] = 6 / rest;
     if (list.length === 1) spans[0] = 6;
     board = html`<div class="st-comic">${frame}${group('st-panels', list.map((l, i) => button(l, i, html`${art(i, false)}<i class="st-dots" aria-hidden="true"></i>
-        <small class="st-cap">Stage ${number(i + 1)}</small>${m(i).logo ? html`<img class="st-logo" src="${m(i).logo}" alt="" loading="lazy">` : html`<b>${l.name}</b>`}<span class="st-pow" aria-hidden="true">Pow!</span>`, `grid-column:span ${spans[i]}`)))}
+        <small class="st-cap">Stage ${number(i + 1)}</small>${m(i).logo ? html`<img class="st-logo" src="${m(i).logo}" alt="" loading="lazy" style="${comicSpot(m(i).comic)}">` : html`<b style="${comicSpot(m(i).comic)}">${l.name}</b>`}<span class="st-pow" aria-hidden="true">Pow!</span>`, `grid-column:span ${spans[i]}`)))}
       <div class="st-caption"><span>Meanwhile, in <b class="hf-sel-name"></b>…</span><span class="hf-sel-meta"></span>${enter('Enter!')}</div></div>`;
   } else if (look === 'pixel') {
     board = html`<div class="st-pixel">${frame}${group('st-boxes', list.map((l, i) => button(l, i, html`<i class="st-cur" aria-hidden="true">▼</i>

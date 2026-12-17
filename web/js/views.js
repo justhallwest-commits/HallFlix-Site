@@ -154,7 +154,7 @@ function tilesHtml(list, popup = false) {
     // Each Stage Select look also draws the libraries as its own pins, cards or panels, from the same pictures.
     const meta = list.map((l) => {
       const lk = libraryLook(l.id), [one, many] = NOUN[l.kind] || ['title', 'titles'];
-      return { bg: tileBg(lk, l.backdrop) || '', logo: lk.logo || '', accent: lk.accent || '', count: l.count != null ? `${l.count} ${l.count === 1 ? one : many}` : '', fresh: l.fresh || 0 };
+      return { bg: tileBg(lk, l.backdrop) || '', logo: lk.logo || '', accent: lk.accent || '', comic: lk.comicLogo || null, count: l.count != null ? `${l.count} ${l.count === 1 ? one : many}` : '', fresh: l.fresh || 0 };
     });
     return stageMenu(list, tiles, meta);
   }

@@ -144,8 +144,8 @@
 .st-panels .st-art { position:absolute; inset:0; filter:saturate(.8); }
 .st-dots { position:absolute; inset:0; background:radial-gradient(#00000059 1.4px,transparent 1.8px) 0 0/9px 9px; mix-blend-mode:multiply; }
 .st-cap { position:absolute; left:10px; top:10px; background:#ffe14d; color:#0b0714; padding:3px 9px; border:3px solid #0b0714; font:700 12px var(--font-body); text-transform:uppercase; }
-.st-panels b { position:absolute; right:14px; bottom:6px; font:400 clamp(26px,3.2vw,48px)/1 'Bangers',var(--font-display); letter-spacing:.04em; text-transform:uppercase; color:#fff; text-shadow:4px 4px 0 #0b0714; }
-.st-panels .st-logo { position:absolute; right:16px; bottom:14px; max-width:62%; max-height:46%; object-fit:contain; object-position:right bottom; filter:drop-shadow(3px 3px 0 #0b0714) drop-shadow(-1px -1px 0 #0b0714); }
+.st-panels b { position:absolute; left:calc(14px + var(--cx,1) * (100% - 28px)); top:calc(10px + var(--cy,1) * (100% - 20px)); transform:translate(calc(var(--cx,1) * -100%), calc(var(--cy,1) * -100%)); max-width:calc(100% - 28px); font:400 calc(clamp(26px,3.2vw,48px) * var(--ck,1))/1 'Bangers',var(--font-display); letter-spacing:.04em; text-transform:uppercase; color:#fff; text-shadow:4px 4px 0 #0b0714; }
+.st-panels .st-logo { position:absolute; left:calc(16px + var(--cx,1) * (100% - 32px)); top:calc(14px + var(--cy,1) * (100% - 28px)); transform:translate(calc(var(--cx,1) * -100%), calc(var(--cy,1) * -100%)); max-width:min(calc(62% * var(--ck,1)), calc(100% - 32px)); max-height:min(calc(46% * var(--ck,1)), calc(100% - 28px)); object-fit:contain; filter:drop-shadow(3px 3px 0 #0b0714) drop-shadow(-1px -1px 0 #0b0714); }
 .st-pow { display:none; position:absolute; right:10px; top:8px; padding:16px 18px; background:#ffe14d; color:#0b0714; font:400 22px 'Bangers',var(--font-display);
   clip-path:polygon(50% 0,61% 22%,85% 8%,78% 33%,100% 40%,80% 55%,95% 78%,70% 72%,62% 100%,50% 78%,38% 100%,30% 72%,5% 78%,20% 55%,0 40%,22% 33%,15% 8%,39% 22%); }
 .st-panels [aria-pressed="true"] { transform:rotate(-1deg) scale(1.02); z-index:2; box-shadow:0 0 0 5px #0b0714, 0 0 0 11px #ffe14d, 10px 10px 0 11px #0b0714; }
