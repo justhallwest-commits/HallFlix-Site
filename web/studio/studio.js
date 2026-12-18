@@ -1037,6 +1037,33 @@ function layoutSizes(theme, layout) {
   };
   return S[layout] ? html`<h3 class="sub">Sizes for this layout</h3>${S[layout]}<p class="muted small">Each character’s own position, size and zoom (in the cast list below) apply on top.</p>` : '';
 }
+function arcadePresentation(theme) {
+  const on = theme.modes?.arcade?.enabled === true;
+  const path = (key) => A_('presentation.' + key);
+  return html`<div class="card"><h2>Arcade presentation</h2>
+    <p class="muted small">These settings apply only in Arcade mode. Your uploaded logos and backgrounds stay in place.</p>
+    <div class="tools">
+      <button class="btn sm ${on ? '' : 'primary'}" data-mode-on="arcade" data-to="${on ? 'off' : 'on'}">${on ? 'Turn Arcade mode off' : 'Turn Arcade mode on'}</button>
+      <button class="btn sm" data-gpt-preview="#/">Preview Home</button>
+      <button class="btn sm" data-pv-title>Preview a title page</button>
+    </div>
+    ${check(theme, A_('posters'), 'Posters as fighter cards')}
+    ${choose(theme, path('style'), 'Poster presentation', [
+      ['classic', 'Classic · original Arcade frames'], ['cartridge', 'Cartridge · raised cases'],
+      ['comic', 'Comic · offset ink'], ['glass', 'Glass · reflective covers']])}
+    <p class="muted small">Fighter cards give My List gold edges and watched titles a K.O. stamp. Classic keeps the original frames.</p>
+    ${range(theme, path('depth'), '3D depth (%)', 0, 100, 5, 65)}
+    ${check(theme, path('motion'), 'Lift posters on focus and move the stage lighting')}
+    ${range(theme, path('lighting'), 'Cabinet lighting (%)', 0, 100, 5, 35)}
+    ${check(theme, path('mist'), 'Add a layer of mist above the background')}
+    ${range(theme, path('logo'), 'Logo shadow and glow (%)', 0, 100, 5)}
+    ${check(theme, path('details'), 'Raised fighter titles, recessed meters and arcade play buttons')}
+    ${check(theme, path('stages'), 'Light the selected library and Stage Select platform')}
+    <p class="muted small">For a lighter TV look, use Editing for → TVs → Fast on TVs. The phone and TV tabs can also save their own settings.</p>
+    <div class="tools"><a class="btn sm" href="#modes/arcade">Open Arcade</a><a class="btn sm" href="#modes/arcade/menus">Menus and Stage Select</a><a class="btn sm" href="#modes/arcade/signin">Character select sign-in</a></div>
+  </div>`;
+}
+
 function arenaCards(theme, people) {
   const A = theme.login?.arena || {};
   const c = (id) => `login.arena.cast.${id}`;
@@ -1299,8 +1326,7 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Colours</h2>${color(theme, 'colors.bg', 'Background')}${color(theme, 'colors.surface', 'Panels')}${color(theme, 'colors.text', 'Text')}${color(theme, 'colors.muted', 'Quiet text')}${color(theme, 'colors.accent', 'Accent')}${color(theme, 'colors.accent2', 'Second accent')}</div>
         <div class="card"><h2>Type and shape</h2>${select(theme, 'interface', 'Interface style', L.options.interfaces)}${select(theme, 'fonts.display', 'Title font', L.options.fonts)}${select(theme, 'fonts.body', 'Reading font', L.options.fonts)}
           ${range(theme, 'radius', theme.interface === 'classic' ? 'Card corners' : 'Corner cut', 0, 28, 1)}${select(theme, 'cardShape', 'Card shape', L.options.cardShapes)}${range(theme, 'heroHeight', 'Banner height', 40, 100, 5)}</div>
-        <div class="card"><h2>Arcade</h2><p class="muted small">Everything fighting-game (Arcade mode, the fighting-game menus and Stage Select, frames, and the character select sign-in) is in one place: Appearance → HallFlix Modes → Arcade.</p>
-          <div class="tools"><a class="btn sm" href="#modes/arcade">Open Arcade</a><a class="btn sm" href="#modes/arcade/menus">Menus and Stage Select</a><a class="btn sm" href="#modes/arcade/signin">Character select sign-in</a></div></div>
+        ${arcadePresentation(theme)}
         ${signatureControls(theme)}
         ${designsCard(theme)}
         ${lightCard(theme)}
