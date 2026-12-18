@@ -272,7 +272,23 @@ body.wide-cards.fz-posters .row:not(.keep) .card .label:not(.under) { translate:
 .fz-posters:not(.hf-use-cards) .card:is(:focus-visible,:hover) .art:not(:has(.seen))::before { content:"P1"; position:absolute; top:8px; right:10px; z-index:5; pointer-events:none;
   background:var(--fzg); color:#150e24; font:italic 900 13px/1 var(--font-display); padding:4px 10px; transform:skewX(-10deg); box-shadow:2px 2px 0 #a3165f; }
 .fz-posters .rank .num { font-style:italic; color:transparent; -webkit-text-stroke:2px var(--fzg); text-shadow:6px 6px 0 #a3165f66; }
-.fz-posters .card .playdot { border-radius:0; clip-path:polygon(18% 0,100% 0,82% 100%,0 100%); background:var(--fzg); color:#120921; }
+/* Selected wide card: the picture stays in view. A soft shade at the bottom, one light streak sweeping across,
+   and a small slanted gold play button (the play layer covers the whole picture, so only its button is coloured). */
+.fz-posters .card .playdot { background:linear-gradient(180deg,transparent 55%,#0a061480); overflow:hidden; border-radius:inherit; }
+.fz-posters .card .playdot::before { content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:26%; pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ffffff40 45%,#ffffff66 50%,#ffffff40 55%,transparent); transform:skewX(-18deg); opacity:0; }
+.fz-posters .row .card .playdot span, .fz-posters.signature .card.wide .playdot span { width:auto; height:auto; padding:9px 22px 9px 18px; gap:6px; border:0; border-radius:0; display:flex; align-items:center;
+  clip-path:polygon(14% 0,100% 0,86% 100%,0 100%); background:linear-gradient(180deg,#ffe08a,var(--fzg) 55%,#f0a92e); color:#150e24;
+  box-shadow:none; filter:drop-shadow(4px 4px 0 #a3165f); font:italic 900 15px/1 var(--font-display); text-transform:uppercase; letter-spacing:.06em; }
+.fz-posters .card .playdot span::after { content:"Play"; }
+.fz-posters .row[data-row="continue"] .card .playdot span::after { content:"Resume"; }
+.fz-posters .card .playdot span svg { width:18px; height:18px; fill:currentColor; }
+@media (prefers-reduced-motion:no-preference) {
+  .fz-posters .card:is(:hover,:focus-visible) .playdot::before { animation:fz-glint .7s ease-out .05s both; }
+  .fz-posters .card:is(:hover,:focus-visible) .playdot span { animation:fz-chip .2s ease-out both; }
+}
+@keyframes fz-glint { from { left:-40%; opacity:1; } to { left:120%; opacity:1; } }
+@keyframes fz-chip { from { translate:-14px 0; opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .fz-posters .card .label:not(.under) { translate:0 0; transition:opacity .18s; } }
 .fz-posters .card:is(:hover,:focus-visible) .art { outline:none; box-shadow:none; } /* the frame does the outlining */
 .fz-posters.hf-use-cards .card:is(:focus-visible,:hover) .art::before { left:auto; right:10px; top:8px; }
