@@ -1005,22 +1005,50 @@ function arcadeMode(theme, dev, ctx = {}) {
 }
 
 
-// The character select's layouts (login.arena.layout); the last eight show each profile's arcade stats.
+// The character select's layouts (login.arena.layout); the last seven show each profile's arcade stats.
 const SIGNIN_LAYOUTS = [['versus', 'Versus: art and close-up with a bottom roster'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other'],
   ['carousel', '3D carousel: a turning ring of fighters with the chosen one at the front'], ['slices', 'Slanted slices: the full art at the side, close-ups in diagonal strips'],
   ['cpu', 'P1 vs CPU: your fighter against the poster of what you’re in the middle of'], ['dossier', 'Dossier: the full art on the left, the fighter file on the right'],
+  ['license', 'License: the full art on the left, a fighter license on the right'],
   ['comic', 'Comic cover: the full art as the cover star, a fighter file beside it'], ['magazine', 'Magazine cover: the full art as the cover shot, a fighter license beside it']];
 // "Arrange on the preview" is on: the preview's character select pieces can be dragged and resized.
 let arrangeOn = false;
 /** Drag the character select's pieces into place on the preview (saved per layout in login.arena.place). */
 function arrangeTools(theme) {
   const A = theme.login?.arena || {}, lay = A.layout || 'versus', placed = Object.keys(A.place?.[lay] || {});
-  const names = { card: ['dossier', 'comic'].includes(lay) ? 'the file' : lay === 'magazine' ? 'the license' : 'the name card', art: 'the full-length art', cover: 'the cover', poster: 'the CPU poster' };
+  const names = { card: ['dossier', 'comic'].includes(lay) ? 'the file' : ['license', 'magazine'].includes(lay) ? 'the license' : 'the name card', art: 'the full-length art', cover: 'the cover', poster: 'the CPU poster' };
   return html`<h3 class="sub">Arrange by dragging</h3>
     <p class="muted small">Turn this on, then in the preview drag a piece to move it, or drag a corner to make it bigger or smaller. Each layout keeps its own arrangement. It shows on TVs and computers; phones keep the layout’s own arrangement.</p>
     <div class="tools"><button class="btn sm ${arrangeOn ? 'primary' : ''}" data-arrange>${arrangeOn ? 'Done arranging' : 'Arrange on the preview'}</button>
       ${placed.map((k) => html`<button class="btn sm" data-arrange-reset="${k}">Put back ${names[k] || k}</button>`)}
       ${placed.length > 1 ? html`<button class="btn sm" data-arrange-reset="">Put everything back</button>` : ''}</div>`;
+}
+// What the fighter file (Dossier, Comic cover) and the fighter license (License, Magazine cover) say and show.
+function cardEditor(theme, layout) {
+  const F = (k) => `login.arena.file.${k}`, L = (k) => `login.arena.lic.${k}`;
+  if (['dossier', 'comic'].includes(layout)) {
+    return html`<h3 class="sub">Edit the file</h3>
+      ${choose(theme, F('look'), 'Look', [['neon', 'Neon: dark plate with your arcade colours'], ['manila', 'Manila folder: a paper case file with a typed look'], ['glass', 'Glass: frosted, the background shows through']])}
+      ${check(theme, F('number'), 'Show the file number (File 01, File 02…)')}${text(theme, F('label'), 'Line under the name (empty = none)', 'Household roster')}
+      <p class="muted small">Rows on the file:</p><div class="gpt-parts">
+        ${check(theme, F('style'), 'Fighting style')}${check(theme, F('rank'), 'Rank')}${check(theme, F('kos'), 'K.O.s this month')}
+        ${check(theme, F('combo'), 'Best combo')}${check(theme, F('sig'), 'Signature move')}${check(theme, F('stage'), 'Home stage')}</div>
+      ${check(theme, F('stamp'), 'Stamp on the file')}${text(theme, F('stampText'), 'Stamp says', 'Cleared to fight')}
+      <p class="muted small">The close-up on the file follows “Show the close-up” and “Close-up size” (in Colours and sizes, and above).</p>`;
+  }
+  if (['license', 'magazine'].includes(layout)) {
+    return html`<h3 class="sub">Edit the license</h3>
+      ${choose(theme, L('look'), 'Look', [['glass', 'Glass: see-through, with a holographic shine'], ['gold', 'Gold: a champion’s card'], ['dark', 'Dark: matte black with neon trim'], ['white', 'White: a plain photo ID']])}
+      ${text(theme, L('title'), 'Big word at the top', 'HallFlix')}${text(theme, L('subtitle'), 'Words beside it', 'Fighter license')}
+      ${check(theme, L('badge'), 'Class letter (S for Champion down to D for Bronze)')}
+      ${check(theme, L('photo'), 'Photo (the close-up)')}${choose(theme, L('photoSide'), 'Photo on the', [['left', 'Left'], ['right', 'Right']])}
+      ${check(theme, L('ghost'), 'The full-length art faded into the card')}
+      <p class="muted small">Rows on the license:</p><div class="gpt-parts">
+        ${check(theme, L('name'), 'Name')}${check(theme, L('style'), 'Style')}${check(theme, L('rank'), 'Rank')}${check(theme, L('stage'), 'Home stage')}
+        ${check(theme, L('kos'), 'K.O.s this month')}${check(theme, L('combo'), 'Best combo')}${check(theme, L('sig'), 'Signature move')}</div>
+      ${check(theme, L('signature'), 'Signature (the name, handwritten)')}${check(theme, L('barcode'), 'Barcode and card number')}${check(theme, L('holo'), 'Holographic shine')}`;
+  }
+  return '';
 }
 // Each newer layout's own size controls, shown right under the Layout choice.
 function layoutSizes(theme, layout) {
@@ -1033,6 +1061,7 @@ function layoutSizes(theme, layout) {
       ${choose(theme, 'login.arena.cpuReveal', 'Show the CPU poster (what each profile is in the middle of) for', [['open', 'Profiles without a password (others show “?” until signed in)'], ['all', 'Every profile, even ones with a password']])}`,
     dossier: html`${range(theme, 'login.arena.cardSize', 'File card size (%)', 50, 160, 2, 100)}${fig}${cu}`,
     comic: html`${cover}${range(theme, 'login.arena.cardSize', 'File card size (%)', 50, 160, 2, 100)}${cu}`,
+    license: html`${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}${fig}`,
     magazine: html`${cover}${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}`,
   };
   return S[layout] ? html`<h3 class="sub">Sizes for this layout</h3>${S[layout]}<p class="muted small">Each character’s own position, size and zoom (in the cast list below) apply on top.</p>` : '';
@@ -1048,6 +1077,7 @@ function arenaCards(theme, people) {
       ${(A.layout || 'versus') === 'versus' ? bottomRoster(theme) : ''}
       ${layoutSizes(theme, A.layout)}
       ${arrangeTools(theme)}
+      ${cardEditor(theme, A.layout)}
       ${['versus', 'roster'].includes(A.layout || 'versus') ? '' : html`${check(theme, 'login.arena.stats', 'Show each profile’s arcade stats (rank, K.O.s this month, best combo, main genre)')}
         <p class="muted small">This layout draws over your sign-in background without covering it. A profile’s signature move only shows for profiles without a password.</p>`}
       ${text(theme, 'login.arena.title', 'Title at the top', 'CHOOSE YOUR PROFILE')}${image(theme, 'login.arena.titleImage', 'A picture instead of the title (a logo, for example)')}${text(theme, 'login.arena.pinTitle', 'Heading when asking for the PIN', 'ENTER YOUR PIN')}
@@ -1062,16 +1092,16 @@ function arenaCards(theme, people) {
       ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
       ${choose(theme, 'login.arena.figureSide', 'Full-length art on the', [['left', 'Left (close-up on the right)'], ['right', 'Right (close-up on the left)']])}
       ${check(theme, 'login.arena.fullArt', 'Show the full-length art')}${check(theme, 'login.arena.closeup', 'Show the close-up (the framed portrait)')}
-      ${['carousel', 'cpu', 'dossier', 'comic'].includes(A.layout) ? '' : range(theme, 'login.arena.closeupSize', 'Close-up size (%)', 40, 160, 2, 100)}
+      ${['carousel', 'cpu', 'dossier', 'license', 'comic', 'magazine'].includes(A.layout) ? '' : range(theme, 'login.arena.closeupSize', 'Close-up size (%)', 40, 160, 2, 100)}
       <p class="muted small">Every layout shows both pictures: the full-length art and the close-up. Each character’s own position, size and zoom (in the cast list below) apply in all of them.</p>
-      ${['slices', 'cpu', 'dossier'].includes(A.layout) ? '' : range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%): lower lets the background show through', 5, 100, 1, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
+      ${['slices', 'cpu', 'dossier', 'license'].includes(A.layout) ? '' : range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%): lower lets the background show through', 5, 100, 1, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
       ${A.layout === 'roster' ? html`${range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4)}${text(theme, 'login.arena.badge', 'Badge on the chosen tile (empty = none)', 'P1')}
         <p class="muted small">In the roster layout the close-up is not shown: each tile shows the close-up (or the tile picture), so tall pictures fit best. On phones it lays out like Versus.</p>` : ''}</div>
     <div class="card"><h2>Extras</h2>
       <p class="muted small">These work with every layout and draw over the sign-in background without covering it.</p>
       ${range(theme, 'login.arena.timer', 'Select timer (seconds, 0 = off)', 0, 99, 1, 0)}
       <p class="muted small">The timer counts down while nobody touches anything, then picks the profile last used on that device and asks for its password.</p>
-      ${check(theme, 'login.arena.teams', 'Teams: group the tiles under team banners (set each character’s team below; Versus, Roster, 16-bit, P1 vs CPU and Dossier)')}
+      ${check(theme, 'login.arena.teams', 'Teams: group the tiles under team banners (set each character’s team below; Versus, Roster, 16-bit, P1 vs CPU Dossier and License)')}
       ${A.teams ? text(theme, 'login.arena.teamA', 'Team for characters without one', 'Free agents') : ''}
       ${check(theme, 'login.arena.costumes', 'Costumes: ◀ ▶ under the name recolours the chosen fighter (remembered on each device)')}
       ${check(theme, 'login.arena.randomTile', 'Random select tile: a “?” that spins through the profiles and lands on one')}

@@ -73,12 +73,16 @@ const RULES = {
   'login.arena.back': { maxLength: 24 },
   'login.arena.confirm': { maxLength: 24 },
   'login.arena.pinTitle': { maxLength: 40 },
-  'login.arena.layout': { enum: ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'comic', 'magazine'] },
+  'login.arena.layout': { enum: ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine'] },
   // Sizes for the newer layouts (100 = as designed): the carousel's fighters and ring, P1 vs CPU's poster, and the
   // comic or magazine cover and the art inside it.
   'login.arena.ringSize': { min: 50, max: 150 }, 'login.arena.ringSpread': { min: 40, max: 160 }, 'login.arena.cpuPoster': { min: 50, max: 150 },
   'login.arena.coverSize': { min: 50, max: 120 }, 'login.arena.coverArt': { min: 50, max: 200 },
   'login.arena.cardSize': { min: 50, max: 160 }, // the fighter file (Dossier, Comic cover) or license (Magazine cover)
+  // The fighter file (Dossier, Comic cover) and the fighter license (License, Magazine cover): what they say and show.
+  'login.arena.file.look': { enum: ['neon', 'manila', 'glass'] }, 'login.arena.file.label': { maxLength: 40 }, 'login.arena.file.stampText': { maxLength: 24 },
+  'login.arena.lic.look': { enum: ['glass', 'gold', 'dark', 'white'] }, 'login.arena.lic.title': { maxLength: 24 }, 'login.arena.lic.subtitle': { maxLength: 32 },
+  'login.arena.lic.photoSide': { enum: ['left', 'right'] },
   'login.arena.cpuReveal': { enum: ['open', 'all'] }, // P1 vs CPU's poster before sign-in: profiles without a password, or every profile
   'login.arena.timer': { min: 0, max: 99 }, // select timer in seconds (0 = none); counts down while nobody touches anything
   'login.arena.pinPad': { enum: ['keyboard', 'arcade'] },
@@ -237,7 +241,7 @@ const CAST_NUMS = { fullX: [-60, 60], fullY: [-60, 60], fullSize: [30, 200], ful
 const PIC_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
 // Where the character select's pieces sit when arranged by dragging in the Studio's preview, per layout:
 // login.arena.place[layout][piece] = { x, y (% of the screen, top-left corner), s (scale) }.
-const PLACE_LAYOUTS = ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'comic', 'magazine'];
+const PLACE_LAYOUTS = ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine'];
 const PLACE_PIECES = ['card', 'art', 'cover', 'poster'];
 function cleanPlace(place, problems) {
   const out = {};
