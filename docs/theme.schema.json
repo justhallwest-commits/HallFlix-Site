@@ -204,56 +204,6 @@
                   "type": "boolean",
                   "default": true
                 },
-                "presentation": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "style": {
-                      "enum": [
-                        "classic",
-                        "cartridge",
-                        "comic",
-                        "glass",
-                        ""
-                      ],
-                      "default": "cartridge"
-                    },
-                    "depth": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100,
-                      "default": 65
-                    },
-                    "lighting": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100,
-                      "default": 35
-                    },
-                    "logo": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100,
-                      "default": 0
-                    },
-                    "motion": {
-                      "type": "boolean",
-                      "default": true
-                    },
-                    "details": {
-                      "type": "boolean",
-                      "default": true
-                    },
-                    "stages": {
-                      "type": "boolean",
-                      "default": true
-                    },
-                    "mist": {
-                      "type": "boolean",
-                      "default": false
-                    }
-                  }
-                },
                 "posters": {
                   "type": "boolean",
                   "default": true

@@ -159,7 +159,6 @@ export function wireStage(root) {
       if (meter) meter.textContent = number(index + 1);
       root.style.setProperty('--fill', ((index + 1) / n * 100) + '%');
       root.style.setProperty('--sel', String(index));
-      root.style.setProperty('--stage-light', b.style.getPropertyValue('--st-c') || 'var(--fz2)');
       if (b.style.getPropertyValue('--st-bg')) root.style.setProperty('--sel-bg', b.style.getPropertyValue('--st-bg'));
       else root.style.removeProperty('--sel-bg');
       place();

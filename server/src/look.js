@@ -15,7 +15,6 @@ export const DEFAULT_THEME = {
       round: true, hud: true, combo: true, superSkip: true, pause: true, vs: true, ko: true, // in the player
       continue: true, continueSeconds: 10, // the CONTINUE? countdown before the next episode
       select: true, card: true, challenger: true, ladder: true, training: true, signinStats: true, // browsing and profiles
-      presentation: { style: 'cartridge', depth: 65, lighting: 35, logo: 0, motion: true, details: true, stages: true, mist: false },
       posters: true, // poster cards as fighter cards: notched frames, name plates, K.O. stamps
       mainEvent: true, difficulty: true, roulette: true, rowNames: true, stageIntro: true, // Home and browsing
       scores: true, challenges: true, bios: true, changeChar: true, options: true, // people and profiles
@@ -305,7 +304,6 @@ export const validDate = (token) => dayOf(token, 2026) != null;
  * the colour wash and tile videos are already off on TVs unless switched on (tv.*), and stay off.
  */
 export const FAST_TV = {
-  modes: { arcade: { presentation: { motion: false, lighting: 0, logo: 0, mist: false, depth: 0 } } },
   glass: false, // translucent panels make the TV re-blur what's behind them every frame
   glow: 0, focusRing: 'line', atmosphere: 'none',
   tiles3d: { style: 'flat', sway: false, shine: false, video: false },
