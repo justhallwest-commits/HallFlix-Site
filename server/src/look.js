@@ -12,6 +12,9 @@ export const DEFAULT_THEME = {
     arcade: {
       enabled: false,
       profile: true, legend: true, // title pages as a fighter profile; button prompts on TVs
+      // The fighter profile's look: current (stat bars over the backdrop), or a poster edition (coastal, sunset) with the
+      // title's own poster framed on the right; titleArt adds the profile's fighter art beside it, or shows it instead.
+      titleStyle: 'current', titleArt: 'poster',
       round: true, hud: true, combo: true, superSkip: true, pause: true, vs: true, ko: true, // in the player
       continue: true, continueSeconds: 10, // the CONTINUE? countdown before the next episode
       select: true, card: true, challenger: true, ladder: true, training: true, signinStats: true, // browsing and profiles

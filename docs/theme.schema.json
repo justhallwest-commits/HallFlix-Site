@@ -142,6 +142,24 @@
                   "type": "boolean",
                   "default": true
                 },
+                "titleStyle": {
+                  "enum": [
+                    "current",
+                    "coastal",
+                    "sunset",
+                    ""
+                  ],
+                  "default": "current"
+                },
+                "titleArt": {
+                  "enum": [
+                    "poster",
+                    "both",
+                    "fighter",
+                    ""
+                  ],
+                  "default": "poster"
+                },
                 "round": {
                   "type": "boolean",
                   "default": true
