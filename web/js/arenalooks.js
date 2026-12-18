@@ -5,7 +5,7 @@
 //
 // Layouts: carousel (a turning ring of fighters), slices (the full art at the side, close-ups in diagonal strips),
 // cpu (P1 against the poster of what that profile is in the middle of), dossier (the full art, and a fighter file
-// with the close-up), comic (a comic cover with the full art and a corner box; a dossier beside it) and magazine
+// with the close-up), license (the full art, and a fighter license with the close-up as its photo), comic (a comic cover with the full art and a corner box; a dossier beside it) and magazine
 // (a magazine cover with the full art; a fighter license beside it). Versus and Roster are drawn by arena.js.
 // Extras: select timer, teams, costumes, a random-select tile, a locked "new challenger" slot, the home stage,
 // an arcade PIN pad, and a moment after signing in (a VS loading screen or a victory pose).
@@ -13,7 +13,7 @@ import { $, $$, html, raw, api, toast } from './core.js';
 import { announce } from './fight.js';
 import * as feel from './feel.js';
 
-export const LAYOUTS = new Set(['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'comic', 'magazine']);
+export const LAYOUTS = new Set(['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine']);
 /** Layouts where each tile shows the profile's full-length art (the carousel's ring). */
 export const FIGURES = new Set(['carousel']);
 /** Layouts whose tiles show each profile's close-up. */
@@ -22,10 +22,20 @@ export const CLOSEUP_TILES = new Set(['slices']);
 const STATS = new Set(['carousel', 'slices', 'cpu']);
 /** Layouts whose name card is a fighter file (with the close-up). */
 const FILES = new Set(['dossier', 'comic']);
+/** Layouts whose name card is a fighter license (the close-up is its photo). */
+const LICENSES = new Set(['license', 'magazine']);
+// What the file and the license say and show (Studio → Arcade → Sign-in → Edit the file / Edit the license).
+const FILE_DEFAULT = { look: 'neon', number: true, label: 'Household roster', style: true, rank: true, kos: true, combo: true, sig: true, stage: true, stamp: true, stampText: 'Cleared to fight' };
+const LIC_DEFAULT = { look: 'glass', title: 'HallFlix', subtitle: 'Fighter license', badge: true, photo: true, photoSide: 'left', ghost: true, name: true, style: true, rank: true, stage: true, kos: true,
+  combo: false, sig: false, signature: true, barcode: true, holo: true };
+export const fileOf = (A) => ({ ...FILE_DEFAULT, ...(A.file && typeof A.file === 'object' ? A.file : {}) });
+export const licOf = (A) => ({ ...LIC_DEFAULT, ...(A.lic && typeof A.lic === 'object' ? A.lic : {}) });
+/** Attributes for the screen that pick the file's and the license's looks. */
+export const cardLooks = (A) => raw(`data-file="${encodeURIComponent(fileOf(A).look)}" data-lic="${encodeURIComponent(licOf(A).look)}" data-lic-photo="${licOf(A).photoSide === 'right' ? 'right' : 'left'}"`);
 /** Layouts built around a set piece (a comic or magazine cover) with a place for the full art. */
 export const SETS = new Set(['comic', 'magazine']);
 /** Layouts where the tiles are a plain grid or row, so teams can group them. */
-const TEAMS = new Set(['versus', 'roster', 'cpu', 'dossier', 'comic', 'magazine']);
+const TEAMS = new Set(['versus', 'roster', 'cpu', 'dossier', 'license', 'comic', 'magazine']);
 export const teamsOn = (A, layout, roster) => A.teams === true && TEAMS.has(layout) && !(layout === 'versus' && roster);
 
 // A fighting style from the main genre: "Thriller assassin", "Comedy trickster".
@@ -54,19 +64,25 @@ export function extraTiles(A) {
 
 /** Extra pieces inside the name card: the stats line or file, the license, the home stage, the costume switch, the stamp. */
 export function cardExtras(A, layout) {
-  return html`<div class="ar-meta" hidden></div>${layout === 'magazine' ? html`<div class="ar-lic-wrap">${LICENSE}</div>` : ''}<p class="ar-stage" hidden></p>
+  const F = fileOf(A);
+  return html`<div class="ar-meta" hidden></div>${LICENSES.has(layout) ? html`<div class="ar-lic-wrap">${license(licOf(A))}</div>` : ''}<p class="ar-stage" hidden></p>
     ${A.costumes ? html`<div class="ar-costume"><button type="button" data-costume="-1" aria-label="Previous costume">◀</button><span><small>Costume</small><b></b></span><button type="button" data-costume="1" aria-label="Next costume">▶</button></div>` : ''}
-    ${FILES.has(layout) ? html`<span class="ar-stamp" aria-hidden="true">Cleared to fight</span>` : ''}<p class="ar-call" aria-live="polite"></p>`;
+    ${FILES.has(layout) && F.stamp && F.stampText ? html`<span class="ar-stamp" aria-hidden="true">${F.stampText}</span>` : ''}<p class="ar-call" aria-live="polite"></p>`;
 }
 
 // ---------- set pieces ----------
 // A set piece has a place for the full-length art (.ar-slot-full); mountSet moves the screen's own art into it, so
 // every Studio adjustment still applies. Copies of the close-up or full art go where data-copy says (fillCopies),
 // and text marked data-fill is filled in for the chosen profile (fillSet).
-const LICENSE = raw(`<div class="ar-lic"><div class="ar-lic-ghost" data-copy="full"></div><header><b>HallFlix</b><span>Fighter license</span><em>Class <b data-fill="class"></b></em></header>
-  <div class="ar-lic-photo" data-copy="close"></div>
-  <dl class="ar-lic-dl"><dt>Name</dt><dd data-fill="name"></dd><dt>Style</dt><dd data-fill="style"></dd><dt>Rank</dt><dd data-fill="rank"></dd><dt>Home stage</dt><dd data-fill="stage"></dd><dt>K.O.s this month</dt><dd data-fill="kos"></dd></dl>
-  <span class="ar-lic-sig" data-fill="name"></span><span class="ar-lic-no" data-fill="id"></span><i class="ar-lic-bar"></i><i class="ar-lic-holo"></i></div>`);
+const LIC_ROWS = [['name', 'Name'], ['style', 'Style'], ['rank', 'Rank'], ['stage', 'Home stage'], ['kos', 'K.O.s this month'], ['combo', 'Best combo'], ['sig', 'Signature move']];
+/** The fighter license, with only the parts switched on in the Studio (L = licOf(A)). */
+function license(L) {
+  return html`<div class="ar-lic ${L.photo ? '' : 'nophoto'}">${L.ghost ? raw('<div class="ar-lic-ghost" data-copy="full"></div>') : ''}
+    <header><b>${L.title}</b><span>${L.subtitle}</span>${L.badge ? html`<em>Class <b data-fill="class"></b></em>` : ''}</header>
+    ${L.photo ? raw('<div class="ar-lic-photo" data-copy="close"></div>') : ''}
+    <dl class="ar-lic-dl">${LIC_ROWS.filter(([k]) => L[k]).map(([k, label]) => html`<dt>${label}</dt><dd data-fill="${k === 'combo' ? 'comboLine' : k}"></dd>`)}</dl>
+    ${L.signature ? raw('<span class="ar-lic-sig" data-fill="name"></span>') : ''}${L.barcode ? raw('<span class="ar-lic-no" data-fill="id"></span><i class="ar-lic-bar"></i>') : ''}${L.holo ? raw('<i class="ar-lic-holo"></i>') : ''}</div>`;
+}
 const SET_HTML = {
   comic: () => html`<div class="ar-cv"><div class="ar-cv-art ar-slot-full"></div><div class="ar-cv-mast"><b>HallFlix</b><span>Comics</span></div><div class="ar-cv-box" data-copy="close"></div>
     <span class="ar-cv-issue">No. <b data-fill="issue"></b></span><span class="ar-cv-price">25¢</span><span class="ar-cv-burst">First appearance!</span>
@@ -89,7 +105,7 @@ const CLASS = { Champion: 'S', Platinum: 'A', Gold: 'B', Silver: 'C', Bronze: 'D
 /** Fill the set piece's and license's words for profile p (shown as `name`, the i-th profile). */
 export function fillSet(el, p, name, i) {
   const f = p.fighter || {};
-  const v = { name, rank: f.rank || 'Unranked', style: styleOf(p.fighter), kos: String(f.month ?? 0), combo: String(f.combo ?? 0), level: String(f.level || 1),
+  const v = { name, rank: f.rank || 'Unranked', style: styleOf(p.fighter), kos: String(f.month ?? 0), combo: String(f.combo ?? 0), comboLine: `${plural(f.combo || 0, 'episode')} in a row`, level: String(f.level || 1),
     sig: f.signature || (p.fighter && !f.open ? 'Classified' : '—'), stage: f.stage || '—', issue: String(i + 1).padStart(2, '0'), id: `HF-${String(p.id).padStart(4, '0')}`,
     class: CLASS[(f.rank || '').split(' ')[0]] || 'D', month: new Date().toLocaleString(undefined, { month: 'long', year: 'numeric' }) };
   for (const n of $$('[data-fill]', el)) n.textContent = v[n.dataset.fill] ?? '';
@@ -125,11 +141,12 @@ export function fillInfo(el, p, A, layout) {
   if (meta) {
     if (FILES.has(layout)) {
       const bar = Math.min(100, ((f?.month || 0) / 30) * 100);
-      meta.innerHTML = String(html`<small class="ar-file-no">File ${String((+$('.ar-tile.on', el)?.dataset.i || 0) + 1).padStart(2, '0')} · Household roster</small>
-        <dl><dt>Fighting style</dt><dd>${f?.genre || '—'}</dd><dt>Rank</dt><dd class="gold">${f?.rank || 'Unranked'}</dd>
-        <dt>K.O.s this month</dt><dd><i class="ar-bar-meter"><i style="width:${bar}%"></i></i>${f?.month ?? 0}</dd>
-        <dt>Best combo</dt><dd>${plural(f?.combo || 0, 'episode')} in a row</dd>
-        <dt>Signature move</dt><dd>${f?.signature || (f && !f.open ? 'Classified' : '—')}</dd><dt>Home stage</dt><dd>${f?.stage || '—'}</dd></dl>`);
+      const F = fileOf(A), n = String((+$('.ar-tile.on', el)?.dataset.i || 0) + 1).padStart(2, '0');
+      const rows = [['style', 'Fighting style', f?.genre || '—'], ['rank', 'Rank', f?.rank || 'Unranked', 'gold'],
+        ['kos', 'K.O.s this month', html`<i class="ar-bar-meter"><i style="width:${bar}%"></i></i>${f?.month ?? 0}`], ['combo', 'Best combo', `${plural(f?.combo || 0, 'episode')} in a row`],
+        ['sig', 'Signature move', f?.signature || (f && !f.open ? 'Classified' : '—')], ['stage', 'Home stage', f?.stage || '—']].filter(([k]) => F[k]);
+      const line = [F.number ? `File ${n}` : '', F.label].filter(Boolean).join(' · ');
+      meta.innerHTML = String(html`${line ? html`<small class="ar-file-no">${line}</small>` : ''}${rows.length ? html`<dl>${rows.map(([, dt, dd, cls]) => html`<dt>${dt}</dt><dd class="${cls || ''}">${dd}</dd>`)}</dl>` : ''}`);
       meta.hidden = false;
     } else if (STATS.has(layout) && f) {
       meta.innerHTML = String(html`<small class="ar-style">${styleOf(f)}</small><span class="ar-line">${f.rank} · ${plural(f.month, 'K.O.')} this month · best combo ${f.combo}</span>`);
@@ -278,7 +295,7 @@ export async function outro(kind, a) {
 // for TV and computer screens; phones keep each layout's own arrangement.
 const PIECES = { card: ':scope > .ar-card', art: ':scope > .ar-figure', cover: ':scope > .ar-set', poster: ':scope > .ar-cpu' };
 const PIECE_NAMES = { card: 'Name card', art: 'Full-length art', cover: 'Cover', poster: 'CPU poster' };
-const cardName = (layout) => (layout === 'magazine' ? 'License' : ['dossier', 'comic'].includes(layout) ? 'File' : 'Name card');
+const cardName = (layout) => (LICENSES.has(layout) ? 'License' : ['dossier', 'comic'].includes(layout) ? 'File' : 'Name card');
 /** Put each arranged piece where the Studio placed it. */
 export function applyPlace(el, A) {
   const P = A.place?.[el.dataset.layout] || {};

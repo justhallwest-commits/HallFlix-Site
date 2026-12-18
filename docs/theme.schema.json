@@ -960,6 +960,149 @@
                 "place": {
                   "type": "object"
                 },
+                "file": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "look": {
+                      "enum": [
+                        "neon",
+                        "manila",
+                        "glass",
+                        ""
+                      ],
+                      "default": "neon"
+                    },
+                    "number": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "default": "Household roster"
+                    },
+                    "style": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "rank": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "kos": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "combo": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "sig": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "stage": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "stamp": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "stampText": {
+                      "type": "string",
+                      "maxLength": 24,
+                      "default": "Cleared to fight"
+                    }
+                  }
+                },
+                "lic": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "look": {
+                      "enum": [
+                        "glass",
+                        "gold",
+                        "dark",
+                        "white",
+                        ""
+                      ],
+                      "default": "glass"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 24,
+                      "default": "HallFlix"
+                    },
+                    "subtitle": {
+                      "type": "string",
+                      "maxLength": 32,
+                      "default": "Fighter license"
+                    },
+                    "badge": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "photo": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "photoSide": {
+                      "enum": [
+                        "left",
+                        "right",
+                        ""
+                      ],
+                      "default": "left"
+                    },
+                    "ghost": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "name": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "style": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "rank": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "stage": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "kos": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "combo": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "sig": {
+                      "type": "boolean",
+                      "default": false
+                    },
+                    "signature": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "barcode": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "holo": {
+                      "type": "boolean",
+                      "default": true
+                    }
+                  }
+                },
                 "figureSide": {
                   "enum": [
                     "left",
@@ -1014,6 +1157,7 @@
                     "slices",
                     "cpu",
                     "dossier",
+                    "license",
                     "comic",
                     "magazine",
                     ""

@@ -160,7 +160,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     const teamOf = (i) => (A.cast[profiles[i].id] || A.cast[String(profiles[i].id)] || {}).team || A.teamA || 'Free agents';
     if (teams) { const names = [...new Set(order.map(teamOf))]; order.sort((x, y) => names.indexOf(teamOf(x)) - names.indexOf(teamOf(y)) || x - y); }
     const setPiece = looks.SETS.has(layout);
-    app.innerHTML = String(html`<div class="login arena ${teams ? 'ar-teams' : ''} ${A.closeup === false ? 'ar-noclose' : ''} ${A.fullArt === false ? 'ar-nofull' : ''} ${setPiece ? 'ar-setlook' : ''}" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${layout}">
+    app.innerHTML = String(html`<div class="login arena ${teams ? 'ar-teams' : ''} ${A.closeup === false ? 'ar-noclose' : ''} ${A.fullArt === false ? 'ar-nofull' : ''} ${setPiece ? 'ar-setlook' : ''}" data-side="${A.figureSide === 'right' ? 'right' : 'left'}" data-layout="${layout}" ${looks.cardLooks(A)}>
       ${(themeNow()?.login?.logoPlace === 'corner') ? html`<img class="ar-logo" src="${tvSrc(themeNow()?.login?.logo) || logoUrl()}" alt="">` : ''}
       <header class="ar-head" ${A.header === false ? raw('hidden') : ''}>${A.headerImage ? html`<img class="ar-skin" src="${tvSrc(A.headerImage)}" alt="">` : html`<i class="ar-plate"></i>`}
         <i class="ar-chev l"></i>${A.titleImage ? html`<img class="ar-title-img" src="${tvSrc(A.titleImage)}" alt="">` : ''}<h1 ${A.titleImage ? raw('hidden') : ''}></h1><i class="ar-chev r"></i></header>
