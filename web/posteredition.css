@@ -228,3 +228,111 @@
   #overlay .sheet[data-title-style] .stabs { gap: 0 22px; transform: none; padding: 0 12px; }
   #overlay .sheet[data-title-style] .episodes .ep-wrap { flex-basis: 78%; min-width: 0; }
 }
+
+/* =====================================================================================================================
+   City Art (titleStyle 'city'): a painted city scene (or the title's own backdrop) behind the poster edition. Indigo
+   backing #0C1023, ivory #FFF2D8, gold #FFBE49, cyan #22F9EB for focus and progress, red #FF2569 for impact. The scene
+   is its own layer (.pe-scene), the indigo gradient its own (.pe-paint), the poster stands on a lit base.
+   ===================================================================================================================== */
+#overlay .sheet[data-title-style="city"] {
+  --pe-surface: #0c1023; --pe-ink: #fff2d8; --pe-accent: #ff2569; --pe-progress: #22f9eb; --pe-focus: #22f9eb;
+  --pe-primary: #ffbe49; --pe-primary-text: #1a1200; --pe-frame: #1a1530; --pe-rim: #ffbe49; --pe-lip: #0a0818; --pe-matte: #0c1023;
+  --pe-label: #0c1023e0; --pe-track: #fff2d826; --pe-edge-a: #f2c06a; --pe-edge-b: #b87a30; --pe-edge-c: #5e3a12;
+  --bg: #0c1023; --bg-rgb: 12, 16, 35; --surface: #161b36; --text: #fff2d8; --text-rgb: 255, 242, 216; --muted: #b8b3c9;
+  --accent: #22f9eb; --accent-rgb: 34, 249, 235;
+}
+#overlay .sheet[data-title-style="city"] .top { grid-template-columns: minmax(0, 45%) minmax(0, 1fr) minmax(0, 30%); background-position: center; }
+#overlay .sheet[data-title-style="city"] .top.has-scene { background-image: none !important; background-color: #0c1023; }
+#overlay .sheet[data-title-style="city"] .top:not([style*="background-image"]):not(.has-scene) { background-image: linear-gradient(160deg, #1a1f4a, #3a1d52 55%, #c2415a); }
+#overlay .sheet[data-title-style="city"] .top .in { grid-column: 1; }
+#overlay .sheet[data-title-style="city"] .pe-art { grid-column: 3; }
+#overlay .sheet[data-title-style="city"] .pe-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+#overlay .sheet[data-title-style="city"] .pe-scene i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 0.35s ease-out; }
+#overlay .sheet[data-title-style="city"] .pe-scene i.lit { opacity: 1; }
+#overlay .sheet[data-title-style="city"] .pe-paint { background: linear-gradient(90deg, #0c1023f0 0, #0c1023c7 24%, #0c102370 46%, #0c102300 70%); }
+#overlay .sheet[data-title-style="city"] .pe-paint::after { height: 26%; }
+
+/* Brand and the scene's name. */
+#overlay .sheet[data-title-style="city"] .pe-brand img { height: clamp(18px, 2vw, 30px); }
+#overlay .sheet[data-title-style="city"] .pe-scene-name { display: inline-block; vertical-align: top; margin: 0.5em 0 0 clamp(30px, 9vw, 180px); font: 600 clamp(10px, 0.85vw, 15px) ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  letter-spacing: 0.16em; text-transform: uppercase; color: #22f9eb; white-space: pre; }
+
+/* The title: block (heavy gold italic, red extrusion) or script (ivory brush); red speed streaks behind either. */
+#overlay .sheet[data-title-style="city"] .top .in > h1 { isolation: isolate; }
+#overlay .sheet[data-title-style="city"] .top .in > h1::before { content: ""; position: absolute; z-index: -1; left: -40%; right: -16%; top: 18%; bottom: 2%; transform: skewX(-30deg) rotate(-7deg);
+  background: repeating-linear-gradient(180deg, #ff2569 0 7%, transparent 7% 16%, #c8102e 16% 20%, transparent 20% 31%); opacity: 0.85;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 72%, transparent); }
+#overlay .sheet[data-title-style="city"][data-city-type="block"] .top .in > h1 { font: italic 900 clamp(48px, 6.8vw, 132px)/0.88 var(--font-display); text-transform: uppercase; text-shadow: none; color: #ffbe49; }
+#overlay .sheet[data-title-style="city"][data-city-type="block"] .top .in > h1 .pe-t { background: linear-gradient(180deg, #fff6c4, #ffd76a 38%, #ffbe49 60%, #ff9a2e);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  filter: drop-shadow(3px 4px 0 #d3122f) drop-shadow(2px 2px 0 #6d0a1c) drop-shadow(0 10px 16px #0009); }
+#overlay .sheet[data-title-style="city"][data-city-type="script"] .top .in > h1 { font: italic 400 clamp(56px, 7.2vw, 140px)/1.02 'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', cursive;
+  text-transform: none; letter-spacing: 0; color: #fff2d8; text-shadow: 3px 4px 0 #d3122f, 6px 8px 0 #6d0a1c80, 0 10px 18px #0009; }
+
+#overlay .sheet[data-title-style="city"] .topmeta .meta > span + span::before { content: "/"; }
+/* Stat plates: dark, with gold, cyan and red values and meters; they rise in (240 ms). */
+#overlay .sheet[data-title-style="city"] .fz-stat { color: #fff2d8; background: linear-gradient(180deg, #252a4a, #111529); box-shadow: inset 0 0 0 1px #ffffff2e, inset 0 1px 0 #ffffff40, 0 4px 0 #05060f, 0 8px 16px #0009; }
+#overlay .sheet[data-title-style="city"] .fz-stat.gold { --pe-bar: #ffbe49; } #overlay .sheet[data-title-style="city"] .fz-stat.gold em { color: #ffbe49; }
+#overlay .sheet[data-title-style="city"] .fz-stat.cyan { --pe-bar: #22f9eb; } #overlay .sheet[data-title-style="city"] .fz-stat.cyan em { color: #22f9eb; }
+#overlay .sheet[data-title-style="city"] .fz-stat.green { --pe-bar: #ff2569; } #overlay .sheet[data-title-style="city"] .fz-stat.green em { color: #ff2569; }
+/* Continue / Play: red with block lettering, gold with script (as in the scenes); My List a dark plate. */
+#overlay .sheet[data-title-style="city"] .playbig { color: #fff; background: linear-gradient(180deg, #ff6a45, #f0302c 48%, #b5121f); box-shadow: inset 0 1px 0 #ffffff70, 0 5px 0 #4d0610, 0 0 20px #ff256955, 0 12px 20px #0009; }
+#overlay .sheet[data-title-style="city"][data-city-type="script"] .playbig { color: #1a1200; background: linear-gradient(180deg, #ffe39a, #ffbe49 50%, #f0961a); box-shadow: inset 0 1px 0 #fffa, 0 5px 0 #6b3f05, 0 0 22px #ffbe4966, 0 12px 20px #0009; }
+#overlay .sheet[data-title-style="city"] .actions > [data-list] { color: #fff2d8; border: 0; background: linear-gradient(180deg, #2a2f50, #12162b); box-shadow: inset 0 0 0 1px #ffffff38, inset 0 1px 0 #ffffff4d, 0 4px 0 #05060f, 0 10px 18px #0009; }
+#overlay .sheet[data-title-style="city"] .actions > .btn:not(.playbig):not([data-list]) { color: #fff2d8; background: #12162bcc; border-color: #ffffff33; }
+@media (prefers-reduced-motion: no-preference) {
+  #overlay .sheet[data-title-style="city"] .fz-stats { animation: pe-rise 0.24s ease-out 0.08s both; }
+}
+@keyframes pe-rise { from { opacity: 0; translate: 0 10px; } }
+
+/* The poster on a lit stand: a gold-rimmed board (slanted unless Poster angle is flat) over an elliptical base with
+   cyan rings; it eases in from an angle (450 ms) and leans a little toward the pointer. */
+#overlay .sheet[data-title-style="city"] .pe-art { --pe-h: min(49vh, 38vw, 560px); --pe-ry: -12deg; --pe-rx: 2deg; place-items: start center; padding-top: 1vh; perspective: 1400px; perspective-origin: 110% 40%; }
+#overlay .sheet[data-title-style="city"] .pe-art[data-angle="flat"] { --pe-ry: 0deg; --pe-rx: 0deg; }
+#overlay .sheet[data-title-style="city"] .pe-art[data-angle] .pe-frame { height: var(--pe-h); -webkit-box-reflect: none; transition: transform 0.2s ease-out;
+  transform: rotateY(calc(var(--pe-ry) + var(--pe-tx, 0deg))) rotateX(calc(var(--pe-rx) + var(--pe-ty, 0deg)));
+  box-shadow: 0 0 0 2px #ffbe49, 0 0 0 7px #1a1530, 0 0 0 8.5px #ffbe4999, 5px 2px 0 7px var(--pe-edge-a), 10px 4px 0 7px var(--pe-edge-a), 14px 6px 0 7px var(--pe-edge-b), 17px 7px 0 7px var(--pe-edge-c),
+    0 0 28px 6px #ffbe4933, -14px 22px 34px #000a; }
+#overlay .sheet[data-title-style="city"] .pe-art[data-angle] .pe-frame::before { display: none; }
+#overlay .sheet[data-title-style="city"] .pe-art::after { content: ""; position: absolute; z-index: 0; left: 50%; translate: -50% 0; top: calc(1vh + var(--pe-h) - 2.4vh);
+  width: calc(var(--pe-h) * 0.98); height: calc(var(--pe-h) * 0.15); border-radius: 50%;
+  background: radial-gradient(ellipse at center, #1e2546 0 50%, #0e1228 72%);
+  box-shadow: 0 0 0 2px #22f9eb99, 0 7px 0 #141a36, 0 7px 0 2px #22f9eb5c, 0 14px 0 #0c1023, 0 14px 0 2px #22f9eb33, 0 0 34px 4px #22f9eb40, 0 24px 30px #000a; }
+#overlay .sheet[data-title-style="city"] .pe-art.fighter::after { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #overlay .sheet[data-title-style="city"] .pe-art[data-angle] .pe-frame { animation: pe-ease 0.45s cubic-bezier(.2, .8, .2, 1) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { #overlay .sheet[data-title-style="city"] .pe-art[data-angle] .pe-frame { transition: none; } #overlay .sheet[data-title-style="city"] .pe-scene i { transition: none; } }
+@keyframes pe-ease { from { transform: rotateY(-30deg) rotateX(3deg) translateX(30px); opacity: 0.2; } }
+
+/* The tabs with the season count on the right; episode cards slanted, the next one framed gold, a focused one lifted. */
+#overlay .sheet[data-title-style="city"] .stabs { border-bottom: 1px solid #fff2d82e; align-items: center; }
+#overlay .sheet[data-title-style="city"] .stabs .pe-count { margin-left: auto; font: 600 clamp(10px, 0.85vw, 15px) ui-monospace, 'Cascadia Mono', Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: #fff2d8b3; white-space: pre; }
+#overlay .sheet[data-title-style="city"] .episodes .ep-wrap { transition: translate 0.2s ease-out, filter 0.2s; }
+#overlay .sheet[data-title-style="city"] .episodes .ep-wrap:is(:hover, :focus-within) { translate: 0 -8px; filter: drop-shadow(0 0 12px #22f9eb80); }
+#overlay .sheet[data-title-style="city"] .episodes .episode { background: #161b36; box-shadow: inset 0 0 0 2px #fff2d84d; }
+#overlay .sheet[data-title-style="city"] .episodes .ep-wrap:has(.upnext-tag) .episode { box-shadow: inset 0 0 0 3px #ffbe49; }
+#overlay .sheet[data-title-style="city"] .episodes .ep-wrap:has(.upnext-tag) { filter: drop-shadow(0 0 12px #ffbe4980); }
+#overlay .sheet[data-title-style="city"] .episodes .episode:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #22f9eb; }
+#overlay .sheet[data-title-style="city"] .episodes .episode .n { color: #ffbe49; }
+#overlay .sheet[data-title-style="city"] .episodes .episode > div:last-child { background: linear-gradient(transparent, #0c1023eb 45%); padding-top: 1.4em; }
+@media (prefers-reduced-motion: reduce) { #overlay .sheet[data-title-style="city"] .episodes .ep-wrap { transition: none; translate: none !important; } }
+
+/* Tablets: the poster shrinks before the controls. */
+@media (max-width: 1100px) {
+  #overlay .sheet[data-title-style="city"] .top { grid-template-columns: minmax(0, 56%) minmax(0, 1fr) minmax(0, 32%); }
+  #overlay .sheet[data-title-style="city"] .pe-art { --pe-h: min(44vh, 46vw); }
+}
+/* Phones: a shallow scene banner, the whole poster on its stand, then the title, controls and swipeable episodes. */
+@media (max-width: 760px) {
+  #overlay .sheet[data-title-style="city"] .top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "art" "title" "meta" "stats" "actions"; padding-top: 52px; }
+  #overlay .sheet[data-title-style="city"] .pe-art { grid-column: auto; --pe-h: min(40vh, 62vw); padding: 4px 0 calc(var(--pe-h) * 0.12); justify-self: center; }
+  #overlay .sheet[data-title-style="city"] .pe-art .pe-frame { width: auto; }
+  #overlay .sheet[data-title-style="city"] .pe-art::after { top: calc(4px + var(--pe-h) - 2vh); }
+  #overlay .sheet[data-title-style="city"] .pe-scene { bottom: auto; height: 50vh; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  #overlay .sheet[data-title-style="city"] .pe-paint { background: linear-gradient(180deg, #0c102359, #0c102300 22%, #0c1023 50vh); }
+  #overlay .sheet[data-title-style="city"] .pe-scene-name { grid-area: brand; justify-self: end; align-self: center; margin: 0; }
+  #overlay .sheet[data-title-style="city"] .top .in > h1 { font-size: clamp(38px, 11vw, 66px); justify-self: start; }
+  #overlay .sheet[data-title-style="city"] .top .in > :is(h1, .logo-art) { align-self: start; }
+  #overlay .sheet[data-title-style="city"] .stabs .pe-count { display: none; }
+}

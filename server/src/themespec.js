@@ -83,7 +83,9 @@ const RULES = {
   'login.arena.file.look': { enum: ['neon', 'manila', 'glass'] }, 'login.arena.file.label': { maxLength: 40 }, 'login.arena.file.stampText': { maxLength: 24 },
   'login.arena.lic.look': { enum: ['glass', 'gold', 'dark', 'white'] }, 'login.arena.lic.title': { maxLength: 24 }, 'login.arena.lic.subtitle': { maxLength: 32 },
   'login.arena.lic.photoSide': { enum: ['left', 'right'] },
-  'modes.arcade.titleStyle': { enum: ['current', 'coastal', 'sunset'] }, 'modes.arcade.titleArt': { enum: ['poster', 'both', 'fighter'] }, 'modes.arcade.posterAngle': { enum: ['slant', 'flat'] },
+  'modes.arcade.titleStyle': { enum: ['current', 'coastal', 'sunset', 'city'] },
+  'modes.arcade.scene': { enum: ['auto', 'la-morning', 'la-midday', 'la-golden', 'la-ridge', 'la-twilight', 'memphis', 'backdrop'] },
+  'modes.arcade.cityType': { enum: ['scene', 'block', 'script'] }, 'modes.arcade.titleArt': { enum: ['poster', 'both', 'fighter'] }, 'modes.arcade.posterAngle': { enum: ['slant', 'flat'] },
   'login.arena.cpuReveal': { enum: ['open', 'all'] }, // P1 vs CPU's poster before sign-in: profiles without a password, or every profile
   'login.arena.timer': { min: 0, max: 99 }, // select timer in seconds (0 = none); counts down while nobody touches anything
   'login.arena.pinPad': { enum: ['keyboard', 'arcade'] },

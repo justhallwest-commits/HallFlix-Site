@@ -239,7 +239,7 @@ export function profile(o, d, { pct = 0 } = {}) {
   const label = $('.playbig > span', sheet);
   const first = label?.firstChild;
   const style = arcade().titleStyle;
-  if (style === 'coastal' || style === 'sunset') posterEdition(sheet, d, style, { pct, label });
+  if (style === 'coastal' || style === 'sunset' || style === 'city') posterEdition(sheet, d, style, { pct, label });
   else if (first?.nodeType === 3) first.textContent = first.textContent.replace(/^Play\b/, 'Fight').replace(/^Resume\b/, 'Continue');
   const tab = $('[data-stab="episodes"]', sheet);
   if (tab) tab.textContent = 'Move list';
@@ -286,6 +286,7 @@ function posterEdition(sheet, d, style, { pct, label }) {
     if (img.complete && !img.naturalWidth) bad();
   }
   if ($('.pe-fighter', top)) $('.pe-fighter', top).onerror = (e) => e.target.remove();
+  if (style === 'city') cityArt(sheet, d);
   // The tabs and their panes come straight after the header, as the rail; the overview, ratings and cast follow.
   const body = $('.body', sheet), stabs = $('.stabs', sheet);
   if (body && stabs) {
@@ -304,6 +305,73 @@ function posterEdition(sheet, d, style, { pct, label }) {
       panes.push(pane);
     }
     body.prepend(stabs, ...panes);
+  }
+}
+
+// ---------- title pages: City Art (a painted city scene behind the poster edition) ----------
+// Six painted scenes, picked by the viewer's own clock (auto) or by name. A backdrop chosen in Artwork Studio always
+// wins; if a scene fails to load the title's backdrop (then the site background) stays. The picture is decoded before
+// it fades in (350 ms), only the size the screen needs is loaded, and auto re-checks the clock while the page is open.
+export const SCENES = [
+  { id: 'la-morning', name: 'Downtown AM', from: 6, to: 11, type: 'block' },
+  { id: 'la-midday', name: 'Hollywood Midday', from: 11, to: 16, type: 'script' },
+  { id: 'la-golden', name: 'Golden Hour', from: 16, to: 17, type: 'block' },
+  { id: 'la-ridge', name: 'Sunset Ridge', from: 17, to: 19, type: 'block' },
+  { id: 'la-twilight', name: 'Hollywood Dusk', from: 19, to: 20, type: 'block' },
+  { id: 'memphis', name: 'Memphis', from: 20, to: 6, type: 'script' },
+];
+export function sceneFor(choice, hour = new Date().getHours()) {
+  if (choice && choice !== 'auto') return SCENES.find((s) => s.id === choice) || null;
+  return SCENES.find((s) => (s.from < s.to ? hour >= s.from && hour < s.to : hour >= s.from || hour < s.to)) || SCENES[0];
+}
+const sceneSrc = (s) => `/arcade/scenes/${s.id}-${Math.min(innerWidth, 1920) * (devicePixelRatio || 1) > 1100 ? 1672 : 960}.webp`;
+function cityArt(sheet, d) {
+  const top = $('.top', sheet), A = arcade();
+  const lettering = (s) => (A.cityType === 'block' || A.cityType === 'script' ? A.cityType : s?.type || 'block');
+  const own = d.backdropChosen || A.scene === 'backdrop';
+  sheet.dataset.cityType = lettering(own ? null : sceneFor(A.scene));
+  // The lettering sits on its own layer, so the red speed streaks can run behind it.
+  const h1 = $('.top .in > h1', sheet);
+  if (h1 && !$('.pe-t', h1)) { const t = document.createElement('span'); t.className = 'pe-t'; t.append(...h1.childNodes); h1.append(t); }
+  // The season and episode count on the right of the tabs, from the real seasons.
+  const stabs = $('.stabs', sheet), season = d.seasons?.find((s) => s.number > 0) || d.seasons?.[0];
+  if (stabs && season && !$('.pe-count', stabs)) stabs.insertAdjacentHTML('beforeend', String(html`<span class="pe-count" aria-hidden="true">Season ${two(season.number)}  /  ${two(season.episodes.length)} episodes</span>`));
+  // A gentle tilt of the poster toward the pointer (under 6°), never with reduced motion, touch or a TV remote.
+  const art = $('.pe-art', top);
+  if (art && matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+    top.addEventListener('pointermove', (e) => { const r = top.getBoundingClientRect(); art.style.setProperty('--pe-tx', `${(((e.clientX - r.left) / r.width) - 0.5) * 8}deg`); art.style.setProperty('--pe-ty', `${(0.5 - ((e.clientY - r.top) / r.height)) * 5}deg`); });
+    top.addEventListener('pointerleave', () => { art.style.removeProperty('--pe-tx'); art.style.removeProperty('--pe-ty'); });
+  }
+  if (own) return; // the title's own backdrop stays, as it is
+  top.insertAdjacentHTML('afterbegin', '<div class="pe-scene" aria-hidden="true"></div>');
+  const layer = $('.pe-scene', top), brand = $('.pe-brand', sheet);
+  let shown = null;
+  const show = (s) => {
+    if (!s || s.id === shown?.id) return;
+    const img = new Image();
+    img.src = sceneSrc(s);
+    (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; })).then(() => {
+      if (!sheet.isConnected) return;
+      const pic = document.createElement('i');
+      pic.style.backgroundImage = `url("${img.src}")`;
+      layer.append(pic);
+      requestAnimationFrame(() => pic.classList.add('lit'));
+      setTimeout(() => [...layer.children].slice(0, -1).forEach((x) => x.remove()), 400);
+      top.classList.add('has-scene');
+      sheet.dataset.cityType = lettering(s);
+      shown = s;
+      const n = SCENES.indexOf(s) + 1;
+      $('.pe-scene-name', sheet)?.remove();
+      brand?.insertAdjacentHTML('afterend', String(html`<span class="pe-scene-name" aria-hidden="true">${two(n)}  /  ${s.name}</span>`));
+    }).catch(() => {}); // the title's backdrop (or the site background) simply stays
+  };
+  show(sceneFor(A.scene));
+  if (A.scene === 'auto') {
+    const t = setInterval(() => {
+      if (!sheet.isConnected) return clearInterval(t);
+      if (document.hidden || document.querySelector('#player:not([hidden])')) return; // nothing while hidden or playing
+      show(sceneFor('auto'));
+    }, 60000);
   }
 }
 

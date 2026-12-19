@@ -944,11 +944,17 @@ function arcadeMode(theme, dev, ctx = {}) {
       <h3 class="sub">Title page style</h3>
       ${choose(theme, A_('titleStyle'), 'Style', [['current', 'Current Arcade: stat bars over the backdrop'],
         ['coastal', 'Coastal Rush: ivory paper, navy lettering, coral and teal, with the poster framed on the right'],
-        ['sunset', 'City Sunset: indigo and magenta, smoked-glass plates, with the poster framed on the right']])}
+        ['sunset', 'City Sunset: indigo and magenta, smoked-glass plates, with the poster framed on the right'],
+        ['city', 'City Art: a painted city scene behind the title, the poster on a lit stand']])}
+      ${theme.modes?.arcade?.titleStyle === 'city' ? html`
+        ${choose(theme, A_('scene'), 'City scene', [['auto', 'Auto: by the time of day'], ['la-morning', 'Downtown AM'], ['la-midday', 'Hollywood Midday'],
+          ['la-golden', 'Golden Hour'], ['la-ridge', 'Sunset Ridge'], ['la-twilight', 'Hollywood Dusk'], ['memphis', 'Memphis: Beale Street'], ['backdrop', 'The title’s own backdrop']])}
+        ${choose(theme, A_('cityType'), 'Title lettering', [['scene', 'Follow the scene (script for Midday and Memphis, block for the rest)'], ['block', 'Block: heavy gold italic'], ['script', 'Script: ivory brush script']])}
+        <p class="muted small">Auto: Downtown AM 6–11, Hollywood Midday 11–4, Golden Hour 4–5, Sunset Ridge 5–7, Hollywood Dusk 7–8, Memphis 8 at night to 6, by each viewer’s own clock. A title with a backdrop you chose in Artwork Studio always shows that instead; an uploaded title logo is always used.</p>` : ''}
       ${choose(theme, A_('titleArt'), 'Right side shows', [['poster', 'The title’s own poster'], ['both', 'The poster, with the profile’s fighter art beside it'],
         ['fighter', 'The profile’s fighter art instead of the poster']])}
       ${choose(theme, A_('posterAngle'), 'Poster angle', [['slant', 'Slanted 3D: turned toward the title, with a thick edge and a floor reflection'], ['flat', 'Flat: straight on']])}
-      <p class="muted small">Coastal Rush and City Sunset are for movies and shows, and need Fighter profile on. The poster is the one HallFlix already has for the title, shown whole and untouched; your backdrop and title logo stay as they are. Fighter art is each profile’s full-length picture from Sign-in → Characters (a profile without one just shows the poster).</p>
+      <p class="muted small">Coastal Rush, City Sunset and City Art are for movies and shows, and need Fighter profile on. The poster is the one HallFlix already has for the title, shown whole and untouched; your backdrop and title logo stay as they are. Fighter art is each profile’s full-length picture from Sign-in → Characters (a profile without one just shows the poster).</p>
       <button class="btn sm" data-pv-title>Preview a title page</button></div>
     <div class="card"><h2>In the player</h2><div class="gpt-parts">
       ${part('vs', 'VS screen', 'You against the title while it gets ready')}
@@ -1517,6 +1523,7 @@ pages.look = async (main, sub = '', opts = {}) => {
   });
   // On the Sign-in page tab, some choices show or hide others (panel strength, how dark, where to blur).
   box.addEventListener('change', (e) => { if (showsSignin() && e.target.matches('select[data-path^="login."], [data-path="login.focusBlur"]')) draw(); });
+  box.addEventListener('change', (e) => { if (e.target.matches('[data-path="modes.arcade.titleStyle"]')) draw(); }); // City Art shows its own scene choices
   // Title screen: while it is being changed, the preview shows the "Title screen" page; pieces dragged there are saved here.
   const showTitlePage = () => {
     const sel = $('[data-pv-go]', main);
