@@ -941,6 +941,14 @@ function arcadeMode(theme, dev, ctx = {}) {
     watching: () => html`<div class="card"><h2>Title pages</h2><div class="gpt-parts">
       ${part('profile', 'Fighter profile', 'Stat bars (rating, how far you’ve got, length), Fight instead of Play, and episodes as a Move list stamped K.O.')}
       ${part('legend', 'Button prompts on TVs', 'OK, Back and Move list along the bottom, like a game’s controls')}</div>
+      <h3 class="sub">Title page style</h3>
+      ${choose(theme, A_('titleStyle'), 'Style', [['current', 'Current Arcade: stat bars over the backdrop'],
+        ['coastal', 'Coastal Rush: ivory paper, navy lettering, coral and teal, with the poster framed on the right'],
+        ['sunset', 'City Sunset: indigo and magenta, smoked-glass plates, with the poster framed on the right']])}
+      ${choose(theme, A_('titleArt'), 'Right side shows', [['poster', 'The title’s own poster'], ['both', 'The poster, with the profile’s fighter art beside it'],
+        ['fighter', 'The profile’s fighter art instead of the poster']])}
+      ${choose(theme, A_('posterAngle'), 'Poster angle', [['slant', 'Slanted 3D: turned toward the title, with a thick edge and a floor reflection'], ['flat', 'Flat: straight on']])}
+      <p class="muted small">Coastal Rush and City Sunset are for movies and shows, and need Fighter profile on. The poster is the one HallFlix already has for the title, shown whole and untouched; your backdrop and title logo stay as they are. Fighter art is each profile’s full-length picture from Sign-in → Characters (a profile without one just shows the poster).</p>
       <button class="btn sm" data-pv-title>Preview a title page</button></div>
     <div class="card"><h2>In the player</h2><div class="gpt-parts">
       ${part('vs', 'VS screen', 'You against the title while it gets ready')}
@@ -950,7 +958,7 @@ function arcadeMode(theme, dev, ctx = {}) {
       ${part('superSkip', 'Super move: Skip intro', 'The Skip intro button fills like a super meter')}
       ${part('pause', 'Pause screen', 'Resume, Move list, Subtitles, Settings and Quit')}
       ${part('ko', 'K.O. splash', 'K.O. as a title ends; Perfect when nothing was skipped; Season clear after a season’s last episode')}
-      ${part('continue', 'CONTINUE? countdown', 'Instead of the small Up next box: Insert coin to play now, or Game over')}</div>
+      ${part('continue', 'CONTINUE? countdown', 'Instead of the small Up next box: a stopwatch counting down, Play next or Cancel, and the next episode as a slanted Next challenger board with the show’s poster')}</div>
       ${range(theme, A_('continueSeconds'), 'Countdown (seconds)', 3, 30, 1, 10)}
       <button class="btn sm" data-pv-play>Try it: play a title in the preview</button></div>`, browsing: () => html`<div class="card"><h2>Browsing</h2><div class="gpt-parts">
       ${part('posters', 'Posters as fighter cards', 'Notched frames that light up gold, magenta and cyan, a name plate on the poster in focus, rating plates and K.O. stamps on watched titles')}

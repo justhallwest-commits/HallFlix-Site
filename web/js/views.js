@@ -771,7 +771,7 @@ export async function title(id) {
     if (rm) { e.preventDefault(); $('.mmenu', o)?.remove(); removeDialog(+rm.dataset.remove, after); return; }
     const list = e.target.closest('[data-list]');
     if (list) {
-      d.inList = !d.inList; list.classList.toggle('on', d.inList); list.innerHTML = d.inList ? icons.check : icons.plus;
+      d.inList = !d.inList; list.classList.toggle('on', d.inList); list.innerHTML = (d.inList ? icons.check : icons.plus) + (list.dataset.label ? `<span>${list.dataset.label}</span>` : '');
       await api('POST', '/api/mylist', { itemId: d.id, on: d.inList }).catch((err) => toast(err.message));
       toast(d.inList ? 'Added to My List' : 'Removed from My List'); markStale();
     }

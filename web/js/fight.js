@@ -3,7 +3,7 @@
 // K.O. splash and a CONTINUE? countdown; search becomes character select; My HallFlix gets a player card with
 // unlocks; new arrivals announce themselves; collections climb like an arcade ladder; the screensaver becomes attract
 // mode. An announcer, hit sounds and screen shake go on top. Every part has its own switch, and the whole mode has one.
-import { $, $$, api, html, raw, icons, state, themeNow, logoUrl, toast, avatarStyle, fmtRuntime } from './core.js';
+import { $, $$, api, html, raw, icons, state, themeNow, logoUrl, toast, avatarStyle, fmtRuntime, tvSrc } from './core.js';
 
 const tv = () => document.body.classList.contains('tv');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -180,16 +180,28 @@ export function knockout(root, { perfect = false, clear = '' } = {}) {
   return splash(root, `fz-ko ${clear ? 'clear' : ''}`, html`<b>${clear ? clear : 'K.O.'}</b>${perfect && !clear ? html`<strong>Perfect!</strong>` : clear ? html`<strong>K.O.</strong>` : ''}`, clear ? 2400 : 1700);
 }
 
-/** CONTINUE? instead of the little "Up next" box. Same buttons (Play now and Cancel) so the player's wiring holds. */
+/**
+ * CONTINUE? instead of the little "Up next" box: K.O. and the episode just finished, a stopwatch dial counting down,
+ * Play next and Cancel (the same data-act buttons, so the player's countdown, keys and wiring hold), and the next
+ * episode as a slanted 3D "Next challenger" board with the show's own poster, its number and name, show and length.
+ */
 export function continueHtml(next, seconds, entry) {
   const r = roundOf(entry), s = next.show || {};
-  const done = r ? `Episode ${r.episode} complete` : 'Round complete';
-  return html`<div class="upnext fz-continue" style="--fz-secs:${seconds}s">
-    <div class="fz-c-main"><p class="fz-c-tag"><span>K.O.</span> ${done}</p><h2>Continue?</h2>
-      <div class="fz-c-count"><div class="fz-c-ring"></div><b class="n">${seconds}</b></div>
-      <div class="actions"><button class="btn primary" data-act="playnext">Insert coin · Play now</button><button class="btn" data-act="cancelnext">Game over</button></div></div>
-    <div class="fz-c-next"><small>Next challenger</small><div class="fz-c-art" style="${bg(next.backdrop || next.poster)}"><b>Round ${s.episode || ''}</b></div>
-      <strong>S${s.season} E${s.episode} · ${next.title}</strong>${next.runtime ? html`<span>${fmtRuntime(next.runtime)}</span>` : ''}</div></div>`;
+  const done = r ? `Episode ${two(r.episode)} complete` : 'Round complete';
+  const art = next.poster || next.backdrop || '';
+  const mins = next.runtime ? `${Math.round(next.runtime / 60)} min` : '';
+  return html`<div class="upnext fz-continue" style="--fz-secs:${seconds}s" role="dialog" aria-label="Continue to the next episode?">
+    <div class="fz-c-bg" style="${bg(entry?.backdrop || next.backdrop)}" aria-hidden="true"></div><div class="fz-c-fade" aria-hidden="true"></div>
+    <div class="fz-c-main">
+      <div class="fz-c-brand" aria-hidden="true"><img src="${logoUrl()}" alt="" onerror="this.remove()"></div>
+      <p class="fz-c-tag"><span>K.O.</span><i>/</i>${done}</p><h2>Continue?</h2>
+      <div class="fz-c-count"><div class="fz-c-dial"><i class="fz-c-ring"></i><b class="n" aria-live="off">${seconds}</b></div></div>
+      <div class="actions"><button class="btn primary" data-act="playnext">${icons.play}<span>Play next</span></button><button class="btn" data-act="cancelnext">Cancel</button></div></div>
+    <div class="fz-c-next"><div class="fz-c-board ${next.poster ? '' : 'wide'}">
+      <small>Next challenger</small>
+      <div class="fz-c-art">${art ? html`<img src="${art}" alt="" draggable="false" onerror="this.remove()">` : ''}</div>
+      <div class="fz-c-plate"><b>${s.episode ? html`<em>${two(s.episode)}</em> ` : ''}${next.title}</b><span>${[s.title, mins].filter(Boolean).join('  /  ')}</span></div>
+      <i class="fz-c-sheen" aria-hidden="true"></i></div></div></div>`;
 }
 
 /** The pause screen: Resume, Move list (episodes), Settings and Quit. */
@@ -226,10 +238,73 @@ export function profile(o, d, { pct = 0 } = {}) {
   $('.topmeta', sheet)?.insertAdjacentHTML('afterend', String(html`<div class="fz-stats">${bars.map(([k, w, v, c]) => html`<div class="fz-stat ${c}"><span>${k}</span><i><b style="width:${w}%"></b></i><em>${v}</em></div>`)}</div>`));
   const label = $('.playbig > span', sheet);
   const first = label?.firstChild;
-  if (first?.nodeType === 3) first.textContent = first.textContent.replace(/^Play\b/, 'Fight').replace(/^Resume\b/, 'Continue');
+  const style = arcade().titleStyle;
+  if (style === 'coastal' || style === 'sunset') posterEdition(sheet, d, style, { pct, label });
+  else if (first?.nodeType === 3) first.textContent = first.textContent.replace(/^Play\b/, 'Fight').replace(/^Resume\b/, 'Continue');
   const tab = $('[data-stab="episodes"]', sheet);
   if (tab) tab.textContent = 'Move list';
   if (on('legend') && tv()) sheet.insertAdjacentHTML('beforeend', String(html`<footer class="fz-legend" aria-hidden="true"><span><b class="a">OK</b> Select</span><span><b class="b">◀</b> Back</span><span><b class="c">☰</b> Move list</span></footer>`));
+}
+
+// ---------- title pages: the poster edition (Coastal Rush, City Sunset) ----------
+// The title's own poster, whole and untouched, framed on the right; the title logo (or the name), the stat plates and
+// the actions on the left; the tabs and a rail of real episodes or titles below. The backdrop, logo and poster are the
+// ones HallFlix already has; the paint, stripes and masks are separate layers on top of the backdrop, never on it.
+const clock = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`; };
+/** The signed-in profile's full-length fighter art (Sign-in → Characters), if it has one. */
+function fighterArt() {
+  const c = themeNow()?.login?.arena?.cast?.[state.profile?.id] || {};
+  return c.full ? { src: tvSrc(c.full), flip: !!c.flip } : null;
+}
+function posterEdition(sheet, d, style, { pct, label }) {
+  sheet.dataset.titleStyle = style;
+  const top = $('.top', sheet), inner = $('.top .in', sheet);
+  if (!top || !inner) return;
+  // Play, Resume with where you are, or Continue the episode; the button keeps its own link and progress.
+  const first = label?.firstChild;
+  if (first?.nodeType === 3) {
+    if (d.kind === 'show') first.textContent = first.textContent.replace(/^Resume\b/, 'Continue');
+    const small = $('small', label);
+    if (d.kind === 'movie' && pct && small) { small.textContent = clock(d.progress?.position); small.setAttribute('aria-label', `from ${small.textContent}`); }
+  }
+  // My List says so, and keeps its own toggle (the label survives it: views.js re-adds it).
+  const list = $('[data-list]', sheet);
+  if (list) { list.dataset.label = 'My List'; list.insertAdjacentHTML('beforeend', '<span>My List</span>'); }
+  // A small brand mark, the paint layer, and the poster (and/or the fighter art) in their own column.
+  inner.insertAdjacentHTML('afterbegin', String(html`<div class="pe-brand" aria-hidden="true"><img src="${logoUrl()}" alt="" onerror="this.remove()"></div>`));
+  top.insertAdjacentHTML('afterbegin', '<div class="pe-paint" aria-hidden="true"><i></i></div>');
+  const want = arcade().titleArt, fighter = want !== 'poster' ? fighterArt() : null;
+  const showPoster = !fighter || want === 'both';
+  const angle = arcade().posterAngle === 'flat' ? 'flat' : 'slant';
+  top.insertAdjacentHTML('beforeend', String(html`<div class="pe-art ${fighter ? `with-fighter ${want}` : ''}" data-angle="${angle}" aria-hidden="true">
+    ${fighter ? html`<img class="pe-fighter ${fighter.flip ? 'flip' : ''}" src="${fighter.src}" alt="" draggable="false">` : ''}
+    ${showPoster ? html`<div class="pe-frame">${angle === 'slant' ? raw('<i></i>') : ''}${d.poster ? html`<img class="pe-poster" src="${d.poster}" alt="" draggable="false">` : ''}<div class="pe-plate"><b>${d.title}</b><small>${d.year || ''}</small></div></div>` : ''}</div>`));
+  const img = $('.pe-poster', top);
+  if (img) {
+    const bad = () => img.remove(); // the plate underneath shows the title and year instead
+    img.onerror = bad;
+    if (img.complete && !img.naturalWidth) bad();
+  }
+  if ($('.pe-fighter', top)) $('.pe-fighter', top).onerror = (e) => e.target.remove();
+  // The tabs and their panes come straight after the header, as the rail; the overview, ratings and cast follow.
+  const body = $('.body', sheet), stabs = $('.stabs', sheet);
+  if (body && stabs) {
+    const panes = $$('.spane', sheet);
+    // Cast gets its own tab when the title has a cast (unless the Palace roster is showing it its own way).
+    const castList = $('.body > .cast', sheet), castH = $('.body > .cast-h', sheet);
+    if (castList && !$('[data-stab="cast"]', stabs)) {
+      const pane = document.createElement('section');
+      pane.className = 'spane'; pane.dataset.pane = 'cast'; pane.hidden = true;
+      pane.append(castList);
+      castH?.remove();
+      const btn = document.createElement('button');
+      btn.setAttribute('role', 'tab'); btn.dataset.stab = 'cast'; btn.setAttribute('aria-selected', 'false'); btn.textContent = 'Cast';
+      const after = $('[data-stab="episodes"]', stabs) || $('[data-stab="similar"]', stabs);
+      if (after) after.after(btn); else stabs.prepend(btn);
+      panes.push(pane);
+    }
+    body.prepend(stabs, ...panes);
+  }
 }
 
 // ---------- search: character select ----------
