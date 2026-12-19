@@ -178,6 +178,12 @@ export async function artwork(main, k, sub = '') {
     st.editing = id;
     main.innerHTML = String(frame(html`<div class="ed-head"><button class="btn" data-back>← All artwork</button><div><h2>${d.series ? `${d.series} · ` : ''}${d.title}${d.year ? html` <span class="muted">(${d.year})</span>` : ''}</h2>
         <p class="muted small">Drop a picture on any slot, drag one from another tab, or click a slot and press Ctrl+V. Pictures you choose stay through rescans.</p></div></div>
+      ${d.hf ? html`<section class="slot card hf-tier"><div class="slot-head"><div><h2>HallFlix tier</h2>
+          <p class="muted small">The letter on this title’s poster, title page and ratings row in Arcade mode, from S at the top down to F. <b>Auto</b> follows the HallFlix score: every rating HallFlix has for it (IMDb, Rotten Tomatoes, Metacritic, Letterboxd…), each out of ten, averaged${d.hf.score ? html` — <b>${d.hf.score.toFixed(1)} / 10</b> from ${d.hf.sources ? `${d.hf.sources} rating${d.hf.sources === 1 ? '' : 's'}` : 'TMDb’s score'}, which makes it <b>${d.hf.auto}</b>` : ' (no ratings yet)'}. A letter you pick stays through rescans.</p></div></div>
+        <div class="hf-tiers" role="radiogroup" aria-label="HallFlix tier">${['', 'S', 'A', 'B', 'C', 'D', 'F'].map((t) => {
+          const chosen = (t || null) === (d.hf.set ? d.hf.tier : null);
+          return html`<button class="hf-pick ${chosen ? 'on' : ''}" data-tier="${t}" role="radio" aria-checked="${chosen}">${t ? html`<span class="hf-letter t-${t}">${t}</span>` : html`<span>Auto</span><small>${d.hf.auto || '—'}</small>`}</button>`;
+        })}</div></section>` : ''}
       ${d.slots.map((s) => html`<section class="slot card" data-slot="${s.key}"><div class="slot-head"><div><h2>${s.label}</h2><p class="muted small">${s.hint}</p></div>
           <div class="tools">${s.locked ? html`<button class="btn sm" data-auto title="Unlock it so HallFlix picks a picture again on the next match">Let HallFlix choose</button>` : ''}</div></div>
         <div class="slot-row" style="--ratio:${s.ratio}">${s.images.map((im, i) => html`<figure class="shot ${s.clear ? 'clear' : ''}" data-index="${i}" tabindex="0">
@@ -206,6 +212,10 @@ export async function artwork(main, k, sub = '') {
     main.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.matches('[data-back]')) return go('titles');
+      if (b.matches('[data-tier]')) {
+        try { const r = await api('POST', `/api/studio/art/item/${id}/tier`, { tier: b.dataset.tier || null }); toast(b.dataset.tier ? `HallFlix tier ${b.dataset.tier}` : `Auto: ${r.hf?.tier || 'no tier yet'}`, 1600); drawEditor(id); } catch (err) { k.fail(err); }
+        return;
+      }
       const sec = b.closest('[data-slot]'); if (!sec) return;
       const slot = sec.dataset.slot, s = d.slots.find((x) => x.key === slot), idx = +b.closest('[data-index]')?.dataset.index;
       try {

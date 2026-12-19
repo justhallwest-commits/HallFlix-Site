@@ -578,3 +578,17 @@ test('look files: taking one out puts back what it changed and keeps everything 
   assert.equal(d.colors.accent, DEFAULT_THEME.colors.accent); assert.equal(d.effect, 'none'); assert.equal(d.night.enabled, false);
   assert.equal(d.css, '.mine { x: 1 }');
 });
+
+test('HallFlix score and tier', async () => {
+  const { hallflixScore, tierFor } = await import('../src/catalog.js');
+  assert.deepEqual(['S', 'A', 'B', 'C', 'D', 'F', null].map((t, i) => tierFor([9, 8, 7, 6, 5, 3, 0][i]) === t), Array(7).fill(true));
+  assert.equal(tierFor(8.5), 'S'); assert.equal(tierFor(4.49), 'F');
+  // every rating out of ten, averaged: 7.9, 9.1, 7.8, 3.9/5 = 7.8 → 8.15 → A
+  const movie = { kind: 'movie', score: 6, extra: { ratings: { imdb: [7.9, 10, 1000], rt: [91, 100], metacritic: [78, 100], letterboxd: [3.9, 5] } } };
+  assert.deepEqual(hallflixScore(movie), { score: 8.2, tier: 'A', auto: 'A', set: false, sources: 4 });
+  // TMDb's score when nothing else is known; a hand-set tier wins
+  assert.equal(hallflixScore({ kind: 'show', score: 5.2, extra: {} }).tier, 'D');
+  assert.deepEqual(hallflixScore({ ...movie, extra: { ...movie.extra, tier: 'F' } }), { score: 8.2, tier: 'F', auto: 'A', set: true, sources: 4 });
+  assert.equal(hallflixScore({ kind: 'episode', score: 9 }), undefined);
+  assert.equal(hallflixScore({ kind: 'movie', extra: {} }), undefined);
+});

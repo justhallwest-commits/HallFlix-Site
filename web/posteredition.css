@@ -347,3 +347,10 @@
   #overlay .sheet[data-title-style="city"] .top .in > :is(h1, .logo-art) { align-self: start; }
   #overlay .sheet[data-title-style="city"] .stabs .pe-count { display: none; }
 }
+
+/* The scores, the summary with who's in it, and the ticket stub sit between the header and the tabs. */
+#overlay .sheet[data-title-style] .body > .ratings-slot { padding-top: 2vh; }
+#overlay .sheet[data-title-style] .body > .ratings-slot:empty { padding-top: 0; }
+#overlay .sheet[data-title-style] .body > .cols { margin: 1.6vh 0 2.6vh; color: var(--pe-ink); }
+#overlay .sheet[data-title-style] .body > .cols .overview { font-size: clamp(14px, 1.05vw, 19px); line-height: 1.55; max-width: 70ch; }
+#overlay .sheet[data-title-style] .body > .cols .facts b { color: var(--pe-accent); }

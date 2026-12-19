@@ -33,7 +33,7 @@ export const isStale = () => stale;
 
 // ---------- pieces ----------
 const metaLine = (it, extra = []) => html`<div class="meta">
-  ${it.score ? (fight.on('tiers') ? html`<span class="score">${fp.tierHtml(it.score)} ${it.score.toFixed(1)}</span>` : html`<span class="score">★ ${it.score.toFixed(1)}</span>`) : ''}${it.year ? html`<span>${it.year}</span>` : ''}
+  ${fight.on('tiers') && it.hf?.tier ? html`<span class="score">${fp.hfTierHtml(it.hf)} ${it.hf.score ? it.hf.score.toFixed(1) : ''}</span>` : it.score ? (fight.on('tiers') ? html`<span class="score">${fp.tierHtml(it.score)} ${it.score.toFixed(1)}</span>` : html`<span class="score">★ ${it.score.toFixed(1)}</span>`) : ''}${it.year ? html`<span>${it.year}</span>` : ''}
   ${it.rating ? html`<span class="tag">${it.rating}</span>` : ''}${it.kind === 'movie' && it.runtime ? html`<span>${fmtRuntime(it.runtime)}</span>` : ''}
   ${extra.map((x) => html`<span>${x}</span>`)}${(it.genres || []).slice(0, 3).map((g) => html`<span>${g}</span>`)}</div>`;
 
@@ -710,7 +710,8 @@ export async function title(id) {
   // Ratings come a moment later (the first time, HallFlix asks the rating services).
   ratings.load(d.id).then((r) => {
     if (!o.contains($('.ratings-slot', o)) || $('.sheet', o)?.dataset.id !== String(d.id)) return;
-    $('.ratings-slot', o).innerHTML = String(palace.isOn('score') ? palace.scoreHtml(r.ratings, ratings.strip(r.ratings)) : ratings.strip(r.ratings));
+    const hf = fight.on('tiers') ? d.hf : null; // Arcade: the HallFlix score leads the row
+    $('.ratings-slot', o).innerHTML = String(palace.isOn('score') ? palace.scoreHtml(r.ratings, ratings.strip(r.ratings, hf)) : ratings.strip(r.ratings, hf));
     const L = r.links || {};
     $('.dlinks .links', o).innerHTML = String(html`${[['IMDb', L.imdb], ['TMDb', L.tmdb], ['Letterboxd', L.letterboxd], ['Trakt', L.trakt]].filter(([, u]) => u).map(([n, u]) => html`<a class="btn sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`)}`);
   }).catch(() => { /* no ratings */ });
