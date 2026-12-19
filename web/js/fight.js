@@ -274,9 +274,9 @@ function posterEdition(sheet, d, style, { pct, label }) {
   inner.insertAdjacentHTML('afterbegin', String(html`<div class="pe-brand" aria-hidden="true"><img src="${logoUrl()}" alt="" onerror="this.remove()"></div>`));
   top.insertAdjacentHTML('afterbegin', '<div class="pe-paint" aria-hidden="true"><i></i></div>');
   const want = arcade().titleArt, fighter = want !== 'poster' ? fighterArt() : null;
-  const showPoster = !fighter || want === 'both';
+  const showPoster = want !== 'none' && (!fighter || want === 'both');
   const angle = arcade().posterAngle === 'flat' ? 'flat' : 'slant';
-  top.insertAdjacentHTML('beforeend', String(html`<div class="pe-art ${fighter ? `with-fighter ${want}` : ''}" data-angle="${angle}" aria-hidden="true">
+  top.insertAdjacentHTML('beforeend', String(html`<div class="pe-art ${fighter ? `with-fighter ${want}` : ''} ${want === 'none' ? 'empty' : ''}" data-angle="${angle}" aria-hidden="true">
     ${fighter ? html`<img class="pe-fighter ${fighter.flip ? 'flip' : ''}" src="${fighter.src}" alt="" draggable="false">` : ''}
     ${showPoster ? html`<div class="pe-frame">${angle === 'slant' ? raw('<i></i>') : ''}${d.poster ? html`<img class="pe-poster" src="${d.poster}" alt="" draggable="false">` : ''}<div class="pe-plate"><b>${d.title}</b><small>${d.year || ''}</small></div></div>` : ''}</div>`));
   const img = $('.pe-poster', top);
@@ -287,6 +287,7 @@ function posterEdition(sheet, d, style, { pct, label }) {
   }
   if ($('.pe-fighter', top)) $('.pe-fighter', top).onerror = (e) => e.target.remove();
   if (style === 'city') cityArt(sheet, d);
+  fitTitle(sheet);
   // The tabs and their panes come straight after the header, as the rail; the overview, ratings and cast follow.
   const body = $('.body', sheet), stabs = $('.stabs', sheet);
   if (body && stabs) {
@@ -306,6 +307,42 @@ function posterEdition(sheet, d, style, { pct, label }) {
     }
     body.prepend(stabs, ...panes);
   }
+}
+
+/**
+ * Keep every letter of the title in view: it wraps only between words (never inside one), and if a word is still
+ * wider than its column, or the title runs past three lines, the lettering steps down until it all fits. Re-fits when
+ * the window changes size while the page is open.
+ */
+function fitTitle(sheet) {
+  const h1 = $('.top .in > h1', sheet);
+  if (!h1) return;
+  // The lettering's own extent (not the padding kept for slanted tips): its widest line, and how many lines it takes.
+  const measure = () => {
+    const rects = [];
+    const walk = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) { const r = document.createRange(); r.selectNodeContents(n); rects.push(...[...r.getClientRects()].filter((x) => x.width > 1)); }
+    const left = h1.getBoundingClientRect().left + (parseFloat(getComputedStyle(h1).paddingLeft) || 0);
+    const right = Math.max(0, ...rects.map((x) => x.right));
+    const lines = new Set(rects.map((x) => Math.round(x.top / 4))).size;
+    return { wide: right - left > h1.clientWidth - (parseFloat(getComputedStyle(h1).paddingRight) || 0) + 1, lines };
+  };
+  const fit = () => {
+    if (!h1.isConnected) { removeEventListener('resize', onResize); return; }
+    h1.style.fontSize = '';
+    const start = parseFloat(getComputedStyle(h1).fontSize) || 64, min = Math.max(22, start * 0.42);
+    let size = start;
+    for (let i = 0; i < 24 && size > min; i += 1) {
+      const m = measure();
+      if (!m.wide && m.lines <= 3) break;
+      size *= 0.93; h1.style.fontSize = `${size}px`;
+    }
+  };
+  let t = 0;
+  const onResize = () => { clearTimeout(t); t = setTimeout(fit, 150); };
+  requestAnimationFrame(fit);
+  document.fonts?.ready?.then(() => h1.isConnected && fit());
+  addEventListener('resize', onResize);
 }
 
 // ---------- title pages: City Art (a painted city scene behind the poster edition) ----------
@@ -343,6 +380,13 @@ function cityArt(sheet, d) {
     top.addEventListener('pointerleave', () => { art.style.removeProperty('--pe-tx'); art.style.removeProperty('--pe-ty'); });
   }
   if (own) return; // the title's own backdrop stays, as it is
+  // How the city sits: full (everything) or split (left, with the title's backdrop on the right); how strongly it shows,
+  // and how dark the shading behind the text is.
+  const num = (v, d, lo, hi) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
+  sheet.dataset.sceneLayout = A.sceneLayout === 'split' ? 'split' : 'full';
+  sheet.style.setProperty('--pe-scene-op', String(num(A.sceneOpacity, 100, 0, 100) / 100));
+  sheet.style.setProperty('--pe-shade', String(num(A.sceneShade, 100, 0, 100) / 100));
+  sheet.style.setProperty('--pe-split', `${num(A.sceneSplit, 50, 30, 70)}%`);
   top.insertAdjacentHTML('afterbegin', '<div class="pe-scene" aria-hidden="true"></div>');
   const layer = $('.pe-scene', top), brand = $('.pe-brand', sheet);
   let shown = null;
