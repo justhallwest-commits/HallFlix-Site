@@ -165,6 +165,32 @@
                   ],
                   "default": "scene"
                 },
+                "sceneLayout": {
+                  "enum": [
+                    "full",
+                    "split",
+                    ""
+                  ],
+                  "default": "full"
+                },
+                "sceneOpacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 100
+                },
+                "sceneShade": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 100
+                },
+                "sceneSplit": {
+                  "type": "number",
+                  "minimum": 30,
+                  "maximum": 70,
+                  "default": 50
+                },
                 "titleStyle": {
                   "enum": [
                     "current",
@@ -180,6 +206,7 @@
                     "poster",
                     "both",
                     "fighter",
+                    "none",
                     ""
                   ],
                   "default": "poster"

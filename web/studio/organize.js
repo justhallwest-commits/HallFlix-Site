@@ -53,7 +53,7 @@ const ADVANCED = [
   /^login\.(blurWhere|darkWhere|dark)$/, /(^|\.)css$/,
 ];
 // Asked-for settings that match a pattern above but belong in plain sight.
-const ALWAYS_SHOWN = [/^login\.arena\.(figureOpacity|figureSize)$/, /^login\.arena\.cast\.[^.]+\.fullOpacity$/];
+const ALWAYS_SHOWN = [/^login\.arena\.(figureOpacity|figureSize)$/, /^modes\.arcade\.scene(Opacity|Shade|Split)$/, /^login\.arena\.cast\.[^.]+\.fullOpacity$/];
 export const isAdvanced = (path) => !ALWAYS_SHOWN.some((r) => r.test(path || '')) && ADVANCED.some((r) => r.test(path || ''));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

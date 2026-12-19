@@ -85,7 +85,9 @@ const RULES = {
   'login.arena.lic.photoSide': { enum: ['left', 'right'] },
   'modes.arcade.titleStyle': { enum: ['current', 'coastal', 'sunset', 'city'] },
   'modes.arcade.scene': { enum: ['auto', 'la-morning', 'la-midday', 'la-golden', 'la-ridge', 'la-twilight', 'memphis', 'backdrop'] },
-  'modes.arcade.cityType': { enum: ['scene', 'block', 'script'] }, 'modes.arcade.titleArt': { enum: ['poster', 'both', 'fighter'] }, 'modes.arcade.posterAngle': { enum: ['slant', 'flat'] },
+  'modes.arcade.cityType': { enum: ['scene', 'block', 'script'] },
+  'modes.arcade.sceneLayout': { enum: ['full', 'split'] }, 'modes.arcade.sceneOpacity': { min: 0, max: 100 }, 'modes.arcade.sceneShade': { min: 0, max: 100 },
+  'modes.arcade.sceneSplit': { min: 30, max: 70 }, 'modes.arcade.titleArt': { enum: ['poster', 'both', 'fighter', 'none'] }, 'modes.arcade.posterAngle': { enum: ['slant', 'flat'] },
   'login.arena.cpuReveal': { enum: ['open', 'all'] }, // P1 vs CPU's poster before sign-in: profiles without a password, or every profile
   'login.arena.timer': { min: 0, max: 99 }, // select timer in seconds (0 = none); counts down while nobody touches anything
   'login.arena.pinPad': { enum: ['keyboard', 'arcade'] },

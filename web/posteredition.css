@@ -50,7 +50,10 @@
 #overlay .sheet[data-title-style="coastal"] .pe-brand { background: #081f35; padding: 6px 14px; transform: skewX(-12deg); box-shadow: 3px 3px 0 #ec3826; }
 
 #overlay .sheet[data-title-style] .top .in > h1 { font: italic 900 clamp(44px, 6vw, 116px)/0.9 var(--font-display); text-transform: uppercase; letter-spacing: -0.01em;
-  margin: 0 0 2.2vh; max-width: 13ch; overflow-wrap: anywhere; position: relative; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: visible; }
+  margin: 0 0 2.2vh; max-width: 13ch; position: relative; display: block; overflow: visible;
+  /* every letter stays whole: wrap only between words (fight.js fitTitle shrinks a word that is still too wide), and
+     room on the right and below for slanted letters and script tails */
+  overflow-wrap: normal; word-break: normal; hyphens: manual; padding: 0 0.16em 0.06em 0; -webkit-line-clamp: unset; }
 #overlay .sheet[data-title-style="coastal"] .top .in > h1 { color: #081f35; text-shadow: -3px -2px 0 #00b9c6, 4px 4px 0 #ec3826, 7px 7px 0 #081f3524; }
 #overlay .sheet[data-title-style="sunset"] .top .in > h1 { color: #fff1da; text-shadow: 3px 4px 0 #0b071899, 0 0 30px #fa347f40; }
 #overlay .sheet[data-title-style="sunset"] .top .in > h1::before { content: ""; position: absolute; z-index: -1; left: -6%; right: 14%; top: 34%; height: 46%;
@@ -242,14 +245,19 @@
   --accent: #22f9eb; --accent-rgb: 34, 249, 235;
 }
 #overlay .sheet[data-title-style="city"] .top { grid-template-columns: minmax(0, 45%) minmax(0, 1fr) minmax(0, 30%); background-position: center; }
-#overlay .sheet[data-title-style="city"] .top.has-scene { background-image: none !important; background-color: #0c1023; }
+#overlay .sheet[data-title-style="city"]:not([data-scene-layout="split"]) .top.has-scene { background-image: none !important; background-color: #0c1023; }
+#overlay .sheet[data-title-style="city"][data-scene-layout="split"] .top.has-scene { background-position: right center; background-size: cover; }
 #overlay .sheet[data-title-style="city"] .top:not([style*="background-image"]):not(.has-scene) { background-image: linear-gradient(160deg, #1a1f4a, #3a1d52 55%, #c2415a); }
 #overlay .sheet[data-title-style="city"] .top .in { grid-column: 1; }
 #overlay .sheet[data-title-style="city"] .pe-art { grid-column: 3; }
-#overlay .sheet[data-title-style="city"] .pe-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+#overlay .sheet[data-title-style="city"] .pe-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #0c1023; }
+/* Split: the city on the left (up to --pe-split, softly fading out past it), the title's own backdrop on the right. */
+#overlay .sheet[data-title-style="city"][data-scene-layout="split"] .pe-scene { right: auto; width: calc(var(--pe-split, 50%) + 12%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24%), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24%), transparent 100%); }
 #overlay .sheet[data-title-style="city"] .pe-scene i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 0.35s ease-out; }
-#overlay .sheet[data-title-style="city"] .pe-scene i.lit { opacity: 1; }
-#overlay .sheet[data-title-style="city"] .pe-paint { background: linear-gradient(90deg, #0c1023f0 0, #0c1023c7 24%, #0c102370 46%, #0c102300 70%); }
+#overlay .sheet[data-title-style="city"] .pe-scene i.lit { opacity: var(--pe-scene-op, 1); }
+#overlay .sheet[data-title-style="city"] .pe-paint { background: linear-gradient(90deg, rgb(12 16 35 / calc(0.94 * var(--pe-shade, 1))) 0, rgb(12 16 35 / calc(0.78 * var(--pe-shade, 1))) 24%,
+  rgb(12 16 35 / calc(0.44 * var(--pe-shade, 1))) 46%, rgb(12 16 35 / 0) 70%); }
 #overlay .sheet[data-title-style="city"] .pe-paint::after { height: 26%; }
 
 /* Brand and the scene's name. */
@@ -265,8 +273,9 @@
 #overlay .sheet[data-title-style="city"][data-city-type="block"] .top .in > h1 { font: italic 900 clamp(48px, 6.8vw, 132px)/0.88 var(--font-display); text-transform: uppercase; text-shadow: none; color: #ffbe49; }
 #overlay .sheet[data-title-style="city"][data-city-type="block"] .top .in > h1 .pe-t { background: linear-gradient(180deg, #fff6c4, #ffd76a 38%, #ffbe49 60%, #ff9a2e);
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding: 0.04em 0.16em 0.08em 0.02em; margin: -0.04em -0.16em -0.08em -0.02em; /* the gold fill reaches the very tip of each slanted letter */
   filter: drop-shadow(3px 4px 0 #d3122f) drop-shadow(2px 2px 0 #6d0a1c) drop-shadow(0 10px 16px #0009); }
-#overlay .sheet[data-title-style="city"][data-city-type="script"] .top .in > h1 { font: italic 400 clamp(56px, 7.2vw, 140px)/1.02 'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', cursive;
+#overlay .sheet[data-title-style="city"][data-city-type="script"] .top .in > h1 { font: italic 400 clamp(56px, 7.2vw, 140px)/1.16 'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', cursive; padding: 0 0.3em 0.14em 0;
   text-transform: none; letter-spacing: 0; color: #fff2d8; text-shadow: 3px 4px 0 #d3122f, 6px 8px 0 #6d0a1c80, 0 10px 18px #0009; }
 
 #overlay .sheet[data-title-style="city"] .topmeta .meta > span + span::before { content: "/"; }
@@ -298,7 +307,7 @@
   width: calc(var(--pe-h) * 0.98); height: calc(var(--pe-h) * 0.15); border-radius: 50%;
   background: radial-gradient(ellipse at center, #1e2546 0 50%, #0e1228 72%);
   box-shadow: 0 0 0 2px #22f9eb99, 0 7px 0 #141a36, 0 7px 0 2px #22f9eb5c, 0 14px 0 #0c1023, 0 14px 0 2px #22f9eb33, 0 0 34px 4px #22f9eb40, 0 24px 30px #000a; }
-#overlay .sheet[data-title-style="city"] .pe-art.fighter::after { display: none; }
+#overlay .sheet[data-title-style="city"] .pe-art.fighter::after, #overlay .sheet[data-title-style] .pe-art.empty::after { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   #overlay .sheet[data-title-style="city"] .pe-art[data-angle] .pe-frame { animation: pe-ease 0.45s cubic-bezier(.2, .8, .2, 1) backwards; }
 }
@@ -331,7 +340,9 @@
   #overlay .sheet[data-title-style="city"] .pe-art::after { top: calc(4px + var(--pe-h) - 2vh); }
   #overlay .sheet[data-title-style="city"] .pe-scene { bottom: auto; height: 50vh; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
   #overlay .sheet[data-title-style="city"] .pe-paint { background: linear-gradient(180deg, #0c102359, #0c102300 22%, #0c1023 50vh); }
-  #overlay .sheet[data-title-style="city"] .pe-scene-name { grid-area: brand; justify-self: end; align-self: center; margin: 0; }
+  #overlay .sheet[data-title-style="city"][data-scene-layout="split"] .pe-scene { right: 0; width: auto; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  #overlay .sheet[data-title-style="city"][data-scene-layout="split"] .top.has-scene { background-image: none !important; background-color: #0c1023; }
+  #overlay .sheet[data-title-style="city"] .pe-scene-name { grid-area: brand; justify-self: end; align-self: center; margin: 0 52px 0 0; }
   #overlay .sheet[data-title-style="city"] .top .in > h1 { font-size: clamp(38px, 11vw, 66px); justify-self: start; }
   #overlay .sheet[data-title-style="city"] .top .in > :is(h1, .logo-art) { align-self: start; }
   #overlay .sheet[data-title-style="city"] .stabs .pe-count { display: none; }

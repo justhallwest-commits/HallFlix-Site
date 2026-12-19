@@ -18,6 +18,9 @@ export const DEFAULT_THEME = {
       // scene, or the title's own backdrop; a backdrop chosen in Artwork Studio always wins. Lettering: block, script or
       // whatever the scene suggests.
       scene: 'auto', cityType: 'scene',
+      // sceneLayout: full (the city behind everything) or split (the city on the left, the title's backdrop on the right);
+      // sceneOpacity how strongly the city shows, sceneShade how dark the shading behind the text is, sceneSplit where they meet.
+      sceneLayout: 'full', sceneOpacity: 100, sceneShade: 100, sceneSplit: 50,
       titleStyle: 'current', titleArt: 'poster', posterAngle: 'slant', // slant: the poster turned in 3D, with a thick edge and a floor reflection
       round: true, hud: true, combo: true, superSkip: true, pause: true, vs: true, ko: true, // in the player
       continue: true, continueSeconds: 10, // the CONTINUE? countdown before the next episode
