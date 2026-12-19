@@ -14,6 +14,10 @@ export const DEFAULT_THEME = {
       profile: true, legend: true, // title pages as a fighter profile; button prompts on TVs
       // The fighter profile's look: current (stat bars over the backdrop), or a poster edition (coastal, sunset) with the
       // title's own poster framed on the right; titleArt adds the profile's fighter art beside it, or shows it instead.
+      // City Art (titleStyle 'city'): a painted city scene behind the title page, picked by the local time (auto), one
+      // scene, or the title's own backdrop; a backdrop chosen in Artwork Studio always wins. Lettering: block, script or
+      // whatever the scene suggests.
+      scene: 'auto', cityType: 'scene',
       titleStyle: 'current', titleArt: 'poster', posterAngle: 'slant', // slant: the poster turned in 3D, with a thick edge and a floor reflection
       round: true, hud: true, combo: true, superSkip: true, pause: true, vs: true, ko: true, // in the player
       continue: true, continueSeconds: 10, // the CONTINUE? countdown before the next episode

@@ -142,11 +142,35 @@
                   "type": "boolean",
                   "default": true
                 },
+                "scene": {
+                  "enum": [
+                    "auto",
+                    "la-morning",
+                    "la-midday",
+                    "la-golden",
+                    "la-ridge",
+                    "la-twilight",
+                    "memphis",
+                    "backdrop",
+                    ""
+                  ],
+                  "default": "auto"
+                },
+                "cityType": {
+                  "enum": [
+                    "scene",
+                    "block",
+                    "script",
+                    ""
+                  ],
+                  "default": "scene"
+                },
                 "titleStyle": {
                   "enum": [
                     "current",
                     "coastal",
                     "sunset",
+                    "city",
                     ""
                   ],
                   "default": "current"

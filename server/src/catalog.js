@@ -320,6 +320,7 @@ export function routes(r) {
       trailer: row.trailer, inList: !!(await q1('select 1 from mylist where profile_id=$1 and item_id=$2', [pid, row.id])), focus,
     };
     out.premiered = row.premiered || null;
+    out.backdropChosen = !!row.locked?.backdrop; // picked in Artwork Studio: a City Art scene never covers it
     if (row.kind === 'movie') { out.media = mediaInfo(row); out.playId = row.id; }
     if (row.kind === 'show') {
       const eps = await q(`select ${SEL} ${FROM} where i.show_id = $2 and i.kind = 'episode' order by i.season_no, i.episode_no`, [pid, row.id]);
