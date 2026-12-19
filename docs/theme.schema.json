@@ -160,6 +160,14 @@
                   ],
                   "default": "poster"
                 },
+                "posterAngle": {
+                  "enum": [
+                    "slant",
+                    "flat",
+                    ""
+                  ],
+                  "default": "slant"
+                },
                 "round": {
                   "type": "boolean",
                   "default": true

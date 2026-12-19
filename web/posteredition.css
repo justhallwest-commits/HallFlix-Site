@@ -135,6 +135,25 @@
 #overlay .sheet[data-title-style] .pe-art.both { justify-items: end; padding-right: 3%; }
 #overlay .sheet[data-title-style] .pe-art.both .pe-fighter { left: -8%; width: 62%; height: calc(100% + 5vh); object-position: left bottom; }
 
+/* Slanted 3D (Poster angle): the print turned toward the title like a mounted board on a stand. A thick lit edge on
+   the far side, a rim of light, a shadow on the floor and a soft reflection; the poster itself is still shown whole. */
+#overlay .sheet[data-title-style] .pe-art[data-angle="slant"] { perspective: 1400px; perspective-origin: 110% 40%; }
+#overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-frame { transform-style: preserve-3d; transform: rotateY(-20deg) rotateX(2deg) rotateZ(0.6deg);
+  -webkit-box-reflect: below 14px linear-gradient(transparent 72%, #ffffff2e); }
+#overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-frame::before { content: ""; position: absolute; left: 4%; right: -8%; bottom: -46px; height: 40px; border-radius: 50%;
+  background: radial-gradient(closest-side, #05031080, transparent); transform: translateZ(-30px); pointer-events: none; }
+#overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-poster, #overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-plate { backface-visibility: hidden; }
+#overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-frame > i { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 2px;
+  background: linear-gradient(105deg, transparent 55%, #ffffff1f 70%, transparent 82%); mix-blend-mode: screen; }
+#overlay .sheet[data-title-style="coastal"] .pe-art[data-angle="slant"] { --pe-edge-a: #f6e8cf; --pe-edge-b: #cdb184; --pe-edge-c: #8f7550; }
+#overlay .sheet[data-title-style="sunset"] .pe-art[data-angle="slant"] { --pe-edge-a: #ffd2a4; --pe-edge-b: #c98a64; --pe-edge-c: #7e4636; }
+#overlay .sheet[data-title-style="coastal"] .pe-art[data-angle="slant"] .pe-frame { box-shadow: 0 0 0 1.5px var(--pe-rim), 0 0 0 6px var(--pe-frame), 5px 2px 0 6px var(--pe-edge-a), 10px 4px 0 6px var(--pe-edge-a), 14px 6px 0 6px var(--pe-edge-b), 17px 7px 0 6px var(--pe-edge-c), -14px 22px 34px #08071966, -30px 50px 70px #0807193d; }
+#overlay .sheet[data-title-style="sunset"] .pe-art[data-angle="slant"] .pe-frame { box-shadow: 0 0 0 1.5px var(--pe-rim), 0 0 0 6px var(--pe-frame), 5px 2px 0 6px var(--pe-edge-a), 10px 4px 0 6px var(--pe-edge-a), 14px 6px 0 6px var(--pe-edge-b), 17px 7px 0 6px var(--pe-edge-c), 0 0 30px 8px #fa347f40, -14px 22px 34px #08071999, -30px 50px 70px #08071966; }
+@media (prefers-reduced-motion: no-preference) {
+  #overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-frame { animation: pe-swing 0.7s cubic-bezier(.2, .8, .2, 1) both; }
+}
+@keyframes pe-swing { from { transform: rotateY(-38deg) rotateX(2deg) translateX(40px); opacity: 0; } }
+
 /* ---------- below: the tabs and a rail of real episodes, titles or cast ---------- */
 #overlay .sheet[data-title-style] .body { padding: 0 5vw 6vh; background: var(--pe-surface); color: var(--pe-ink); position: relative; z-index: 1; }
 #overlay .sheet[data-title-style] .stabs { display: flex; flex-wrap: wrap; gap: 0 3.2vw; margin: 0 0 1vh; padding: 0.4vh 2vw; border: 0; position: relative; }
@@ -197,6 +216,8 @@
   #overlay .sheet[data-title-style] .actions > .playbig { flex: 1 1 auto; justify-content: center; }
   #overlay .sheet[data-title-style] .pe-art { grid-area: art; align-self: start; }
   #overlay .sheet[data-title-style] .pe-frame { height: auto; width: 100%; }
+  #overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-frame { transform: rotateY(-12deg); -webkit-box-reflect: none; }
+  #overlay .sheet[data-title-style] .pe-art[data-angle="slant"] .pe-frame::before { display: none; }
   #overlay .sheet[data-title-style] .pe-art.both .pe-fighter, #overlay .sheet[data-title-style] .pe-art.fighter .pe-fighter { position: relative; inset: auto; width: 100%; height: auto; max-height: 34vh; }
   #overlay .sheet[data-title-style] .pe-art.both { justify-items: center; padding: 0; }
   #overlay .sheet[data-title-style] .pe-art.both .pe-fighter { display: none; } /* a phone has room for one picture: the poster */

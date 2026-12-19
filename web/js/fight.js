@@ -180,16 +180,28 @@ export function knockout(root, { perfect = false, clear = '' } = {}) {
   return splash(root, `fz-ko ${clear ? 'clear' : ''}`, html`<b>${clear ? clear : 'K.O.'}</b>${perfect && !clear ? html`<strong>Perfect!</strong>` : clear ? html`<strong>K.O.</strong>` : ''}`, clear ? 2400 : 1700);
 }
 
-/** CONTINUE? instead of the little "Up next" box. Same buttons (Play now and Cancel) so the player's wiring holds. */
+/**
+ * CONTINUE? instead of the little "Up next" box: K.O. and the episode just finished, a stopwatch dial counting down,
+ * Play next and Cancel (the same data-act buttons, so the player's countdown, keys and wiring hold), and the next
+ * episode as a slanted 3D "Next challenger" board with the show's own poster, its number and name, show and length.
+ */
 export function continueHtml(next, seconds, entry) {
   const r = roundOf(entry), s = next.show || {};
-  const done = r ? `Episode ${r.episode} complete` : 'Round complete';
-  return html`<div class="upnext fz-continue" style="--fz-secs:${seconds}s">
-    <div class="fz-c-main"><p class="fz-c-tag"><span>K.O.</span> ${done}</p><h2>Continue?</h2>
-      <div class="fz-c-count"><div class="fz-c-ring"></div><b class="n">${seconds}</b></div>
-      <div class="actions"><button class="btn primary" data-act="playnext">Insert coin · Play now</button><button class="btn" data-act="cancelnext">Game over</button></div></div>
-    <div class="fz-c-next"><small>Next challenger</small><div class="fz-c-art" style="${bg(next.backdrop || next.poster)}"><b>Round ${s.episode || ''}</b></div>
-      <strong>S${s.season} E${s.episode} · ${next.title}</strong>${next.runtime ? html`<span>${fmtRuntime(next.runtime)}</span>` : ''}</div></div>`;
+  const done = r ? `Episode ${two(r.episode)} complete` : 'Round complete';
+  const art = next.poster || next.backdrop || '';
+  const mins = next.runtime ? `${Math.round(next.runtime / 60)} min` : '';
+  return html`<div class="upnext fz-continue" style="--fz-secs:${seconds}s" role="dialog" aria-label="Continue to the next episode?">
+    <div class="fz-c-bg" style="${bg(entry?.backdrop || next.backdrop)}" aria-hidden="true"></div><div class="fz-c-fade" aria-hidden="true"></div>
+    <div class="fz-c-main">
+      <div class="fz-c-brand" aria-hidden="true"><img src="${logoUrl()}" alt="" onerror="this.remove()"></div>
+      <p class="fz-c-tag"><span>K.O.</span><i>/</i>${done}</p><h2>Continue?</h2>
+      <div class="fz-c-count"><div class="fz-c-dial"><i class="fz-c-ring"></i><b class="n" aria-live="off">${seconds}</b></div></div>
+      <div class="actions"><button class="btn primary" data-act="playnext">${icons.play}<span>Play next</span></button><button class="btn" data-act="cancelnext">Cancel</button></div></div>
+    <div class="fz-c-next"><div class="fz-c-board ${next.poster ? '' : 'wide'}">
+      <small>Next challenger</small>
+      <div class="fz-c-art">${art ? html`<img src="${art}" alt="" draggable="false" onerror="this.remove()">` : ''}</div>
+      <div class="fz-c-plate"><b>${s.episode ? html`<em>${two(s.episode)}</em> ` : ''}${next.title}</b><span>${[s.title, mins].filter(Boolean).join('  /  ')}</span></div>
+      <i class="fz-c-sheen" aria-hidden="true"></i></div></div></div>`;
 }
 
 /** The pause screen: Resume, Move list (episodes), Settings and Quit. */
@@ -263,9 +275,10 @@ function posterEdition(sheet, d, style, { pct, label }) {
   top.insertAdjacentHTML('afterbegin', '<div class="pe-paint" aria-hidden="true"><i></i></div>');
   const want = arcade().titleArt, fighter = want !== 'poster' ? fighterArt() : null;
   const showPoster = !fighter || want === 'both';
-  top.insertAdjacentHTML('beforeend', String(html`<div class="pe-art ${fighter ? `with-fighter ${want}` : ''}" aria-hidden="true">
+  const angle = arcade().posterAngle === 'flat' ? 'flat' : 'slant';
+  top.insertAdjacentHTML('beforeend', String(html`<div class="pe-art ${fighter ? `with-fighter ${want}` : ''}" data-angle="${angle}" aria-hidden="true">
     ${fighter ? html`<img class="pe-fighter ${fighter.flip ? 'flip' : ''}" src="${fighter.src}" alt="" draggable="false">` : ''}
-    ${showPoster ? html`<div class="pe-frame">${d.poster ? html`<img class="pe-poster" src="${d.poster}" alt="" draggable="false">` : ''}<div class="pe-plate"><b>${d.title}</b><small>${d.year || ''}</small></div></div>` : ''}</div>`));
+    ${showPoster ? html`<div class="pe-frame">${angle === 'slant' ? raw('<i></i>') : ''}${d.poster ? html`<img class="pe-poster" src="${d.poster}" alt="" draggable="false">` : ''}<div class="pe-plate"><b>${d.title}</b><small>${d.year || ''}</small></div></div>` : ''}</div>`));
   const img = $('.pe-poster', top);
   if (img) {
     const bad = () => img.remove(); // the plate underneath shows the title and year instead
