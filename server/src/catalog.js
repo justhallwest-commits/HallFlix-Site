@@ -24,6 +24,22 @@ export const RATED = `coalesce((i.extra->'ratings'->'imdb'->>0)::real, i.score)`
 export const MAIN_KIND = { movies: 'movie', shows: 'show', books: 'book', comics: 'series', music: 'album' };
 export const COUNT = `(select count(*)::int from items c where c.parent_id = i.id and i.kind in ('series','artist','album')) as child_count`;
 
+// ---------- the HallFlix score and tier ----------
+// The score: every rating tied to a movie or show (IMDb, Rotten Tomatoes, Metacritic, Letterboxd, Trakt, TMDb…), each
+// turned into a score out of ten and averaged; TMDb's own score when nothing else has been looked up. The tier is its
+// letter, S at the top down to F, unless one was set by hand in Artwork Studio (extra.tier), which always wins.
+export const TIERS = ['S', 'A', 'B', 'C', 'D', 'F'];
+export const tierFor = (v10) => (!Number.isFinite(v10) || v10 <= 0 ? null : v10 >= 8.5 ? 'S' : v10 >= 7.5 ? 'A' : v10 >= 6.5 ? 'B' : v10 >= 5.5 ? 'C' : v10 >= 4.5 ? 'D' : 'F');
+export function hallflixScore(r) {
+  if (r.kind !== 'movie' && r.kind !== 'show') return undefined;
+  const parts = Object.values(r.extra?.ratings || {}).map((x) => (Array.isArray(x) ? (+x[0] / (+x[1] || 10)) * 10 : NaN)).filter((v) => Number.isFinite(v) && v > 0 && v <= 10);
+  const score = parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : r.score ? +r.score : null;
+  const auto = score ? Math.round(score * 10) / 10 : null;
+  const set = TIERS.includes(r.extra?.tier) ? r.extra.tier : null;
+  if (!auto && !set) return undefined;
+  return { score: auto, tier: set || tierFor(auto), auto: tierFor(auto), set: !!set, sources: parts.length };
+}
+
 const hash = (str) => { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
 
 export function card(r) {
@@ -41,6 +57,7 @@ export function card(r) {
     author: r.author || undefined, pages: r.pages ?? undefined, number: r.extra?.number ?? undefined, count: r.child_count ?? undefined,
     read: r.read_count ?? undefined, reading: r.reading_count ?? undefined, publisher: r.kind === 'series' || r.kind === 'comic' ? r.studios?.[0] || undefined : undefined,
     ratings: (r.kind === 'movie' || r.kind === 'show') && r.extra?.ratings && Object.keys(r.extra.ratings).length ? r.extra.ratings : undefined,
+    hf: hallflixScore(r),
     track: r.kind === 'track' ? r.episode_no : undefined, disc: r.kind === 'track' ? r.season_no : undefined,
   };
 }

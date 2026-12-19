@@ -256,12 +256,13 @@ export async function results(view, w) {
 }
 
 // ---------- rating tiers ----------
-/** S to D from a score out of ten. */
+/** S to F from a score out of ten (the same steps as the server's HallFlix tier). */
 export function tierOf(v10) {
   if (!Number.isFinite(v10) || v10 <= 0) return '';
-  return v10 >= 8.5 ? 'S' : v10 >= 7.5 ? 'A' : v10 >= 6.5 ? 'B' : v10 >= 5.5 ? 'C' : 'D';
+  return v10 >= 8.5 ? 'S' : v10 >= 7.5 ? 'A' : v10 >= 6.5 ? 'B' : v10 >= 5.5 ? 'C' : v10 >= 4.5 ? 'D' : 'F';
 }
 export const tierHtml = (v10, title = '') => { const t = tierOf(v10); return t ? html`<span class="fz-tier t-${t}" title="${title || `${t} tier · ${v10.toFixed(1)} / 10`}">${t}</span>` : ''; };
+export { hfTitle, hfTierHtml } from './fight.js';
 
 // ---------- New move unlocked! ----------
 let checked = false;

@@ -9,6 +9,9 @@ const tv = () => document.body.classList.contains('tv');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bg = (u) => (u ? `background-image:url("${String(u).replace(/"/g, '%22')}")` : '');
 const two = (n) => String(n).padStart(2, '0');
+/** The HallFlix tier of a movie or show (its own letter if one was set in Artwork Studio, otherwise the score's). */
+export const hfTitle = (hf) => (hf.set ? `HallFlix tier ${hf.tier} (set by hand)${hf.score ? ` · HallFlix score ${hf.score.toFixed(1)}` : ''}` : `HallFlix score ${hf.score?.toFixed(1)} / 10 · ${hf.tier} tier`);
+export const hfTierHtml = (hf, cls = '') => (hf?.tier ? html`<span class="fz-tier t-${hf.tier} ${cls}" title="${hfTitle(hf)}">${hf.tier}</span>` : '');
 const local = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 const muted = () => local('hf_sounds') === '0';
@@ -231,11 +234,11 @@ export function profile(o, d, { pct = 0 } = {}) {
   const run = d.kind === 'show' ? (eps.length ? Math.round((seen / eps.length) * 100) : 0) : d.progress?.watched ? 100 : Math.round(pct);
   const avg = d.kind === 'show' ? Math.round(eps.reduce((a, e) => a + (e.runtime || 0), 0) / Math.max(1, eps.filter((e) => e.runtime).length) / 60) : Math.round((d.runtime || 0) / 60);
   const bars = [
-    d.score ? ['Rating', Math.round(d.score * 10), d.score.toFixed(1), 'gold'] : null,
+    d.hf?.tier ? ['HallFlix', Math.round((d.hf.score || 0) * 10), d.hf.score ? d.hf.score.toFixed(1) : '', 'gold hf', d.hf] : d.score ? ['Rating', Math.round(d.score * 10), d.score.toFixed(1), 'gold'] : null,
     ['Your run', run, d.kind === 'show' ? `${seen}/${eps.length}` : `${run}%`, 'cyan'],
     avg ? ['Length', Math.min(100, Math.round((avg / (d.kind === 'show' ? 70 : 180)) * 100)), `${avg}m`, 'green'] : null,
   ].filter(Boolean);
-  $('.topmeta', sheet)?.insertAdjacentHTML('afterend', String(html`<div class="fz-stats">${bars.map(([k, w, v, c]) => html`<div class="fz-stat ${c}"><span>${k}</span><i><b style="width:${w}%"></b></i><em>${v}</em></div>`)}</div>`));
+  $('.topmeta', sheet)?.insertAdjacentHTML('afterend', String(html`<div class="fz-stats">${bars.map(([k, w, v, c, hf]) => html`<div class="fz-stat ${c}" ${hf ? raw(`title="${hfTitle(hf).replace(/"/g, '')}"`) : ''}><span>${k}</span><i><b style="width:${w}%"></b></i><em>${hf ? hfTierHtml(hf, 'in-stat') : ''}${v}</em></div>`)}</div>`));
   const label = $('.playbig > span', sheet);
   const first = label?.firstChild;
   const style = arcade().titleStyle;
@@ -278,7 +281,7 @@ function posterEdition(sheet, d, style, { pct, label }) {
   const angle = arcade().posterAngle === 'flat' ? 'flat' : 'slant';
   top.insertAdjacentHTML('beforeend', String(html`<div class="pe-art ${fighter ? `with-fighter ${want}` : ''} ${want === 'none' ? 'empty' : ''}" data-angle="${angle}" aria-hidden="true">
     ${fighter ? html`<img class="pe-fighter ${fighter.flip ? 'flip' : ''}" src="${fighter.src}" alt="" draggable="false">` : ''}
-    ${showPoster ? html`<div class="pe-frame">${angle === 'slant' ? raw('<i></i>') : ''}${d.poster ? html`<img class="pe-poster" src="${d.poster}" alt="" draggable="false">` : ''}<div class="pe-plate"><b>${d.title}</b><small>${d.year || ''}</small></div></div>` : ''}</div>`));
+    ${showPoster ? html`<div class="pe-frame">${angle === 'slant' ? raw('<i></i>') : ''}${on('tiers') && d.hf?.tier ? hfTierHtml(d.hf, 'pe-tier') : ''}${d.poster ? html`<img class="pe-poster" src="${d.poster}" alt="" draggable="false">` : ''}<div class="pe-plate"><b>${d.title}</b><small>${d.year || ''}</small></div></div>` : ''}</div>`));
   const img = $('.pe-poster', top);
   if (img) {
     const bad = () => img.remove(); // the plate underneath shows the title and year instead
@@ -288,7 +291,8 @@ function posterEdition(sheet, d, style, { pct, label }) {
   if ($('.pe-fighter', top)) $('.pe-fighter', top).onerror = (e) => e.target.remove();
   if (style === 'city') cityArt(sheet, d);
   fitTitle(sheet);
-  // The tabs and their panes come straight after the header, as the rail; the overview, ratings and cast follow.
+  // The scores, the summary and who's in it, and the ticket stub come first; then the tabs (More like this, Cast,
+  // Details) and their rail. The cast list moves into its own Cast tab.
   const body = $('.body', sheet), stabs = $('.stabs', sheet);
   if (body && stabs) {
     const panes = $$('.spane', sheet);
@@ -305,7 +309,8 @@ function posterEdition(sheet, d, style, { pct, label }) {
       if (after) after.after(btn); else stabs.prepend(btn);
       panes.push(pane);
     }
-    body.prepend(stabs, ...panes);
+    const last = $$('.spane', sheet).pop();
+    for (const pane of panes) if (!pane.isConnected) (last || stabs).after(pane);
   }
 }
 

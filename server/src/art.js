@@ -9,7 +9,7 @@ import { cfg } from './config.js';
 import { q, q1, getSetting, setSetting } from './db.js';
 import { HttpError, readJson } from './http.js';
 import { IMAGE_EXT } from './names.js';
-import { img } from './catalog.js';
+import { img, hallflixScore, TIERS } from './catalog.js';
 import * as fit from './fit.js';
 import * as tmdb from './tmdb.js';
 
@@ -234,7 +234,22 @@ export function routes(r) {
     const it = await q1('select i.*, s.title as show_title from items i left join items s on s.id = i.show_id where i.id=$1', [params.id]);
     if (!it || !SLOTS_FOR[it.kind]) throw new HttpError(404, 'Not found');
     const show = it.kind === 'episode' ? await q1('select tmdb_id from items where id=$1', [it.show_id]) : null;
-    return { id: it.id, kind: it.kind, title: it.title, year: it.year, series: it.show_title, online: ['movie', 'show'].includes(it.kind) ? !!it.tmdb_id : it.kind === 'episode' ? !!show?.tmdb_id : false, slots: slotsOf(it) };
+    return { id: it.id, kind: it.kind, title: it.title, year: it.year, series: it.show_title, online: ['movie', 'show'].includes(it.kind) ? !!it.tmdb_id : it.kind === 'episode' ? !!show?.tmdb_id : false, slots: slotsOf(it),
+      hf: ['movie', 'show'].includes(it.kind) ? hallflixScore(it) || { score: null, tier: null, auto: null, set: false, sources: 0 } : undefined };
+  }, admin);
+
+  // The HallFlix tier: set a letter by hand (S, A, B, C, D or F), or null to go back to the one the score gives. Kept in
+  // extra.tier and in edits, so it stays through rescans like any hand edit.
+  r.post('/api/studio/art/item/:id/tier', async ({ req, params }) => {
+    const b = await readJson(req);
+    const tier = b.tier == null || b.tier === '' ? null : String(b.tier).toUpperCase();
+    if (tier && !TIERS.includes(tier)) throw new HttpError(400, 'A tier is S, A, B, C, D or F');
+    const it = await q1('select id, kind, score, extra, edits from items where id=$1', [params.id]);
+    if (!it || !['movie', 'show'].includes(it.kind)) throw new HttpError(404, 'Only movies and shows have a HallFlix tier');
+    const extra = { ...(it.extra || {}) }, edits = { ...(it.edits || {}) };
+    if (tier) { extra.tier = tier; edits['extra.tier'] = tier; } else { delete extra.tier; delete edits['extra.tier']; }
+    await q('update items set extra=$1::jsonb, edits=$2::jsonb where id=$3', [JSON.stringify(extra), JSON.stringify(edits), it.id]);
+    return { ok: true, hf: hallflixScore({ ...it, extra }) };
   }, admin);
 
   // Put a picture in a slot. For backdrops, leave out `index` to add one, or give it to replace that one.

@@ -2,7 +2,7 @@
 // Each source gets a small mark in its own colour (not the services' logos), so they're easy to tell apart at a glance.
 import { html, raw, state, api } from './core.js';
 import { on as arcadeOn } from './fight.js';
-import { tierHtml } from './fightplus.js';
+import { tierHtml, hfTierHtml, hfTitle } from './fightplus.js';
 
 const SVG = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const MARKS = {
@@ -30,10 +30,13 @@ export function icon(source, value, max) {
 
 const votes = (n) => (!n ? '' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n));
 
+/** The HallFlix score as the first mark in the ratings row (Arcade): the tier letter, the score, and how it was made. */
+export const hfChip = (hf) => (hf?.tier ? html`<span class="rating r-hf" title="${hfTitle(hf)}"><span class="ico">${hfTierHtml(hf)}</span><span class="v"><b>${hf.score ? hf.score.toFixed(1) : hf.tier}</b><small>HallFlix ${hf.set ? 'tier' : 'score'}</small></span></span>` : '');
+
 /** The row of ratings on a title's page: each mark, the score, and where it's from. Links open the source's page. */
-export function strip(list) {
-  if (!list?.length) return '';
-  return html`<div class="ratings">${list.map((r) => {
+export function strip(list, hf = null) {
+  if (!list?.length && !hf?.tier) return '';
+  return html`<div class="ratings">${hfChip(hf)}${(list || []).map((r) => {
     const inner = html`<span class="ico">${raw(icon(r.source, r.value, r.max))}</span><span class="v"><b>${r.display}</b><small>${MARKS[r.source]?.short || r.label}${r.votes ? ` · ${votes(r.votes)}` : ''}</small></span>`;
     return r.url ? html`<a class="rating r-${MARKS[r.source]?.cls || 'x'}" href="${r.url}" target="_blank" rel="noopener" title="${r.label}${r.from && r.from !== r.label ? ` (via ${r.from})` : ''}">${inner}</a>`
       : html`<span class="rating r-${MARKS[r.source]?.cls || 'x'}" title="${r.label}">${inner}</span>`;
@@ -42,6 +45,7 @@ export function strip(list) {
 
 /** The small badge on a card, from the short copy of ratings the card carries. */
 export function badge(it) {
+  if (it.hf?.tier && arcadeOn('tiers')) return html`<span class="rbadge fz-tierbadge" title="${hfTitle(it.hf)}">${hfTierHtml(it.hf)}</span>`; // Arcade: the HallFlix tier
   const cfg = state.boot?.media?.ratings;
   if (!it.ratings || !cfg || cfg.badge === 'none') return '';
   const key = cfg.badge === 'auto' ? (cfg.show || []).find((k) => it.ratings[k]) : cfg.badge;
