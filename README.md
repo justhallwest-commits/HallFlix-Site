@@ -78,6 +78,8 @@ A self-hosted media service with its own server, web app and design Studio. It r
 - **After signing in** (Studio → Look and feel → Sign-in page): the loading screen's picture (your HallFlix logo by default), size, motion and
   background, and a welcome ident video after signing in or each time HallFlix opens, skippable with any key or tap.
   **Profile intros** give each profile its own video there, in place of the shared one, on the website, Fire TV and phones.
+  A name and tagline of your choice (“MEGAN HAS ENTERED!”) flash across its last three seconds, drawn over the video so they can be changed any time
+  (`web/js/entrance.js`, `web/entrance.css`; `EntranceView.kt` in the Android app).
 - **Top rated numbers:** outline, solid, glowing, a small badge on the poster, or hidden; behind the poster or beside it; size, font, colour
   and strength. The Top rated row leaves out the scroll bar unless asked.
 - **Tidy rows** (Studio → Look and feel → Rows): limit how many titles each row shows (the last tile becomes “See all”), how many rows show

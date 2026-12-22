@@ -7,6 +7,7 @@ import { galleryPage } from './gallery.js';
 import { NAV, PAGE_IDS, organize } from './organize.js';
 import { EVENTS, PACK_NAMES, playSound } from '/js/sounds.js';
 import { announce, CALL_NAMES } from '/js/fight.js';
+import { attachEntrance, entranceFor } from '/js/entrance.js';
 
 const root = $('#studio');
 const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
@@ -1174,13 +1175,18 @@ const introCard = (theme, people) => {
     ${S.when === 'never' ? html`<p class="small"><b>Switched off for now:</b> “When it plays” under After signing in is set to Never.</p>`
       : S.when === 'open' ? html`<p class="muted small">“When it plays” under After signing in is set to each time HallFlix opens, so these play then too.</p>` : ''}
     ${people.length ? people.map((p) => {
-      const key = `splash.profiles.${p.id}`, url = S.profiles?.[p.id]?.video || '';
+      const key = `splash.profiles.${p.id}`, own = S.profiles?.[p.id] || {}, url = own.video || '', titled = own.showTitle !== false;
       return html`<div class="pintro"><h3 class="sub">${p.name}</h3>
         <div class="f block"><span>${p.name}’s intro video (MP4 or WebM)</span><div class="imgrow">
           <input type="text" data-path="${key}.video" value="${url}" placeholder="Upload a video, or paste a link">
           <button class="btn sm" data-upload="${key}.video" data-accept="video/mp4,video/webm">Upload</button>
           ${url ? html`<button class="btn sm danger" data-clear="${key}.video" title="Remove">✕</button>` : ''}</div></div>
-        ${url ? html`<video class="pintro-v" src="${url}" controls preload="metadata" playsinline></video>
+        ${url ? html`<div class="pintro-p" data-intro="${p.id}" data-name="${p.name}"><video class="pintro-v" src="${url}" preload="auto" playsinline></video></div>
+          <div class="tools"><button class="btn sm" type="button" data-intro-play>Play it</button><button class="btn sm" type="button" data-intro-end>Play the last seconds</button></div>
+          <label class="check"><input type="checkbox" data-path="${key}.showTitle" ${titled ? 'checked' : ''}> Flash a name and tagline across the last 3 seconds</label>
+          ${titled ? html`<label class="f"><span>Name</span><input type="text" data-path="${key}.title" value="${own.title || ''}" maxlength="40" placeholder="${p.name} has entered!"></label>
+            <label class="f"><span>Tagline</span><input type="text" data-path="${key}.tagline" value="${own.tagline || ''}" maxlength="80" placeholder="Optional: a line under the name"></label>
+            <p class="muted small">Leave the name empty for “${p.name.toUpperCase()} HAS ENTERED!”. If the video already has words at the end, untick the box so they don’t double up.</p>` : ''}
           ${choose(theme, `${key}.audio`, 'Sound', [['own', 'Its own sound'], ['music', 'Keep the sign-in music playing (the video is silent)'], ['silent', 'Silent']], 'Same as the welcome ident')}` : ''}</div>`;
     }) : html`<p class="muted small">No profiles yet.</p>`}
     <p class="muted small">5 to 8 seconds works well; it stops at 30 seconds and can be skipped. Fire TV and phones get a 1080p copy, made in the background after you save.</p></div>`;
@@ -1423,6 +1429,7 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Name and logo</h2>${text(theme, 'siteName', 'Site name')}${image(theme, 'logo.image', 'Logo (empty uses the HallFlix neon logo)')}${range(theme, 'logo.height', 'Logo size', 20, 120, 2)}${image(theme, 'logo.favicon', 'Browser tab icon (a small square picture; empty uses the HallFlix crown)')}</div></div>`}
       <div class="savebar"><button class="btn primary" data-save ${dirty ? '' : 'disabled'}>Save and go live</button><button class="btn" data-undo ${dirty ? '' : 'disabled'}>Undo changes</button></div>`);
     markOwn();
+    for (const pv of $$('[data-intro]', box)) pv.entrance = attachEntrance($('video', pv), pv, entranceFor(theme.splash?.profiles?.[pv.dataset.intro], pv.dataset.name), { cap: 30 });
     for (const s of $$('[data-sizer]', box)) fitSizer(s);
   };
   box.addEventListener('click', e => {
@@ -1610,6 +1617,23 @@ pages.look = async (main, sub = '', opts = {}) => {
     const cast = editing().login?.arena?.cast;
     if (cast) delete cast[b.dataset.castReset];
     dirty = true; draw(); send();
+  });
+  // Profile intros: play one (or just its ending), and show its name and tagline over the picture while they are typed.
+  const introOf = (el) => $('[data-intro]', el.closest('.pintro'));
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-intro-play], [data-intro-end], .pintro-v'); if (!b) return;
+    const v = $('video', introOf(b));
+    if (b === v && !v.paused) { v.pause(); return; }
+    if (b !== v) v.currentTime = 'introEnd' in b.dataset && Number.isFinite(v.duration) ? Math.max(0, Math.min(v.duration, 30) - 4) : 0;
+    v.play().catch(fail);
+  });
+  box.addEventListener('input', (e) => {
+    const m = /^splash\.profiles\.(\d+)\.(title|tagline|showTitle)$/.exec(e.target.dataset?.path || ''); if (!m) return;
+    if (m[2] === 'showTitle') { draw(); return; }
+    const pv = introOf(e.target), v = $('video', pv);
+    pv.entrance?.set(entranceFor(view().splash?.profiles?.[m[1]], pv.dataset.name));
+    const end = Math.min(v.duration, 30) - 0.05;
+    if (v.paused && end > 0 && Math.abs(v.currentTime - end) > 0.1) v.currentTime = end;
   });
   // Choices that show or hide others on the Whole app tab.
   box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="login.start.enabled"], [data-path="splash.when"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });

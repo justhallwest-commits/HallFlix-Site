@@ -3,6 +3,7 @@ import { initLean } from './lean.js';
 import * as signature from './signature.js';
 import { $, api, state, applyLook, on, emit, toast, html, raw, themeNow, isTV } from './core.js';
 import * as views from './views.js';
+import { attachEntrance } from './entrance.js';
 import { openPlayer, closePlayer, playerOpen, deviceId, deviceName } from './player.js';
 import { initCast } from './cast.js';
 import { initNav } from './nav.js';
@@ -103,12 +104,13 @@ function titlePreview() {
   showTitle({ hold: true });
 }
 
+const LONGEST = 30; // seconds of a welcome video that play
 /**
  * The welcome ident: a short video right after signing in, or each time the app opens (once per visit), as set in
  * Studio → Look and feel → Sign-in page → After signing in. Any key, tap or the Skip button ends it.
  */
 function welcome() {
-  const S = views.splashFor(themeNow()?.splash, state.profile?.id); // this profile's own intro, or the shared one
+  const S = views.splashFor(themeNow()?.splash, state.profile?.id, state.profile?.name); // this profile's own intro, or the shared one
   let flag = '', seen = '';
   try { flag = sessionStorage.getItem('hf_welcome') || ''; seen = sessionStorage.getItem('hf_welcomed') || ''; sessionStorage.removeItem('hf_welcome'); } catch { /* private mode */ }
   // After signing in: the server says so (state.boot.welcome, set once for each new sign-in however it happened);
@@ -128,6 +130,7 @@ function welcome() {
       const started = window.HallFlixNative.playIdent(JSON.stringify({
         url: abs(copy || S.video), fallback: copy ? abs(S.video) : '', sound: audioMode === 'own',
         music: audioMode === 'music' && carry?.url ? { url: abs(carry.url), time: carry.time || 0, volume: carry.volume ?? 0.5 } : null,
+        entrance: S.entrance ? { title: S.entrance.title.toLocaleUpperCase(), tagline: S.entrance.tagline } : null, // the name and tagline over the last 3 seconds
         logo: abs(S.image || themeNow()?.logo?.image || '/assets/logo.png'),
       }));
       if (started) return new Promise((resolve) => {
@@ -143,6 +146,8 @@ function welcome() {
     const logo = S.image || themeNow()?.logo?.image || '/assets/logo.png';
     document.body.insertAdjacentHTML('beforeend', `<div class="welcome"><img class="welcome-logo" alt="" src="${logo.replace(/"/g, '&quot;')}"><video playsinline autoplay preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><button class="btn skip" type="button">Skip</button></div>`);
     const box = document.querySelector('.welcome'), v = box.querySelector('video');
+    // This profile's name and tagline flash across the last three seconds (Skip steps aside; a key or a tap still skips).
+    if (S.entrance) attachEntrance(v, box, S.entrance, { cap: LONGEST, onShow: (on) => box.classList.toggle('titled', on) });
     const audioMode = views.splashAudio(S);
     // "Keep the sign-in music playing": the ident is silent and the song carries on from where it was.
     let carry = null;
@@ -189,7 +194,8 @@ function welcome() {
     box.addEventListener('click', end);
     addEventListener('keydown', key, true);
     next();
-    setTimeout(end, 30000); // never longer than half a minute
+    v.addEventListener('timeupdate', () => { if (v.currentTime >= LONGEST) end(); }); // never longer than half a minute
+    setTimeout(end, 38000); // or stuck on a slow connection
     box.querySelector('.skip').focus();
   });
 }
