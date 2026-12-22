@@ -73,7 +73,8 @@ const RULES = {
   'login.arena.back': { maxLength: 24 },
   'login.arena.confirm': { maxLength: 24 },
   'login.arena.pinTitle': { maxLength: 40 },
-  'login.arena.layout': { enum: ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine'] },
+  'login.arena.layout': { enum: ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine',
+    'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty'] },
   // Sizes for the newer layouts (100 = as designed): the carousel's fighters and ring, P1 vs CPU's poster, and the
   // comic or magazine cover and the art inside it.
   'login.arena.ringSize': { min: 50, max: 150 }, 'login.arena.ringSpread': { min: 40, max: 160 }, 'login.arena.cpuPoster': { min: 50, max: 150 },
@@ -242,11 +243,12 @@ function cleanClips(value, problems) {
 // pictures are links (uploads, the NAS or the web), numbers are clamped, and the name is cut to 40 characters.
 const CAST_PICS = ['full', 'portrait', 'tile'];
 const CAST_NUMS = { fullX: [-60, 60], fullY: [-60, 60], fullSize: [30, 200], fullOpacity: [5, 100], portraitX: [0, 100], portraitY: [0, 100], portraitZoom: [100, 400],
-  tileX: [0, 100], tileY: [0, 100], tileZoom: [100, 400] };
+  tileX: [0, 100], tileY: [0, 100], tileZoom: [100, 400], eyesX: [0, 100], eyesY: [0, 100], eyesZoom: [100, 600] };
 const PIC_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
 // Where the character select's pieces sit when arranged by dragging in the Studio's preview, per layout:
 // login.arena.place[layout][piece] = { x, y (% of the screen, top-left corner), s (scale) }.
-const PLACE_LAYOUTS = ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine'];
+const PLACE_LAYOUTS = ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine',
+  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty'];
 const PLACE_PIECES = ['card', 'art', 'cover', 'poster'];
 function cleanPlace(place, problems) {
   const out = {};

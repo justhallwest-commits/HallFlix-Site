@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as names from '../src/names.js';
 import { decide, pickPrerolls } from '../src/playback.js';
 import { buildArgs } from '../src/transcoder.js';
@@ -401,6 +402,19 @@ test('entrance title: a profile’s own words, else its name, and only with a vi
   assert.equal(entranceFor({ video: '/uploads/m.mp4', title: 'x', showTitle: false }, 'Megan'), null);
   assert.equal(entranceFor({ title: 'x' }, 'Megan'), null);
   assert.equal(entranceFor(undefined, 'Megan'), null);
+});
+
+test('character select: every layout in the Studio’s dropdown can be saved, drawn and gets the arcade stats', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const read = (f) => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+  const studio = read('web/studio/studio.js'), names = (src) => [...src.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+  const offered = ['SIGNIN_LAYOUTS', 'SIGNIN_NEW', 'SIGNIN_BACK'].flatMap((k) => [...studio.slice(studio.indexOf(`const ${k} = `)).split(']];')[0].matchAll(/\['([a-z]+)', '/g)].map((m) => m[1]));
+  const drawn = names(read('web/js/arenalooks.js').match(/export const LAYOUTS = new Set\(\[([^\]]+)\]/)[1]);
+  const stats = names(read('server/src/server.js').match(/FIGHTER_LAYOUTS = new Set\(\[([^\]]+)\]/)[1]);
+  assert.equal(offered.length, 25);
+  assert.deepEqual([...offered].sort(), [...drawn].sort());
+  assert.deepEqual([...stats, 'versus', 'roster'].sort(), [...drawn].sort());
+  for (const layout of offered) assert.equal(checkTheme({ login: { arena: { layout } } }, { unknown: 'keep' }).theme.login.arena.layout, layout);
 });
 
 test('theme contract: docs/theme.schema.json is up to date (regenerate with `node src/main.js theme-schema`)', async () => {
