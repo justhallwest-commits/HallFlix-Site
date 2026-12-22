@@ -1167,6 +1167,11 @@ const afterCard = (theme) => html`<div class="card"><h2>After signing in</h2>
       <p class="muted small">It plays without any player controls, on TVs too. A browser that blocks sound plays it silently.</p>
       <p class="muted small">Anyone can skip it with any key, a tap, or the Skip button. It never runs longer than 30 seconds.</p></div>`;
 
+/** Rest an intro's preview on its last frame, where its name and tagline show. */
+const introRest = (v) => {
+  const end = Math.min(v.duration, 30) - 0.05;
+  if (end > 0 && Math.abs(v.currentTime - end) > 0.1) v.currentTime = end;
+};
 /** An intro video for each profile, played after that profile signs in, instead of the shared welcome ident. */
 const introCard = (theme, people) => {
   const S = theme.splash || {};
@@ -1429,7 +1434,11 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Name and logo</h2>${text(theme, 'siteName', 'Site name')}${image(theme, 'logo.image', 'Logo (empty uses the HallFlix neon logo)')}${range(theme, 'logo.height', 'Logo size', 20, 120, 2)}${image(theme, 'logo.favicon', 'Browser tab icon (a small square picture; empty uses the HallFlix crown)')}</div></div>`}
       <div class="savebar"><button class="btn primary" data-save ${dirty ? '' : 'disabled'}>Save and go live</button><button class="btn" data-undo ${dirty ? '' : 'disabled'}>Undo changes</button></div>`);
     markOwn();
-    for (const pv of $$('[data-intro]', box)) pv.entrance = attachEntrance($('video', pv), pv, entranceFor(theme.splash?.profiles?.[pv.dataset.intro], pv.dataset.name), { cap: 30 });
+    for (const pv of $$('[data-intro]', box)) {
+      const v = $('video', pv);
+      pv.entrance = attachEntrance(v, pv, entranceFor(theme.splash?.profiles?.[pv.dataset.intro], pv.dataset.name), { cap: 30 });
+      v.addEventListener('loadedmetadata', () => { if (v.paused) introRest(v); }, { once: true });
+    }
     for (const s of $$('[data-sizer]', box)) fitSizer(s);
   };
   box.addEventListener('click', e => {
@@ -1632,8 +1641,7 @@ pages.look = async (main, sub = '', opts = {}) => {
     if (m[2] === 'showTitle') { draw(); return; }
     const pv = introOf(e.target), v = $('video', pv);
     pv.entrance?.set(entranceFor(view().splash?.profiles?.[m[1]], pv.dataset.name));
-    const end = Math.min(v.duration, 30) - 0.05;
-    if (v.paused && end > 0 && Math.abs(v.currentTime - end) > 0.1) v.currentTime = end;
+    if (v.paused) introRest(v);
   });
   // Choices that show or hide others on the Whole app tab.
   box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="login.start.enabled"], [data-path="splash.when"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
