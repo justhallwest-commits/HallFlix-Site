@@ -1897,6 +1897,9 @@
                 "silent"
               ],
               "default": ""
+            },
+            "profiles": {
+              "type": "object"
             }
           }
         },

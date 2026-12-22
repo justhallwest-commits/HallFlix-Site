@@ -937,7 +937,7 @@ function arcadeMode(theme, dev, ctx = {}) {
       <p class="muted small">The fighting-game way to pick a profile. Background, music and logo for the sign-in page stay in Appearance → Sign-in page, so they’re the same whichever style you use.</p>
       ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}
       ${part('signinStats', 'Main genre and win streak on profile cards', 'Shown under the name on the character select screen (needs Arcade mode on)')}
-      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button><button class="btn sm" data-gpt-preview="#/title">Preview title screen</button><a class="btn sm" href="#look/signin">Background, music and logo</a></div></div>${titleCard(theme)}${arena ? arenaCards(theme, people) : html`<div class="card"><h2>Character select screen</h2><p class="muted small">Choose Character select above to set up the layouts, characters and extras.</p></div>`}`,
+      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button><button class="btn sm" data-gpt-preview="#/title">Preview title screen</button><a class="btn sm" href="#look/signin">Background, music and logo</a></div></div>${titleCard(theme)}${introCard(theme, people)}${arena ? arenaCards(theme, people) : html`<div class="card"><h2>Character select screen</h2><p class="muted small">Choose Character select above to set up the layouts, characters and extras.</p></div>`}`,
     watching: () => html`<div class="card"><h2>Title pages</h2><div class="gpt-parts">
       ${part('profile', 'Fighter profile', 'Stat bars (rating, how far you’ve got, length), Fight instead of Play, and episodes as a Move list stamped K.O.')}
       ${part('legend', 'Button prompts on TVs', 'OK, Back and Move list along the bottom, like a game’s controls')}</div>
@@ -1166,6 +1166,26 @@ const afterCard = (theme) => html`<div class="card"><h2>After signing in</h2>
       <p class="muted small">It plays without any player controls, on TVs too. A browser that blocks sound plays it silently.</p>
       <p class="muted small">Anyone can skip it with any key, a tap, or the Skip button. It never runs longer than 30 seconds.</p></div>`;
 
+/** An intro video for each profile, played after that profile signs in, instead of the shared welcome ident. */
+const introCard = (theme, people) => {
+  const S = theme.splash || {};
+  return html`<div class="card" data-intros><h2>Profile intros</h2>
+    <p class="muted small">Give a profile its own animation. It plays right after the correct password, before HallFlix opens. A profile without one gets the shared welcome ident, if there is one.</p>
+    ${S.when === 'never' ? html`<p class="small"><b>Switched off for now:</b> “When it plays” under After signing in is set to Never.</p>`
+      : S.when === 'open' ? html`<p class="muted small">“When it plays” under After signing in is set to each time HallFlix opens, so these play then too.</p>` : ''}
+    ${people.length ? people.map((p) => {
+      const key = `splash.profiles.${p.id}`, url = S.profiles?.[p.id]?.video || '';
+      return html`<div class="pintro"><h3 class="sub">${p.name}</h3>
+        <div class="f block"><span>${p.name}’s intro video (MP4 or WebM)</span><div class="imgrow">
+          <input type="text" data-path="${key}.video" value="${url}" placeholder="Upload a video, or paste a link">
+          <button class="btn sm" data-upload="${key}.video" data-accept="video/mp4,video/webm">Upload</button>
+          ${url ? html`<button class="btn sm danger" data-clear="${key}.video" title="Remove">✕</button>` : ''}</div></div>
+        ${url ? html`<video class="pintro-v" src="${url}" controls preload="metadata" playsinline></video>
+          ${choose(theme, `${key}.audio`, 'Sound', [['own', 'Its own sound'], ['music', 'Keep the sign-in music playing (the video is silent)'], ['silent', 'Silent']], 'Same as the welcome ident')}` : ''}</div>`;
+    }) : html`<p class="muted small">No profiles yet.</p>`}
+    <p class="muted small">5 to 8 seconds works well; it stops at 30 seconds and can be skipped. Fire TV and phones get a 1080p copy, made in the background after you save.</p></div>`;
+};
+
 /** The game-style title screen before the sign-in page: a background, the logo, START, then a cinematic video. */
 const titleCard = (theme) => {
   const S = theme.login?.start || {};
@@ -1216,6 +1236,7 @@ function signinCards(theme, people = []) {
       ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
     ${musicCard(theme)}
     ${afterCard(theme)}
+    ${introCard(theme, people)}
     <div class="card"><h2>Logo</h2>${choose(theme, 'login.logoPlace', 'Logo', [['hidden', 'Hidden'], ['corner', 'Top-left corner']])}
       ${range(theme, 'login.logoSize', 'Size (pixels tall)', 40, 340, 5)}${image(theme, 'login.logo', 'A different logo for this page (empty uses the site logo)')}</div>`;
   return html`${styleCard}<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
@@ -1232,6 +1253,7 @@ function signinCards(theme, people = []) {
       ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
     ${musicCard(theme)}
     ${afterCard(theme)}
+    ${introCard(theme, people)}
     <div class="card"><h2>Logo</h2>${choose(theme, 'login.logoPlace', 'Where', LOGO_PLACES)}${range(theme, 'login.logoSize', 'Size (pixels tall)', 40, 340, 5)}
       ${image(theme, 'login.logo', 'A different logo for this page (empty uses the site logo)')}
       ${text(theme, 'login.title', 'Heading over the profiles', 'Who’s watching?')}</div>
@@ -1590,7 +1612,7 @@ pages.look = async (main, sub = '', opts = {}) => {
     dirty = true; draw(); send();
   });
   // Choices that show or hide others on the Whole app tab.
-  box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="login.start.enabled"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
+  box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="login.start.enabled"], [data-path="splash.when"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
   // Sounds and sign-in music: test, upload, reorder and remove.
   const touched = (redraw = true) => { dirty = true; if (redraw) draw(); else for (const b of $$('.savebar button', box)) b.disabled = false; send(); };
   // HallFlix Modes: switch a mode on or off, show its screens in the preview, and the announcer's clips.

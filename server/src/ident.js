@@ -60,7 +60,7 @@ const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
 const LIB_VIDEO_KEYS = ['tileVideo', 'tileBackground', 'background', 'image', 'video'];
 
 /**
- * Every uploaded video a TV may play in a look: welcome idents (main, per-device, seasonal), library tile and page
+ * Every uploaded video a TV may play in a look: welcome idents (main, per-profile, per-device, seasonal), library tile and page
  * videos (the TV app plays the focused library tile's video), and the sign-in page's and title screen's background
  * videos and the title screen's cinematic.
  */
@@ -69,6 +69,7 @@ export function identsIn(look) {
   const walk = (o) => {
     if (!o || typeof o !== 'object') return;
     if (o.splash && typeof o.splash.video === 'string' && o.splash.video) found.add(o.splash.video);
+    for (const p of Object.values(o.splash?.profiles || {})) if (typeof p?.video === 'string' && p.video) found.add(p.video);
     for (const k of LIB_VIDEO_KEYS) if (typeof o[k] === 'string' && VIDEO.test(o[k])) found.add(o[k]);
     for (const v of Object.values(o)) walk(v);
   };
