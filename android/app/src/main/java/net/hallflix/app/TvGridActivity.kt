@@ -30,7 +30,7 @@ class TvGridActivity : TvScreen() {
         TvNav.open += this
         path = intent.getStringExtra("path").orEmpty()
         playDirectly = intent.getBooleanExtra("play", false)
-        build(intent.getStringExtra("title").orEmpty(), intent.getStringExtra("empty").orEmpty())
+        build(intent.getStringExtra("title").orEmpty().let { t -> if (path == "/api/mylist") TvStyle.word("myList", t) else if (path == "/api/upnext") TvStyle.word("upNext", t) else t }, intent.getStringExtra("empty").orEmpty())
         load()
     }
 
@@ -54,7 +54,7 @@ class TvGridActivity : TvScreen() {
         }
         val col = column()
         val head = row().apply { setPadding(dp(48), dp(26), dp(48), dp(12)) }
-        head.addView(label(28f, bold = true).apply { text = title }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(16) })
+        head.addView(label(28f, bold = true).styled(TvStyle.heading, marks = true).apply { text = title }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(16) })
         count = label(14f, TvLook.muted)
         head.addView(count)
         col.addView(head)

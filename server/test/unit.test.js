@@ -625,3 +625,33 @@ test('HallFlix score and tier', async () => {
   assert.equal(hallflixScore({ kind: 'episode', score: 9 }), undefined);
   assert.equal(hallflixScore({ kind: 'movie', extra: {} }), undefined);
 });
+
+test('TV style: a HallFlix Mode is described for the TV app, follows its own switches, and a new mode needs only an entry', async () => {
+  const { tvStyle, MODES, SCENES } = await import('../src/tvstyle.js');
+  const T = (arcade, more = {}) => ({ ...look.DEFAULT_THEME, ...more, modes: { arcade: { ...look.DEFAULT_THEME.modes.arcade, ...arcade } } });
+  assert.equal(tvStyle(look.DEFAULT_THEME), null, 'no mode on: the standard look');
+  assert.equal(tvStyle(T({ enabled: true }, { tvApp: { modes: false } })), null, 'modes kept off the TV');
+  const ink = { menus: true, parts: { nav: true, stages: true } };
+  const s = tvStyle(T({ enabled: true }, { ink }));
+  assert.equal(s.card.corner, 'notch'); assert.equal(s.button.shape, 'slant'); assert.ok(s.menu);
+  assert.equal(s.words.rows.continue, 'Unfinished fights'); assert.equal(s.words.libraries, 'Stage select');
+  assert.equal(s.page.art, 'none'); assert.equal(s.page.scene, undefined); assert.ok(s.page.legend);
+  // Switches: each part can be off on its own.
+  const off = tvStyle(T({ enabled: true, posters: false, rowNames: false, profile: false, mainEvent: false }, { ink: { menus: false } }));
+  assert.equal(off.card, undefined); assert.equal(off.words.rows, undefined); assert.equal(off.page, undefined); assert.equal(off.menu, undefined); assert.equal(off.words.spotlight, undefined);
+  // Title page styles, City scenes and the profile's own fighter.
+  const cast = { login: { arena: { cast: { 7: { full: '/uploads/a.png' }, 8: { full: '/uploads/a.mp4' } } } } };
+  const city = tvStyle(T({ enabled: true, titleStyle: 'city', titleArt: 'both', sceneLayout: 'split', sceneSplit: 999 }, cast), { profileId: 7 });
+  assert.equal(city.page.scene.split, 70); assert.equal(city.page.art, 'poster'); assert.equal(city.page.fighter.url, '/uploads/a.png');
+  assert.equal(tvStyle(T({ enabled: true, titleStyle: 'city', titleArt: 'fighter' }, cast), { profileId: 8 }).page.fighter, undefined, 'a video never plays there');
+  assert.equal(tvStyle(T({ enabled: true, titleStyle: 'city', scene: 'backdrop' })).page.scene, undefined);
+  // Every hour has exactly one scene, and the pictures exist.
+  for (let h = 0; h < 24; h++) assert.equal(SCENES.filter((x) => (x.from < x.to ? h >= x.from && h < x.to : h >= x.from || h < x.to)).length, 1, `hour ${h}`);
+  for (const x of SCENES) for (const u of [x.url, x.small]) assert.ok(fs.existsSync(new URL(`../../web${u}`, import.meta.url)), u);
+  // Colours are ones Android can read.
+  const colours = JSON.stringify([s, city, tvStyle(T({ enabled: true, titleStyle: 'coastal' })), tvStyle(T({ enabled: true, titleStyle: 'sunset' }))]).match(/"#[^"]*"/g);
+  for (const c of colours) assert.match(c, /^"#([0-9a-f]{6}|[0-9a-f]{8})"$/i);
+  // A later mode: one entry, nothing else.
+  MODES.western = () => ({ id: 'western' });
+  try { assert.equal(tvStyle({ modes: { western: { enabled: true } } }).id, 'western'); } finally { delete MODES.western; }
+});

@@ -3,6 +3,7 @@ package net.hallflix.app
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
@@ -26,6 +27,7 @@ class TvHomeActivity : TvScreen() {
     private lateinit var heroImage: FocalImageView
     private lateinit var heroLogo: ImageView
     private lateinit var heroTitle: TextView
+    private var heroCaption: TextView? = null
     private lateinit var heroMeta: TextView
     private lateinit var heroText: TextView
     private lateinit var heroButtons: LinearLayout
@@ -151,12 +153,12 @@ class TvHomeActivity : TvScreen() {
             val fadeL = TvLook.num("hero", "fadeLeft", 60) / 100f
             if (fadeL > 0) root.addView(View(this).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(TvLook.bg, clear or 0xCC000000.toInt(), clear))
-            }, FrameLayout.LayoutParams((heroW * fadeL).toInt(), heroH, Gravity.END or Gravity.TOP).apply { marginEnd = (heroW * (1 - fadeL)).toInt() })
+            }, FrameLayout.LayoutParams((heroW * fadeL).toInt() + 2, heroH, Gravity.END or Gravity.TOP).apply { marginEnd = (heroW * (1 - fadeL)).toInt() })
             if (heroW < w) root.addView(View(this).apply { setBackgroundColor(TvLook.bg) }, FrameLayout.LayoutParams(w - heroW, heroH, Gravity.START or Gravity.TOP))
             val fadeB = TvLook.num("hero", "fadeBottom", 45) / 100f
             if (fadeB > 0) root.addView(View(this).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(TvLook.bg, clear))
-            }, FrameLayout.LayoutParams(-1, (heroH * fadeB).toInt(), Gravity.TOP).apply { topMargin = (heroH * (1 - fadeB)).toInt() })
+            }, FrameLayout.LayoutParams(-1, (heroH * fadeB).toInt() + 2, Gravity.TOP).apply { topMargin = (heroH * (1 - fadeB)).toInt() })
             root.addView(View(this).apply { setBackgroundColor(TvLook.bg) }, FrameLayout.LayoutParams(-1, (h - heroH).coerceAtLeast(0), Gravity.BOTTOM))
             // One picture of your own, whatever is highlighted.
             if (heroSource == "image") TvLook.usable(TvLook.str("hero", "image", ""))?.let { loadImage(heroImage, TvLook.fit(it, 1280), TvLook.num("hero", "blur", 0)) }
@@ -173,7 +175,9 @@ class TvHomeActivity : TvScreen() {
         }
 
         // The top menu (Studio → Fire TV app → Menu).
-        nav = row().apply { setPadding(dp(40), dp(18), dp(40), 0) }
+        val ms = TvStyle.menu
+        nav = row().apply { setPadding(dp(40), dp(if (ms == null) 18 else 12), dp(40), if (ms == null) 0 else dp(10)) }
+        ms?.colors("bar")?.let { nav.background = Plate("square", 0f, it, ms.color("line"), dp(2).toFloat()) }
         val logo = ImageView(this).apply { adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_START }
         if (TvLook.logo != null) loadImage(logo, TvLook.logo) else logo.setImageResource(R.drawable.logo)
         nav.addView(logo, LinearLayout.LayoutParams(-2, dp(TvLook.num("nav", "logoHeight", 30))).apply { marginEnd = dp(26) })
@@ -183,8 +187,16 @@ class TvHomeActivity : TvScreen() {
             this.text = text
             setPadding(dp(12), dp(7), dp(12), dp(7))
             isFocusable = true; isClickable = true
-            background = focusRing(dp(16).toFloat())
-            zoomOnFocus(1.06f) { has -> setTextColor(if (has || this === homeTab) TvLook.text else TvLook.muted) }
+            if (ms == null) background = focusRing(dp(16).toFloat())
+            else {
+                styled(ms)
+                background = StateListDrawable().apply {
+                    addState(intArrayOf(android.R.attr.state_focused), Plate(ms.str("shape", "round"), dp(9).toFloat(), ms.colors("focus") ?: intArrayOf(TvLook.accent), ms.color("focusLine"), dp(2).toFloat()))
+                    addState(intArrayOf(), android.graphics.drawable.ColorDrawable(0))
+                }
+            }
+            val hot = ms?.color("focusText") ?: TvLook.text
+            zoomOnFocus(1.06f) { has -> setTextColor(if (has) hot else if (this === homeTab) TvLook.text else TvLook.muted) }
             setOnClickListener { action() }
         }
         homeTab = tab("Home") { focusTop() }.apply { setTextColor(TvLook.text) }
@@ -207,9 +219,13 @@ class TvHomeActivity : TvScreen() {
 
         // What the big picture is about.
         val info = column().apply { setPadding(dp(48), 0, 0, 0) }
+        // The mode's words over a spotlight title ("Main event  1 / 5").
+        if (TvStyle.has("spotlight")) heroCaption = label(12f, TvStyle.card?.color("badgeColor") ?: TvLook.accent, bold = true).styled(TvStyle.heading, marks = true).also {
+            info.addView(it, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(8) })
+        }
         heroLogo = ImageView(this).apply { adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_START }
         info.addView(heroLogo, LinearLayout.LayoutParams(dp(300), dp(84)).apply { bottomMargin = dp(10) })
-        heroTitle = label(34f, bold = true, lines = 2)
+        heroTitle = label(34f, bold = true, lines = 2).styled(TvStyle.heading)
         info.addView(heroTitle, LinearLayout.LayoutParams((w * 0.45).toInt(), -2).apply { bottomMargin = dp(8) })
         heroMeta = label(14f, TvLook.muted, bold = true)
         info.addView(heroMeta, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(10) })
@@ -267,7 +283,7 @@ class TvHomeActivity : TvScreen() {
             spotlight = if (heroOn) data.optJSONArray("spotlight")?.objects().orEmpty() else emptyList()
             val list = mutableListOf<HomeRow>()
             val tiles = if (TvLook.flag("tiles", "show", true)) data.optJSONArray("libraries")?.objects().orEmpty() else emptyList()
-            val tilesTitle = TvLook.str("tiles", "title", "Libraries")
+            val tilesTitle = TvLook.str("tiles", "title", "Libraries").let { if (it == "Libraries") TvStyle.word("libraries", it) else it }
             val tilesAt = data.optJSONObject("layout")?.optInt("tilesAt", -1) ?: -1
             val rowList = data.optJSONArray("rows")?.objects().orEmpty()
             rowList.forEachIndexed { i, r ->
@@ -275,7 +291,7 @@ class TvHomeActivity : TvScreen() {
                 val items = r.optJSONArray("items")?.objects().orEmpty()
                 if (items.isEmpty()) return@forEachIndexed
                 val shape = when (r.optString("shape")) { "wide" -> Shape.WIDE; "square" -> Shape.SQUARE; else -> Shape.POSTER }
-                list += HomeRow(r.optString("title"), items, shape, cont = r.optString("id") == "continue")
+                list += HomeRow(TvStyle.rowTitle(r.optString("id"), r.optString("title")), items, shape, cont = r.optString("id") == "continue")
             }
             if (tilesAt >= rowList.size && tiles.isNotEmpty()) list += HomeRow(tilesTitle, tiles, Shape.WIDE, tiles = true)
             if (list.isEmpty() && spotlight.isEmpty()) { status.text = "Your library is empty.\nAdd folders in the Studio on a computer."; return@get }
@@ -313,7 +329,11 @@ class TvHomeActivity : TvScreen() {
         show(spotlight[spot % spotlight.size], wide = true)
         // While the big picture's buttons have focus, it moves on to the next spotlight title (Studio: every N seconds).
         val every = TvLook.num("hero", "rotate", 12)
-        if (every > 0) rotate.postDelayed({ if (heroButtons.hasFocus() && spotlight.size > 1) spot++; showSpot() }, every * 1000L)
+        if (every > 0) rotate.postDelayed({
+            // Browsing the rows, the big picture belongs to the highlighted title; the spotlight starts again on the way back up.
+            if (rows.hasFocus() && TvLook.flag("hero", "follow", true)) return@postDelayed
+            if (heroButtons.hasFocus() && spotlight.size > 1) spot++; showSpot()
+        }, every * 1000L)
     }
 
     private fun isTile(it: JSONObject) = it.has("count") && !it.has("year") && !it.has("progress")
@@ -321,6 +341,7 @@ class TvHomeActivity : TvScreen() {
     private fun show(it: JSONObject, wide: Boolean) {
         if (!heroOn || shown === it) return
         shown = it
+        heroCaption?.apply { visibility = if (wide) View.VISIBLE else View.GONE; if (wide) text = "${TvStyle.word("spotlight", "")}  ${spot % spotlight.size + 1} / ${spotlight.size}" }
         val pic = if (isTile(it)) TvLook.tilePicture(it) else it.optString("backdrop").ifEmpty { it.optString("poster") }.takeIf { s -> s.isNotEmpty() && s != "null" }
         if (heroSource == "title") loadImage(heroImage, pic, TvLook.num("hero", "blur", 0))
         val logo = if (TvLook.flag("hero", "logos", true)) (it.optString("logo").takeIf { s -> s.isNotEmpty() && s != "null" } ?: if (isTile(it)) TvLook.tileLogo(it) else null) else null
@@ -409,7 +430,7 @@ class TvHomeActivity : TvScreen() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RowHolder {
             val col = column().apply { layoutParams = RecyclerView.LayoutParams(-1, -2); setPadding(0, 0, 0, dp(TvLook.num("rows", "gap", 18))) }
             val tc = when (TvLook.str("rows", "titleColor", "text")) { "accent" -> TvLook.accent; "muted" -> TvLook.muted; else -> TvLook.text }
-            val t = label(TvLook.num("rows", "titleSize", 17).toFloat(), tc, bold = true).apply { setPadding(dp(48), 0, 0, dp(10)) }
+            val t = label(TvLook.num("rows", "titleSize", 17).toFloat(), tc, bold = true).styled(TvStyle.heading, marks = true).apply { setPadding(dp(48), 0, 0, dp(10)) }
             col.addView(t)
             val rv = RowRecycler(this@TvHomeActivity).apply {
                 layoutManager = LeadLayoutManager(this@TvHomeActivity, RecyclerView.HORIZONTAL, dp(48))
@@ -449,12 +470,14 @@ class TvHomeActivity : TvScreen() {
         private val size = dp(TvLook.num("tiles", "width", 224)) to dp(TvLook.num("tiles", "height", 126))
         override fun getItemCount() = tiles.size
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TileHolder {
-            val card = makeCard(Shape.WIDE, withCaption = false, size = size)
+            val card = makeCard(Shape.WIDE, withCaption = false, size = size, names = false)
+            // The shade and the video fill the tile, so the whole tile is cut to the mode's shape (only a few show at once).
+            (card.root as? CardBox)?.let { b -> val s = TvStyle.card ?: return@let; b.cutAll = if (b.cutShape == "round") cardRadius() else dp(s.num("cut", 12f)).toFloat(); card.image.cutter = null }
             val shade = View(this@TvHomeActivity)
             card.root.addView(shade, 2, FrameLayout.LayoutParams(-1, -1))
             val block = column()
             val logo = ImageView(this@TvHomeActivity).apply { adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER }
-            val name = label(18f, bold = true, lines = 2)
+            val name = label(18f, bold = true, lines = 2).styled(TvStyle.heading)
             val count = label(11f, 0xDDFFFFFF.toInt(), bold = true)
             block.addView(logo, LinearLayout.LayoutParams(-2, -2))
             block.addView(name, LinearLayout.LayoutParams(-2, -2))

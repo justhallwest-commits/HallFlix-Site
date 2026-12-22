@@ -61,7 +61,11 @@ class TvLibraryActivity : TvScreen() {
         }
         val col = column()
         val head = row().apply { setPadding(dp(48), dp(26), dp(48), dp(12)) }
-        head.addView(label(28f, bold = true).apply { text = name }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(16) })
+        // "Stage 01", when the mode numbers the libraries.
+        val at = TvLook.libraries.objects().indexOfFirst { it.optLong("id") == libId }
+        if (TvStyle.has("stage") && at >= 0) head.addView(label(13f, TvStyle.card?.colors("frame")?.last() ?: TvLook.accent, bold = true).styled(TvStyle.heading).apply { text = "${TvStyle.word("stage", "")} ${"%02d".format(at + 1)}" },
+            LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(12) })
+        head.addView(label(28f, bold = true).styled(TvStyle.heading, marks = true).apply { text = name }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(16) })
         count = label(14f, TvLook.muted)
         head.addView(count, LinearLayout.LayoutParams(0, -2, 1f))
         sortBtn = tvButton("Sort: ${sorts[sort].second}") {

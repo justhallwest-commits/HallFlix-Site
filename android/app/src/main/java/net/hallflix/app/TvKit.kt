@@ -123,6 +123,7 @@ object TvLook {
         siteTileLogo = theme.optJSONObject("tileLogo") ?: JSONObject()
         libraries = boot.optJSONArray("libraries") ?: JSONArray()
         profileName = boot.optJSONObject("profile")?.optString("name").orEmpty()
+        TvStyle.apply(boot.optJSONObject("tvStyle")) // the HallFlix Mode that is on, if any
         loaded = true
     }
 
@@ -221,9 +222,17 @@ class FocalImageView(ctx: Context) : ImageView(ctx) {
     /** 1 fills the frame; above 1 zooms in further (on the chosen part). */
     var zoom = 1f
         set(v) { field = v; refit() }
+    /** Cuts the picture to a mode's card shape; null draws it as it is. */
+    var cutter: ArtCutter? = null
+        set(v) { field = v; v?.size(width, height); invalidate() }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); cutter?.size(w, h) }
+    override fun onDraw(c: android.graphics.Canvas) {
+        val k = cutter ?: return super.onDraw(c)
+        k.draw(c, drawable, imageMatrix, colorFilter) { super.onDraw(c) }
+    }
     init { scaleType = ScaleType.MATRIX }
     override fun setFrame(l: Int, t: Int, r: Int, b: Int): Boolean { val changed = super.setFrame(l, t, r, b); refit(); return changed }
-    override fun setImageDrawable(d: android.graphics.drawable.Drawable?) { super.setImageDrawable(d); refit() }
+    override fun setImageDrawable(d: android.graphics.drawable.Drawable?) { if (d == null) cutter?.clear(); super.setImageDrawable(d); refit() }
     private fun refit() {
         val d = drawable ?: return
         val vw = (width - paddingLeft - paddingRight).toFloat(); val vh = (height - paddingTop - paddingBottom).toFloat()
@@ -346,7 +355,7 @@ object TvFonts {
     }
 }
 
-fun Context.label(size: Float, color: Int = TvLook.text, bold: Boolean = false, lines: Int = 1): TextView = TextView(this).apply {
+fun Context.label(size: Float, color: Int = TvLook.text, bold: Boolean = false, lines: Int = 1): TextView = LeanText(this).apply {
     textSize = size * TvLook.scale
     setTextColor(color)
     typeface = TvFonts.get(this@label, if (bold) TvLook.displayFont else TvLook.bodyFont, bold)
@@ -392,18 +401,27 @@ fun View.clipRounded(radius: Float) {
 fun Activity.loadImage(into: ImageView, url: String?, soft: Int = 0) {
     val full = TvSession.abs(url)
     if (full == null) { Glide.with(this).clear(into); into.setImageDrawable(null); return }
-    var req = Glide.with(this).load(full).transition(DrawableTransitionOptions.withCrossFade(180))
+    var req = Glide.with(this).load(full)
+    // Cut-out artwork appears at once: a fade keeps two pictures alive and would have to be clipped on every frame.
+    if ((into as? FocalImageView)?.cutter == null) req = req.transition(DrawableTransitionOptions.withCrossFade(180))
     if (soft > 0) { val w = maxOf(24, (640 / (1 + soft * 0.75f)).toInt()); req = req.override(w, w * 9 / 16) }
     req.into(into)
 }
 
 /** A button in the HallFlix style: filled when it's the main one, quiet otherwise; white with dark text when focused. */
-fun Activity.tvButton(text: String, primary: Boolean = false, onClick: () -> Unit): TextView = label(16f, bold = true).apply {
+fun Activity.tvButton(text: String, primary: Boolean = false, style: StyleBlock? = TvStyle.button, onClick: () -> Unit): TextView = label(16f, bold = true).apply {
     this.text = text
     gravity = Gravity.CENTER
     setPadding(dp(22), dp(11), dp(22), dp(11))
     isFocusable = true
     isClickable = true
+    setOnClickListener { onClick() }
+    if (style != null) {
+        val (rest, hot) = styleButton(this, style, primary)
+        setTextColor(rest)
+        zoomOnFocus(1.05f) { has -> setTextColor(if (has) hot else rest) }
+        return@apply
+    }
     val r = dp(8).toFloat()
     val idle = rounded(if (primary) TvLook.accent else 0x33FFFFFF, r)
     val on = rounded(Color.WHITE, r)
@@ -411,7 +429,6 @@ fun Activity.tvButton(text: String, primary: Boolean = false, onClick: () -> Uni
     val dark = if (primary) contrast(TvLook.accent) else TvLook.text
     setTextColor(dark)
     zoomOnFocus(1.05f) { has -> setTextColor(if (has) 0xFF0A0814.toInt() else dark) }
-    setOnClickListener { onClick() }
 }
 
 /** Black or white text, whichever reads better on this colour. */
@@ -552,8 +569,9 @@ fun Activity.cardSize(shape: Shape): Pair<Int, Int> {
 fun cardScale(): Float = TvLook.num("cards", "scale", 108) / 100f
 fun Context.cardRadius(): Float = dp(TvLook.num("cards", "radius", 8)).toFloat()
 
-fun Activity.makeCard(shape: Shape, withCaption: Boolean, size: Pair<Int, Int>? = null): CardHolder {
+fun Activity.makeCard(shape: Shape, withCaption: Boolean, size: Pair<Int, Int>? = null, names: Boolean = true): CardHolder {
     val (w, h) = size ?: cardSize(shape)
+    TvStyle.card?.let { return makeStyledCard(it, w, h, withCaption, names) }
     val r = cardRadius()
     val frame = FrameLayout(this).apply {
         layoutParams = ViewGroup.MarginLayoutParams(w, h).apply { marginEnd = dp(14) }
@@ -586,6 +604,46 @@ fun Activity.makeCard(shape: Shape, withCaption: Boolean, size: Pair<Int, Int>? 
     return CardHolder(frame, img, name, caption, bar, track)
 }
 
+/** A card in the mode's own shape: cut corners, its frame, a name plate, and a meter for how far along it is. */
+private fun Activity.makeStyledCard(s: StyleBlock, w: Int, h: Int, withCaption: Boolean, names: Boolean): CardHolder {
+    val shape = s.str("corner", "round")
+    val cut = if (shape == "round") cardRadius() else dp(s.num("cut", 12f)).toFloat()
+    val frame = CardBox(this).apply {
+        layoutParams = ViewGroup.MarginLayoutParams(w, h).apply { marginEnd = dp(14) }
+        isFocusable = true
+        isClickable = true
+        background = Plate(shape, cut, intArrayOf(TvLook.surface))
+        foreground = CardFrame(this@makeStyledCard, s)
+        cutShape = shape
+    }
+    val name = label(14f, bold = true, lines = 3).styled(TvStyle.heading).apply { gravity = Gravity.CENTER; setPadding(dp(10), dp(10), dp(10), dp(10)) }
+    frame.addView(name, FrameLayout.LayoutParams(-1, -1))
+    val img = FocalImageView(this).apply { cutter = ArtCutter(shape, cut) }
+    frame.addView(img, FrameLayout.LayoutParams(-1, -1))
+    var caption: TextView? = null
+    val always = withCaption || s.str("names") == "always"
+    val bright = s.colors("plate")
+    if (names && (always || s.str("names") == "focus")) {
+        val plateColors = bright ?: intArrayOf(TvLook.accent)
+        caption = label(if (w > h) 12f else 11f, s.color("plateText") ?: contrast(plateColors[0]), bold = true, lines = if (w > h) 1 else 2).styled(TvStyle.heading).apply {
+            setShadowLayer(0f, 0f, 0f, 0)
+            setPadding(dp(12), dp(5), dp(9), dp(6))
+            isDuplicateParentStateEnabled = true
+            val hot = Plate("slant", dp(8).toFloat(), plateColors, s.color("plateLine"), dp(2).toFloat())
+            // A card whose name always shows keeps it dark until it's the one in focus.
+            background = if (!always) hot else StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), hot); addState(intArrayOf(), Plate("slant", dp(8).toFloat(), intArrayOf(0xE6120C1C.toInt()))) }
+        }
+        frame.addView(caption, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(7), 0, dp(7), dp(12)) })
+        if (!always) frame.whenFocused = caption
+    }
+    val inset = if (shape == "notch") cut.toInt() else dp(6)
+    val track = View(this).apply { background = Plate("square", 0f, intArrayOf(0xCC251E34.toInt())) }
+    frame.addView(track, FrameLayout.LayoutParams(-1, dp(4), Gravity.BOTTOM).apply { setMargins(inset, 0, dp(5), dp(4)) })
+    val bar = View(this).apply { background = Plate("square", 0f, s.colors("bar") ?: intArrayOf(TvLook.accent)) }
+    frame.addView(bar, FrameLayout.LayoutParams(0, dp(4), Gravity.BOTTOM or Gravity.START).apply { setMargins(inset, 0, 0, dp(4)) })
+    return CardHolder(frame, img, name, caption, bar, track)
+}
+
 fun Activity.bindCard(h: CardHolder, it: JSONObject, shape: Shape) {
     val title = it.optJSONObject("show")?.optString("title")?.ifEmpty { null } ?: it.optString("title").ifEmpty { it.optString("name") }
     h.name.text = title
@@ -600,8 +658,10 @@ fun Activity.bindCard(h: CardHolder, it: JSONObject, shape: Shape) {
     h.bar.visibility = if (p >= 0) View.VISIBLE else View.GONE
     if (p >= 0) {
         val w = h.root.layoutParams?.width?.takeIf { x -> x > 0 } ?: cardSize(shape).first
-        h.bar.layoutParams = (h.bar.layoutParams as FrameLayout.LayoutParams).apply { width = (w * p).toInt() }
+        val edge = (h.barTrack.layoutParams as FrameLayout.LayoutParams).let { m -> m.leftMargin + m.rightMargin }
+        h.bar.layoutParams = (h.bar.layoutParams as FrameLayout.LayoutParams).apply { width = ((w - edge) * p).toInt() }
     }
+    (h.root.foreground as? CardFrame)?.stamped = it.optJSONObject("progress")?.optBoolean("watched") == true
     h.root.contentDescription = title
 }
 

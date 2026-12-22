@@ -68,6 +68,13 @@ class TvSearchActivity : TvScreen() {
                 addState(intArrayOf(android.R.attr.state_focused), rounded(0x33FFFFFF, r, dp(2), TvLook.focus))
                 addState(intArrayOf(), rounded(0x1AFFFFFF, r))
             }
+            TvStyle.button?.let { s ->
+                val cut = dp(12).toFloat()
+                background = StateListDrawable().apply {
+                    addState(intArrayOf(android.R.attr.state_focused), Plate("notch", cut, intArrayOf(0xF0130D21.toInt()), s.colors("focus")?.first(), dp(3).toFloat()))
+                    addState(intArrayOf(), Plate("notch", cut, intArrayOf(0xB3130D21.toInt()), s.color("line"), dp(2).toFloat()))
+                }
+            }
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}

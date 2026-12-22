@@ -18,6 +18,7 @@ import * as extras from './extras.js';
 import * as shelf from './shelf.js';
 import * as more from './more.js';
 import * as look from './look.js';
+import { tvStyle } from './tvstyle.js';
 import * as plugins from './plugins.js';
 import * as scan from './scan.js';
 import * as tmdb from './tmdb.js';
@@ -68,6 +69,8 @@ r.get('/api/boot', async (ctx) => {
     if (tok && (await q1('update sessions set welcome = false where token = $1 and welcome returning 1', [tok]))) out.welcome = 'signin';
   }
   out.tvIdents = ident.tvCopies(lk); // TV-safe copies of the welcome ident (see ident.js)
+  // The HallFlix Mode that is on, described for the TV app's own movie and TV screens (null: the standard look).
+  if (profile) out.tvStyle = tvStyle(lk.devices?.tv?.theme || lk.theme, { profileId: profile.id });
   if (profile) out.media = { ratings: await ratingsMod.clientSettings(), subtitles: await subtitlesMod.clientSettings() };
   if (profile) {
     const acc = await access.forProfile(profile);

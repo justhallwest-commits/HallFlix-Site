@@ -115,6 +115,7 @@ class PlayerActivity : Activity() {
             .build()
         view = findViewById(R.id.player)
         view.player = Seeker(exo)
+        dress()
         view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> findViewById<View>(R.id.title).visibility = if (inPip) View.GONE else v })
         if (!tv && packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
             gestures = PlayerGestures(this, view, findViewById(R.id.hud),
@@ -141,6 +142,29 @@ class PlayerActivity : Activity() {
         ui.postDelayed(tick, 10_000)
         ui.postDelayed(introWatch, 1000)
         ui.postDelayed(remote, 2000)
+    }
+
+    /** The HallFlix Mode that is on (TVs only): the seek bar, the title and the pop-up button follow it. */
+    private fun dress() {
+        TvStyle.player?.let { s ->
+            view.findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.apply {
+                s.color("bar")?.let { setPlayedColor(it) }; s.color("knob")?.let { setScrubberColor(it) }; s.color("track")?.let { setUnplayedColor(it) }
+            }
+        }
+        val h = TvStyle.heading ?: return
+        for (id in listOf(R.id.title, R.id.message_text, R.id.message_small, R.id.badge)) findViewById<TextView>(id).apply {
+            TvFonts.get(this@PlayerActivity, TvLook.displayFont, true)?.let { typeface = it }
+            if (h.flag("italic")) paint.textSkewX = -0.2f
+            if (h.flag("caps")) isAllCaps = true
+        }
+        val menu = TvStyle.menu
+        findViewById<LinearLayout>(R.id.message).background = Plate("notch", dp(14).toFloat(), menu?.colors("bar") ?: intArrayOf(0xEE141127.toInt()), menu?.color("line"), dp(3).toFloat())
+        TvStyle.button?.let { s ->
+            val b = findViewById<Button>(R.id.message_button)
+            val (rest, hot) = styleButton(b, s, primary = true)
+            b.setTextColor(rest)
+            b.setOnFocusChangeListener { _, has -> b.setTextColor(if (has) hot else rest) }
+        }
     }
 
     private fun current(): Entry? = entries.getOrNull(exo.currentMediaItemIndex)
