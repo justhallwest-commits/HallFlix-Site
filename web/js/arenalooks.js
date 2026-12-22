@@ -7,19 +7,27 @@
 // cpu (P1 against the poster of what that profile is in the middle of), dossier (the full art, and a fighter file
 // with the close-up), license (the full art, and a fighter license with the close-up as its photo), comic (a comic cover with the full art and a corner box; a dossier beside it) and magazine
 // (a magazine cover with the full art; a fighter license beside it). Versus and Roster are drawn by arena.js.
+// Brought back from the first round (signinmore.css): lineup, hive (a honeycomb between P1 and P2), cards (a fanned hand that
+// turns over), pixel (16-bit grid and a flight to the home stage), eyes, jumbo, intro, hud, cabinet and reveal.
+// New: tag (a team with assists), tower (a storey each), bracket (a tournament), cabs (a row of arcade cabinets), holo
+// (hologram pods) and bounty (wanted posters).
 // Extras: select timer, teams, costumes, a random-select tile, a locked "new challenger" slot, the home stage,
 // an arcade PIN pad, and a moment after signing in (a VS loading screen or a victory pose).
 import { $, $$, html, raw, api, toast } from './core.js';
 import { announce } from './fight.js';
 import * as feel from './feel.js';
 
-export const LAYOUTS = new Set(['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine']);
-/** Layouts where each tile shows the profile's full-length art (the carousel's ring). */
-export const FIGURES = new Set(['carousel']);
+export const LAYOUTS = new Set(['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine',
+  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty']);
+/** Layouts where each tile shows the profile's full-length art. */
+export const FIGURES = new Set(['carousel', 'lineup', 'cards', 'tag', 'holo']);
 /** Layouts whose tiles show each profile's close-up. */
-export const CLOSEUP_TILES = new Set(['slices']);
+export const CLOSEUP_TILES = new Set(['slices', 'reveal', 'tower', 'bracket', 'cabs', 'bounty']);
+/** Layouts where left and right walk through the profiles in order (their tiles overlap or stand in a row). */
+export const WALKS = new Set(['carousel', 'slices', 'lineup', 'cards', 'tag', 'holo', 'cabs']);
 /** Layouts that show the stats line under the name. */
-const STATS = new Set(['carousel', 'slices', 'cpu']);
+const STATS = new Set(['carousel', 'slices', 'cpu',
+  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty']);
 /** Layouts whose name card is a fighter file (with the close-up). */
 const FILES = new Set(['dossier', 'comic']);
 /** Layouts whose name card is a fighter license (the close-up is its photo). */
@@ -33,9 +41,9 @@ export const licOf = (A) => ({ ...LIC_DEFAULT, ...(A.lic && typeof A.lic === 'ob
 /** Attributes for the screen that pick the file's and the license's looks. */
 export const cardLooks = (A) => raw(`data-file="${encodeURIComponent(fileOf(A).look)}" data-lic="${encodeURIComponent(licOf(A).look)}" data-lic-photo="${licOf(A).photoSide === 'right' ? 'right' : 'left'}"`);
 /** Layouts built around a set piece (a comic or magazine cover) with a place for the full art. */
-export const SETS = new Set(['comic', 'magazine']);
+export const SETS = new Set(['comic', 'magazine', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet']);
 /** Layouts where the tiles are a plain grid or row, so teams can group them. */
-const TEAMS = new Set(['versus', 'roster', 'cpu', 'dossier', 'license', 'comic', 'magazine']);
+const TEAMS = new Set(['versus', 'roster', 'cpu', 'dossier', 'license', 'comic', 'magazine', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal']);
 export const teamsOn = (A, layout, roster) => A.teams === true && TEAMS.has(layout) && !(layout === 'versus' && roster);
 
 // A fighting style from the main genre: "Thriller assassin", "Comedy trickster".
@@ -45,15 +53,26 @@ const STYLE = { Action: 'grappler', Adventure: 'explorer', Animation: 'rushdown'
 export const styleOf = (f) => (f?.genre ? `${f.genre} ${STYLE[f.genre] || 'fighter'}` : 'New challenger');
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** Inside a tile: the full-length art and name (the carousel), or the name over a close-up (the slices). */
-export function tileFigure(p, a, layout) {
-  if (CLOSEUP_TILES.has(layout)) return html`<span class="ar-tile-name" aria-hidden="true">${a.name}</span>`;
+const FIGURE_SVG = raw(`<svg viewBox="0 0 100 150" aria-hidden="true"><circle cx="54" cy="22" r="13"/><path d="M38 38 Q54 32 70 38 L76 60 L90 50 L96 58 L78 76 L72 80 L74 104 L86 146 L70 146 L58 108 L52 108 L42 146 L24 146 L34 104 L34 80 L28 74 L12 60 L20 52 L34 62 Z"/></svg>`);
+
+/** Inside a tile: the full-length art and name, or the name over a close-up, and what the layout builds around them. */
+export function tileFigure(p, a, layout, i = 0, count = 1) {
+  const f = p.fighter || {};
+  if (CLOSEUP_TILES.has(layout)) {
+    return html`<span class="ar-tile-name" aria-hidden="true" style="--len:${Math.max(6, a.name.length)}">${a.name}</span>
+      ${layout === 'tower' ? html`<span class="ar-storey" aria-hidden="true"><small>Floor</small>${count - i}</span>` : ''}
+      ${layout === 'cabs' ? raw('<span class="ar-cbt-panel" aria-hidden="true"><i class="stick"></i><i class="c0"></i><i class="c1"></i><i class="c2"></i><i class="c3"></i></span><span class="ar-cbt-coin" aria-hidden="true">Insert coin</span>') : ''}
+      ${layout === 'bounty' ? html`<span class="ar-bty" aria-hidden="true"><small>Wanted</small><b style="--len:${Math.max(6, a.name.length)}">${a.name}</b><em>${f.month == null ? 'Dead or alive' : plural(f.month, 'K.O.')}</em><i>${f.month == null ? 'New challenger' : `This month · ${f.rank || 'Unranked'}`}</i></span>` : ''}`;
+  }
   if (!FIGURES.has(layout)) return '';
   const src = a.full || a.portrait || a.tile;
   // The full art keeps the character's own adjustments (position, size, mirror) from the Studio.
   const adjust = a.full ? `--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}` : '';
   return html`<span class="ar-tile-fig" aria-hidden="true">${src ? html`<img class="${a.full ? '' : 'crop'}" src="${src}" alt="" draggable="false" style="${adjust}">` : html`<b>${(a.name[0] || '?').toUpperCase()}</b>`}</span>
-    <span class="ar-tile-name" aria-hidden="true">${a.name}</span>`;
+    <span class="ar-tile-name" aria-hidden="true">${a.name}</span>
+    ${layout === 'cards' ? html`<span class="ar-tile-rank" aria-hidden="true">${f.rank || ''}</span><span class="ar-tile-back" aria-hidden="true"><b>${a.name}</b><small>${styleOf(f)}</small>
+      <dl>${f.rank ? html`<dt>Rank</dt><dd>${f.rank}</dd>` : ''}<dt>K.O.s</dt><dd>${f.month ?? 0} this month</dd><dt>Combo</dt><dd>${f.combo ?? 0} in a row</dd>${f.signature ? html`<dt>Special</dt><dd>${f.signature}</dd>` : ''}</dl>
+      <em>Press again to play</em></span>` : ''}`;
 }
 
 /** The random-select and locked tiles, after the profiles. */
@@ -84,6 +103,16 @@ function license(L) {
     ${L.signature ? raw('<span class="ar-lic-sig" data-fill="name"></span>') : ''}${L.barcode ? raw('<span class="ar-lic-no" data-fill="id"></span><i class="ar-lic-bar"></i>') : ''}${L.holo ? raw('<i class="ar-lic-holo"></i>') : ''}</div>`;
 }
 const SET_HTML = {
+  eyes: () => html`<div class="ar-slot-full"></div><div class="ar-eyes" aria-hidden="true"><div class="ar-eyes-in"></div><span class="ar-eyes-name" data-fill="name"></span></div>`,
+  jumbo: () => html`<div class="ar-jt"><div class="ar-jt-screen ar-slot-close bare"></div><span class="ar-jt-label" data-fill="name"></span></div>
+    <div class="ar-jt-stage"><i class="ar-jt-beam l"></i><i class="ar-jt-beam r"></i><i class="ar-jt-floor"></i><div class="ar-slot-full"></div></div>`,
+  intro: () => html`<div class="ar-slot-full"></div><div class="ar-tv"><div class="ar-tv-screen ar-slot-close bare"></div><div class="ar-tv-side"><i></i><i></i><span></span></div><span class="ar-tv-rec">● Character intro</span></div>`,
+  hud: () => html`<div class="ar-hud-top"><div class="ar-hud-face ar-slot-close bare"></div>
+    <div class="ar-hud-bar"><span class="ar-hud-name" data-fill="name"></span><i class="ar-hud-life"><i></i></i><span class="ar-hud-row"><i class="ar-hud-super"><i></i></i><span>Super Lv <b data-fill="level"></b></span></span></div>
+    <span class="ar-hud-time">99</span></div><div class="ar-slot-full"></div>`,
+  cabinet: () => html`<div class="ar-cab"><div class="ar-cab-side ar-slot-full"></div><div class="ar-cab-front"><div class="ar-cab-marquee ar-slot-close bare"></div>
+    <div class="ar-cab-screen"><b data-fill="name"></b><small data-fill="rank"></small><span>Insert coin</span></div>
+    <div class="ar-cab-panel"><i class="stick"></i><i class="b c0"></i><i class="b c1"></i><i class="b c2"></i><i class="b c3"></i></div><div class="ar-cab-coin"><i></i><i></i></div></div></div>`,
   comic: () => html`<div class="ar-cv"><div class="ar-cv-art ar-slot-full"></div><div class="ar-cv-mast"><b>HallFlix</b><span>Comics</span></div><div class="ar-cv-box" data-copy="close"></div>
     <span class="ar-cv-issue">No. <b data-fill="issue"></b></span><span class="ar-cv-price">25¢</span><span class="ar-cv-burst">First appearance!</span>
     <span class="ar-cv-title" data-fill="name"></span><span class="ar-cv-tag" data-fill="style"></span></div>`,
@@ -92,10 +121,12 @@ const SET_HTML = {
     <ul class="ar-mag-lines"><li><b data-fill="kos"></b>K.O.s this month</li><li><b data-fill="combo"></b>Best combo</li><li><b data-fill="sig"></b>Signature move</li></ul>
     <div class="ar-mag-pom"><div class="ar-mag-face" data-copy="close"></div><p><small>Player of the month</small><b data-fill="name"></b></p></div><i class="ar-mag-bar"></i></div>`,
 };
-/** Move the screen's full-length art into the set piece's place for it. */
+/** Move the screen's full-length art (and, where there's a place for it, the close-up) into the set piece. */
 export function mountSet(el) {
   const full = $('.ar-set .ar-slot-full', el), fig = $(':scope > .ar-figure', el);
   if (full && fig) full.append(fig);
+  const close = $('.ar-set .ar-slot-close', el), pic = $('.ar-card .ar-portrait', el);
+  if (close && pic) close.append(pic);
 }
 /** Fill the close-up and full-art copies (`pics.close`, `pics.full` are ready-made pictures). */
 export function fillCopies(el, pics) {
@@ -109,17 +140,78 @@ export function fillSet(el, p, name, i) {
     sig: f.signature || (p.fighter && !f.open ? 'Classified' : '—'), stage: f.stage || '—', issue: String(i + 1).padStart(2, '0'), id: `HF-${String(p.id).padStart(4, '0')}`,
     class: CLASS[(f.rank || '').split(' ')[0]] || 'D', month: new Date().toLocaleString(undefined, { month: 'long', year: 'numeric' }) };
   for (const n of $$('[data-fill]', el)) n.textContent = v[n.dataset.fill] ?? '';
+  const sup = $('.ar-hud-super > i', el); if (sup) sup.style.width = `${(((f.level || 1) % 10) + 1) * 10}%`;
 }
+/** Zoom-in reveal: the full art bursts out of the chosen tile, with a flash. */
+export function revealFx(el) {
+  const fig = $('.ar-figure', el), tile = $('.ar-tile.on', el), flash = $('.ar-flash', el);
+  if (fig && tile) {
+    const f = fig.getBoundingClientRect(), t = tile.getBoundingClientRect();
+    fig.style.setProperty('--ox', `${Math.round(t.left + t.width / 2 - f.left)}px`); fig.style.setProperty('--oy', `${Math.round(t.top + t.height / 2 - f.top)}px`);
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const n of [fig, flash]) if (n) { n.classList.remove('rv'); void n.offsetWidth; n.classList.add('rv'); }
+}
+
 
 /** Extra pieces on the screen: the set piece, the timer, and P1 vs CPU's health bars and opponent. */
 export function shellExtras(A, layout) {
-  return html`${SETS.has(layout) ? html`<div class="ar-set ar-set-${layout}">${SET_HTML[layout]()}</div>` : ''}
+  return html`${SETS.has(layout) ? html`<div class="ar-set ar-set-${layout}">${SET_HTML[layout]()}</div>` : ''}${layout === 'reveal' ? html`<i class="ar-flash" aria-hidden="true"></i>` : ''}${layout === 'bracket' ? raw('<div class="ar-bracket" aria-hidden="true"><b>Grand final</b></div>') : ''}
     ${A.timer > 0 ? html`<div class="ar-timer" role="timer" aria-label="Select timer"><small>Time</small><b>${String(A.timer).padStart(2, '0')}</b></div>` : ''}
     ${layout === 'cpu' ? html`<div class="ar-hp" aria-hidden="true"><b>P1</b><i class="l"><i></i></i><span>99</span><i class="r"><i></i></i><b>CPU</b></div>
-      <div class="ar-vs" aria-hidden="true">VS</div><section class="ar-cpu" aria-live="polite"><div class="ar-cpu-art"></div><small></small><b></b></section>` : ''}`;
+      <div class="ar-vs" aria-hidden="true">VS</div><section class="ar-cpu" aria-live="polite"><div class="ar-cpu-art"></div><small></small><b></b></section>` : ''}
+    ${layout === 'hive' ? html`<div class="ar-p2" aria-hidden="true">${FIGURE_SVG}<small>P2</small><b>Press start<br>to join</b></div>` : ''}
+    ${layout === 'pixel' ? html`<div class="ar-flight" hidden><p class="ar-fl-who"></p><div class="ar-fl-map" aria-hidden="true"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><i class="path"></i><i class="from"></i>
+      <svg class="plane" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg><span class="ar-fl-dest"></span></div><p class="ar-fl-next"></p></div>` : ''}`;
 }
 
 // ---------- placing tiles ----------
+const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+/** Hex cells spiralling out from the middle (axial coordinates). */
+function spiral(n) {
+  const out = [[0, 0]];
+  for (let k = 1; out.length < n; k++) {
+    let q = DIRS[4][0] * k, r = DIRS[4][1] * k;
+    for (let d = 0; d < 6; d++) for (let j = 0; j < k; j++) { out.push([q, r]); q += DIRS[d][0]; r += DIRS[d][1]; }
+  }
+  return out.slice(0, n);
+}
+/** The honeycomb's fixed places (the first profile in the middle), set once when the screen is drawn. */
+export function placeHive(el) {
+  const tiles = $$('.ar-grid > .ar-tile', el), cells = spiral(tiles.length);
+  let rings = 0; while (1 + 3 * rings * (rings + 1) < tiles.length) rings++;
+  $('.ar-grid', el).style.setProperty('--rings', String(rings));
+  tiles.forEach((t, i) => { const [q, r] = cells[i]; t.style.setProperty('--hx', String(q * 0.8)); t.style.setProperty('--hy', String((r + q / 2) * 0.92)); });
+}
+/** The bracket: half the profiles down each side, with a line from each one to the final in the middle. */
+export function placeBracket(el) {
+  const tiles = $$('.ar-tile[data-i]', el), n = tiles.length, left = Math.ceil(n / 2), box = $('.ar-bracket', el);
+  $('.ar-grid', el).style.setProperty('--br-rows', String(Math.max(1, left)));
+  const paths = tiles.map((t, k) => {
+    const right = k >= left, row = right ? k - left : k, rows = left;
+    t.style.gridArea = `${row + 1} / ${right ? 2 : 1}`; t.classList.toggle('br-r', right);
+    const y = ((row + 0.5) / rows) * 100, x = (v) => (right ? 100 - v : v);
+    return `<path data-i="${t.dataset.i}" d="M${x(0)} ${y} H${x(16)} V50 H${x(32)}"/>`;
+  });
+  $('svg', box)?.remove();
+  box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${paths.join('')}</svg>`);
+}
+/** The bounty board: posters in rows of up to four. */
+export function placeBounty(el, count) {
+  const g = $('.ar-grid', el), cols = count <= 4 ? Math.max(1, count) : Math.ceil(count / Math.ceil(count / 4));
+  g.style.setProperty('--bt-cols', String(cols)); g.style.setProperty('--bt-rows', String(Math.max(1, Math.ceil(count / cols))));
+}
+/** What moves when profile `cur` is chosen: the hand of cards, the tag team, the bracket's lit path. */
+export function placeChosen(el, cur, count) {
+  const layout = el.dataset.layout;
+  for (const t of $$('.ar-tile[data-i]', el)) {
+    const i = +t.dataset.i;
+    if (i !== cur) t.classList.remove('flipped');
+    if (layout === 'cards') { const tilt = Math.max(-3, Math.min(3, i - (count - 1) / 2)); t.style.setProperty('--tilt', String(tilt)); t.style.setProperty('--depth', String(Math.abs(tilt))); }
+    if (layout === 'tag') { const k = (i - cur + count) % count; t.dataset.d = String(k > count / 2 ? k - count : k); }
+  }
+  if (layout === 'bracket') for (const p of $$('.ar-bracket path', el)) { const on = +p.dataset.i === cur; p.classList.toggle('on', on); if (on) p.parentNode.append(p); }
+}
 /** The carousel: the chosen profile at the front of the ring, the rest turned away around it. */
 export function placeRing(el, cur, count) {
   const step = Math.min((2 * Math.PI) / Math.max(1, count), 1.1);
@@ -362,4 +454,27 @@ export function arrange(el, on, send) {
     };
     h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   }, true);
+}
+
+// ---------- 16-bit: the flight ----------
+/** 16-bit: a plane flies across a map to the profile's home stage, then `done()` (any key or tap skips it). */
+export function flight(el, p, name, done) {
+  const box = $('.ar-flight', el); if (!box) { done(); return; }
+  const f = p.fighter || {};
+  $('.ar-fl-who', box).textContent = `${name} travels to`;
+  $('.ar-fl-dest', box).textContent = f.stage || 'HallFlix';
+  $('.ar-fl-next', box).textContent = f.last?.title ? `Next fight: ${f.last.title}` : 'Get ready';
+  box.hidden = false; el.classList.add('ar-flying');
+  feel.sound('select');
+  let over = false;
+  const end = (e) => {
+    if (over) return; over = true;
+    if (e?.type === 'keydown') { e.preventDefault(); e.stopImmediatePropagation(); }
+    removeEventListener('keydown', end, true);
+    box.hidden = true; el.classList.remove('ar-flying');
+    done();
+  };
+  setTimeout(() => { if (!over) addEventListener('keydown', end, true); }, 250);
+  box.onclick = end;
+  setTimeout(end, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 2100);
 }

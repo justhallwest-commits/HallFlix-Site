@@ -92,7 +92,8 @@ r.get('/api/boot', async (ctx) => {
   return out;
 }, open);
 
-const FIGHTER_LAYOUTS = new Set(['carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine']);
+const FIGHTER_LAYOUTS = new Set(['carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine',
+  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty']);
 
 r.post('/api/setup', async ({ req, res }) => {
   if (await q1('select 1 from profiles limit 1')) throw new HttpError(403, 'HallFlix is already set up');

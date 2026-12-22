@@ -79,7 +79,7 @@ export const DEFAULT_THEME = {
       emblem: '', headerImage: '', barImage: '', portraitFrame: '',
       // layout: 'versus' (art and framed close-up over a honeycomb) or 'roster' (art on one side, a grid of portrait tiles on the other).
       layout: 'versus', columns: 4, badge: 'P1', titleImage: '', cast: {},
-      // The newer layouts (lineup, carousel, hive, slices, cards, pixel, cpu, dossier) show each profile's arcade stats.
+      // Every other layout (the list is in themespec.js) shows each profile's arcade stats.
       stats: true,
       // Extras for any layout: a select timer (seconds, 0 = none), teams (each character's team is set with its art),
       // costume colours, a random-select tile, a locked "new challenger" slot, the home stage under the name,

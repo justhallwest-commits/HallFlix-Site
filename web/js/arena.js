@@ -83,6 +83,8 @@ function artOf(p, A) {
     tileX: num(c.tileX, 50, 0, 100), tileY: num(c.tileY, c.tile ? 40 : !c.portrait && !p.avatar && full ? 6 : 35, 0, 100),
     tileZoom: num(c.tileZoom, c.tile || c.portrait || p.avatar ? 100 : 260, 100, 400),
   };
+  // The eye strip: the close-up much closer in (its own position and zoom, or the close-up's).
+  a.eyesX = num(c.eyesX, a.portraitX, 0, 100); a.eyesY = num(c.eyesY, a.portraitY, 0, 100); a.eyesZoom = num(c.eyesZoom, Math.min(600, a.portraitZoom * 1.8), 100, 600);
   return a;
 }
 
@@ -174,7 +176,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
         return html`${flag}<button class="ar-tile" role="option" data-i="${i}" aria-label="${a.name}" style="${a.accent ? `--ar-own:${a.accent}` : ''}">
           <span class="ar-tile-in">${looks.CLOSEUP_TILES.has(layout) && a.portrait ? fillPic(a.portrait, a.portraitX, a.portraitY, a.portraitZoom) /* Slanted slices: the strips are the close-ups */
             : a.tile ? fillPic(a.tile, a.tileX, a.tileY, a.tileZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`}</span>
-          ${looks.tileFigure(p, a, layout)}<span class="hf-edge" aria-hidden="true"></span><span class="ar-reticle">${emblem(A)}</span>${A.badge ? html`<span class="ar-badge">${A.badge}</span>` : ''}</button>`;
+          ${looks.tileFigure(p, a, layout, i, profiles.length)}<span class="hf-edge" aria-hidden="true"></span><span class="ar-reticle">${emblem(A)}</span>${A.badge ? html`<span class="ar-badge">${A.badge}</span>` : ''}</button>`;
       })}${teams && (A.randomTile || A.lockedSlot) ? html`<span class="ar-team" aria-hidden="true"></span>` : ''}${looks.extraTiles(A)}</div>
       <form class="ar-pin" hidden autocomplete="on"><h2></h2><p class="ar-hi"></p>
         <label class="ar-field" data-namefield hidden><span>Name</span><input name="name" autocomplete="username"></label>
@@ -193,7 +195,10 @@ export function mountArena({ profiles, preview, signIn, others }) {
       plateObserver.observe(plate);
     }
     document.fonts?.ready.then(() => fitName(plate));
-    looks.mountSet($('.login.arena')); // a comic or magazine cover takes the full-length art
+    looks.mountSet($('.login.arena')); // a set piece takes the full-length art (and the close-up, where it has a place for it)
+    if (layout === 'hive') looks.placeHive($('.login.arena'));
+    if (layout === 'bracket') looks.placeBracket($('.login.arena'));
+    if (layout === 'bounty') looks.placeBounty($('.login.arena'), profiles.length);
     select(cur, { quiet: true, first: true });
     // The select timer: at zero the profile last used on this device is picked (the password step comes next).
     if (A.timer > 0) {
@@ -220,8 +225,9 @@ export function mountArena({ profiles, preview, signIn, others }) {
     s.setProperty('--ar-edge', HEX.test(A.edge || '') ? A.edge : '#22d3ee');
     s.setProperty('--ar-gold', HEX.test(A.gold || '') ? A.gold : '#f0a531');
     s.setProperty('--ar-plate', HEX.test(A.plate || '') ? A.plate : '#120c1c');
-    s.setProperty('--ar-font', A.font ? `'${A.font === 'System' ? 'system-ui' : A.font}', var(--font-display)` : 'var(--font-display)');
+    s.setProperty('--ar-font', A.font ? `'${A.font === 'System' ? 'system-ui' : A.font}', var(--font-display)` : el.dataset.layout === 'pixel' ? "'Press Start 2P', monospace" : 'var(--font-display)');
     s.setProperty('--ar-tile-w', `${num(A.tileWidth, 150, 90, 240)}px`);
+    s.setProperty('--ar-tile-w0', `${num(A.tileWidth, 150, 90, 240)}px`); // the Zoom-in reveal's bigger tiles start from this
     // The newer layouts' sizes (Studio → Arcade → Sign-in → Layout).
     s.setProperty('--ar-ring', String(num(A.ringSize, 100, 50, 150) / 100)); s.setProperty('--ar-spread', String(num(A.ringSpread, 100, 40, 160) / 100));
     s.setProperty('--ar-cpu', String(num(A.cpuPoster, 100, 50, 150) / 100));
@@ -291,6 +297,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     looks.applyCostume(el, p.id, A);
     if (!changed) return;
     if (el.dataset.layout === 'carousel') looks.placeRing(el, i, profiles.length);
+    looks.placeChosen(el, i, profiles.length);
     looks.fillInfo(el, p, A, el.dataset.layout);
     if (el.dataset.roster === 'split') $('.ar-grid', el).dataset.count = (i + 1) + ' / ' + profiles.length;
     for (const t of $$('.ar-tile[data-i]', el)) {
@@ -306,6 +313,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
       ? html`<img src="${a.full}" alt="" draggable="false" style="--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}">`
       : html`<b class="ar-ghost">${(a.name[0] || '?').toUpperCase()}</b>${preview ? html`<small class="ar-hint">Add ${a.name}’s full-length art in the Studio</small>` : ''}`);
     pin.innerHTML = String(a.portrait ? fillPic(a.portrait, a.portraitX, a.portraitY, a.portraitZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`);
+    const eyes = $('.ar-eyes-in', el); // Eye strip
+    if (eyes) eyes.innerHTML = String(a.portrait ? fillPic(a.portrait, a.eyesX, a.eyesY, a.eyesZoom) : '');
     // Copies of the close-up and full art (the comic's corner box, the magazine's face, the license).
     looks.fillCopies(el, { close: String(a.portrait ? fillPic(a.portrait, a.portraitX, a.portraitY, a.portraitZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`),
       full: a.full ? String(html`<img src="${a.full}" alt="" draggable="false" style="${a.flip ? 'transform:scaleX(-1)' : ''}">`) : '' });
@@ -317,7 +326,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
     $('.ar-name', el).style.setProperty('--ar-len', String(Math.max(8, a.name.length)));
     fitName($('.ar-name', el));
     $('.ar-tile.on', el).scrollIntoView({ block: 'nearest', inline: rotating(el) ? 'center' : 'nearest', behavior: 'instant' });
-    if (!first) {
+    if (el.dataset.layout === 'reveal') looks.revealFx(el); // zoom out of the tile to the full art, with a flash
+    else if (!first) {
       const fx = A.switchFx || 'glitch';
       if (fx === 'glitch' && !matchMedia('(prefers-reduced-motion: reduce)').matches) glitch(el, [fig, pin], Math.max(0.1, Math.min(1.5, (Number(A.glitchStrength) || 100) / 100)));
       else if (fx === 'slide') { for (const n of [fig, $('.ar-card', el)]) { n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); } }
@@ -329,6 +339,9 @@ export function mountArena({ profiles, preview, signIn, others }) {
     if (!profiles.length || spinning) return;
     feel.sound('select');
     try { localStorage.setItem(LAST, String(profiles[cur].id)); } catch { /* private mode */ }
+    const el = $('.login.arena');
+    // 16-bit: fly to the profile's home stage first.
+    if (el?.dataset.layout === 'pixel' && mode === 'pick') { mode = 'flying'; const p = profiles[cur]; looks.flight(el, p, artOf(p, A).name, () => { if (!gone()) showPin(p); }); return; }
     showPin(profiles[cur]);
   };
   /** The password step, drawn in place of the grid: the chosen character stays on screen. */
@@ -396,7 +409,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     // Moving a rotating strip under a stationary pointer would trigger further selections.
     // Select on the first click there, then confirm with the active tile or Confirm.
     grid.addEventListener('keydown', e => {
-      if (!(el.dataset.roster || ['carousel', 'slices'].includes(el.dataset.layout)) || !e.target.matches('.ar-tile[data-i]') || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (!(el.dataset.roster || looks.WALKS.has(el.dataset.layout)) || !e.target.matches('.ar-tile[data-i]') || e.altKey || e.metaKey || e.ctrlKey) return;
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       const next = (+e.target.dataset.i + (e.key === 'ArrowLeft' ? -1 : 1) + profiles.length) % profiles.length;
@@ -406,7 +419,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     grid.addEventListener('pointerdown', (e) => { const t = e.target.closest('.ar-tile[data-i]'); wasOn = !!t && +t.dataset.i === cur; });
     // A mouse previews a profile by pointing at it, like a fighting game's cursor; a click picks it.
     // (The carousel turns under the pointer, so there a click brings a profile to the front first.)
-    const pointTurns = () => rotating(el) || el.dataset.layout === 'carousel';
+    const pointTurns = () => rotating(el) || ['carousel', 'tag'].includes(el.dataset.layout);
     grid.addEventListener('pointerover', (e) => { if (spinning || pointTurns() || e.pointerType !== 'mouse') return; const t = e.target.closest('.ar-tile[data-i]'); if (t) select(+t.dataset.i); });
     grid.addEventListener('focusin', (e) => { if (spinning) return; const t = e.target.closest('.ar-tile[data-i]'); if (t) select(+t.dataset.i); });
     grid.addEventListener('click', (e) => {
@@ -416,6 +429,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
       if (x === 'locked') { looks.lockedSlot(el); return; }
       const t = e.target.closest('.ar-tile[data-i]'); if (!t || spinning) return;
       const i = +t.dataset.i;
+      // Cards: pressing the chosen card turns it over to its stats; pressing it again plays it. (Phones have no backs.)
+      if (el.dataset.layout === 'cards' && i === cur && !t.classList.contains('flipped') && matchMedia('(min-width: 761px) and (min-aspect-ratio: 4/5)').matches) { t.classList.add('flipped'); feel.sound('move'); return; }
       if (pointTurns() && e.detail && !wasOn) { select(i); return; }
       if (rotating(el) && e.detail && !wasOn) { select(i); return; }
       // Keyboard and remote (detail 0) and mouse pick straight away; a tap picks a profile already showing, else shows it.

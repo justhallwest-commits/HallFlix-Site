@@ -1025,12 +1025,24 @@ function arcadeMode(theme, dev, ctx = {}) {
 }
 
 
-// The character select's layouts (login.arena.layout); the last seven show each profile's arcade stats.
+// The character select's layouts (login.arena.layout); all but Versus and Roster show each profile's arcade stats.
 const SIGNIN_LAYOUTS = [['versus', 'Versus: art and close-up with a bottom roster'], ['roster', 'Roster: the art on one side, a grid of portrait tiles on the other'],
   ['carousel', '3D carousel: a turning ring of fighters with the chosen one at the front'], ['slices', 'Slanted slices: the full art at the side, close-ups in diagonal strips'],
   ['cpu', 'P1 vs CPU: your fighter against the poster of what you’re in the middle of'], ['dossier', 'Dossier: the full art on the left, the fighter file on the right'],
   ['license', 'License: the full art on the left, a fighter license on the right'],
   ['comic', 'Comic cover: the full art as the cover star, a fighter file beside it'], ['magazine', 'Magazine cover: the full art as the cover shot, a fighter license beside it']];
+const SIGNIN_NEW = [['tag', 'Tag team: your fighter up front with two assists behind; the others tag in'], ['tower', 'Arcade tower: a floor for each profile; the chosen one lights up'],
+  ['bracket', 'Tournament bracket: profiles down both sides, the chosen one through to the final'], ['cabs', 'Arcade row: an arcade cabinet for each profile; the chosen one powers up'],
+  ['holo', 'Hologram pods: everyone flickers in a tube; the chosen one turns solid'], ['bounty', 'Bounty board: wanted posters, with this month’s K.O.s as the bounty']];
+// The first round's layouts, brought back as they were.
+const SIGNIN_BACK = [['lineup', 'Lineup: fighters standing side by side; the chosen one steps forward'], ['hive', 'Honeycomb: P1’s art, a cluster of hex tiles, and P2 waiting to join'],
+  ['cards', 'Fighter cards: a fanned hand; press the chosen card to turn it over'], ['pixel', '16-bit: a pixel grid, then a flight to the home stage'],
+  ['eyes', 'Eye strip: a band zoomed in on the eyes, the full art behind'], ['jumbo', 'Jumbotron: the close-up on a big screen above the full art on a lit stage'],
+  ['intro', 'Character intro: the full art, and the close-up on a TV beside the stats'], ['hud', 'Health bar HUD: the close-up at the end of a big health bar, the full art below'],
+  ['cabinet', 'Cabinet art: the close-up on the glowing marquee, the full art down the side'], ['reveal', 'Zoom-in reveal: close-up tiles; picking one zooms out to the full art with a flash']];
+/** The Layout dropdown, in groups. */
+const layoutChoice = (cur) => html`<label class="f"><span>Layout</span><select data-path="login.arena.layout">${[['New', SIGNIN_NEW], ['Brought back', SIGNIN_BACK], ['The others', SIGNIN_LAYOUTS]].map(([name, list]) =>
+  html`<optgroup label="${name}">${list.map(([v, n]) => html`<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`)}</optgroup>`)}</select></label>`;
 // "Arrange on the preview" is on: the preview's character select pieces can be dragged and resized.
 let arrangeOn = false;
 /** Drag the character select's pieces into place on the preview (saved per layout in login.arena.place). */
@@ -1074,7 +1086,10 @@ function cardEditor(theme, layout) {
 function layoutSizes(theme, layout) {
   const fig = range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100), cu = range(theme, 'login.arena.closeupSize', 'Close-up size (%)', 40, 160, 2, 100);
   const cover = html`${range(theme, 'login.arena.coverSize', 'Cover size (%)', 50, 120, 2, 100)}${range(theme, 'login.arena.coverArt', 'Image inside the cover (%)', 50, 200, 2, 100)}`;
+  const size = (label) => range(theme, 'login.arena.ringSize', label, 50, 150, 2, 100);
   const S = {
+    tag: html`${size('Fighter size (%)')}${cu}`, holo: html`${size('Pod size (%)')}${cu}`,
+    tower: html`${size('Floor height (%)')}${fig}`, bracket: html`${size('Tile size (%)')}${fig}`, cabs: html`${size('Cabinet size (%)')}${fig}`, bounty: html`${size('Poster size (%)')}${fig}`,
     carousel: html`${range(theme, 'login.arena.ringSize', 'Fighter size (%)', 50, 150, 2, 100)}${range(theme, 'login.arena.ringSpread', 'How wide the ring is (%)', 40, 160, 2, 100)}${cu}`,
     slices: html`${fig}<p class="muted small">The strips show each character’s close-up, with its own position and zoom.</p>`,
     cpu: html`${fig}${range(theme, 'login.arena.cpuPoster', 'CPU poster size (%)', 50, 150, 2, 100)}${cu}
@@ -1091,9 +1106,9 @@ function arenaCards(theme, people) {
   const c = (id) => `login.arena.cast.${id}`;
   const has = (id) => { const x = A.cast?.[id] || {}; return ['full', 'portrait', 'tile'].filter((k) => x[k]).length; };
   return html`<div class="card"><h2>Character select screen</h2>
-      <p class="muted small">Profiles are picked like characters in a fighting game. Use the arrow keys to browse and press OK to confirm. In Spotlight and Tournament Arc, click once to center a profile and again to confirm. Other layouts preview on hover.
+      <p class="muted small">Profiles are picked like characters in a fighting game. Use the arrow keys to browse and press OK to confirm. In Spotlight, Tournament Arc, 3D carousel and Tag team, click once to center a profile and again to confirm. Other layouts preview on hover.
         Back on the grid opens the other ways to sign in.</p>
-      ${choose(theme, 'login.arena.layout', 'Layout', [...SIGNIN_LAYOUTS])}
+      ${layoutChoice(A.layout || 'versus')}
       ${(A.layout || 'versus') === 'versus' ? bottomRoster(theme) : ''}
       ${layoutSizes(theme, A.layout)}
       ${arrangeTools(theme)}
@@ -1112,16 +1127,17 @@ function arenaCards(theme, people) {
       ${color(theme, 'login.arena.gold', 'Close-up frame')}${color(theme, 'login.arena.plate', 'Plates (bars, buttons, name plate)')}
       ${choose(theme, 'login.arena.figureSide', 'Full-length art on the', [['left', 'Left (close-up on the right)'], ['right', 'Right (close-up on the left)']])}
       ${check(theme, 'login.arena.fullArt', 'Show the full-length art')}${check(theme, 'login.arena.closeup', 'Show the close-up (the framed portrait)')}
-      ${['carousel', 'cpu', 'dossier', 'license', 'comic', 'magazine'].includes(A.layout) ? '' : range(theme, 'login.arena.closeupSize', 'Close-up size (%)', 40, 160, 2, 100)}
+      ${['carousel', 'cpu', 'dossier', 'license', 'comic', 'magazine', 'reveal', ...SIGNIN_NEW.map(([v]) => v)].includes(A.layout) ? '' : range(theme, 'login.arena.closeupSize', 'Close-up size (%)', 40, 160, 2, 100)}
       <p class="muted small">Every layout shows both pictures: the full-length art and the close-up. Each character’s own position, size and zoom (in the cast list below) apply in all of them.</p>
-      ${['slices', 'cpu', 'dossier', 'license'].includes(A.layout) ? '' : range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%): lower lets the background show through', 5, 100, 1, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
+      ${['slices', 'cpu', 'dossier', 'license', 'lineup', 'cards', ...SIGNIN_NEW.map(([v]) => v)].includes(A.layout) ? '' : range(theme, 'login.arena.figureSize', 'Full-length art size (%)', 40, 160, 2, 100)}${range(theme, 'login.arena.figureOpacity', 'Full-length art opacity (%): lower lets the background show through', 5, 100, 1, 100)}${range(theme, 'login.arena.tileWidth', 'Tile size (pixels wide)', 90, 240, 2, 150)}
+      ${A.layout === 'pixel' ? range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4) : ''}
       ${A.layout === 'roster' ? html`${range(theme, 'login.arena.columns', 'Tiles per row', 2, 8, 1, 4)}${text(theme, 'login.arena.badge', 'Badge on the chosen tile (empty = none)', 'P1')}
         <p class="muted small">In the roster layout the close-up is not shown: each tile shows the close-up (or the tile picture), so tall pictures fit best. On phones it lays out like Versus.</p>` : ''}</div>
     <div class="card"><h2>Extras</h2>
       <p class="muted small">These work with every layout and draw over the sign-in background without covering it.</p>
       ${range(theme, 'login.arena.timer', 'Select timer (seconds, 0 = off)', 0, 99, 1, 0)}
       <p class="muted small">The timer counts down while nobody touches anything, then picks the profile last used on that device and asks for its password.</p>
-      ${check(theme, 'login.arena.teams', 'Teams: group the tiles under team banners (set each character’s team below; Versus, Roster, 16-bit, P1 vs CPU Dossier and License)')}
+      ${check(theme, 'login.arena.teams', 'Teams: group the tiles under team banners (set each character’s team below; Versus, Roster, 16-bit, P1 vs CPU, Dossier, License, and the layouts with a grid along the bottom)')}
       ${A.teams ? text(theme, 'login.arena.teamA', 'Team for characters without one', 'Free agents') : ''}
       ${check(theme, 'login.arena.costumes', 'Costumes: ◀ ▶ under the name recolours the chosen fighter (remembered on each device)')}
       ${check(theme, 'login.arena.randomTile', 'Random select tile: a “?” that spins through the profiles and lands on one')}
@@ -1147,6 +1163,9 @@ function arenaCards(theme, people) {
         <h3 class="sub">Close-up</h3>
         ${image(theme, `${c(p.id)}.portrait`, 'The face in the gold frame (wide pictures fit best)')}
         ${range(theme, `${c(p.id)}.portraitZoom`, 'Zoom (%)', 100, 400, 5, A.cast?.[p.id]?.portrait ? 100 : 240)}${range(theme, `${c(p.id)}.portraitX`, 'Which part: left to right', 0, 100, 1, 50)}${range(theme, `${c(p.id)}.portraitY`, 'Which part: top to bottom', 0, 100, 1, A.cast?.[p.id]?.portrait ? 30 : 8)}
+        ${A.layout === 'eyes' ? html`<h3 class="sub">Eye strip</h3><p class="muted small">The close-up picture, much closer in. Aim it at the eyes.</p>
+          ${range(theme, `${c(p.id)}.eyesZoom`, 'Zoom (%)', 100, 600, 5, Math.min(600, Math.round((A.cast?.[p.id]?.portraitZoom ?? (A.cast?.[p.id]?.portrait ? 100 : 240)) * 1.8)))}
+          ${range(theme, `${c(p.id)}.eyesX`, 'Which part: left to right', 0, 100, 1, A.cast?.[p.id]?.portraitX ?? 50)}${range(theme, `${c(p.id)}.eyesY`, 'Which part: top to bottom', 0, 100, 1, A.cast?.[p.id]?.portraitY ?? (A.cast?.[p.id]?.portrait ? 30 : 8))}` : ''}
         <h3 class="sub">Tile</h3>
         ${image(theme, `${c(p.id)}.tile`, 'The small picture in the grid')}
         ${range(theme, `${c(p.id)}.tileZoom`, 'Zoom (%)', 100, 400, 5, 100)}${range(theme, `${c(p.id)}.tileX`, 'Which part: left to right', 0, 100, 1, 50)}${range(theme, `${c(p.id)}.tileY`, 'Which part: top to bottom', 0, 100, 1, 40)}
