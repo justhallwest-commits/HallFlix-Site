@@ -13,6 +13,7 @@ import * as profileEdit from './profile.js';
 import * as ratings from './ratings.js';
 import * as backdrop from './backdrop.js';
 import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
+import { entranceFor } from './entrance.js';
 import { mountArena, arenaOn } from './arena.js';
 import { titleDue, showTitle } from './titlescreen.js';
 import * as fight from './fight.js';
@@ -20,9 +21,9 @@ import * as fp from './fightplus.js';
 /** How the welcome ident sounds: its own audio, silent with the sign-in music carrying on, or silent. */
 export const splashAudio = (S = {}) => (['own', 'music', 'silent'].includes(S.audio) ? S.audio : S.sound === false ? 'silent' : 'own');
 /** The welcome settings for one profile: its own intro video (Studio → Sign-in page → Profile intros), else the shared one. */
-export const splashFor = (S, profileId) => {
+export const splashFor = (S, profileId, name = '') => {
   const own = S?.profiles?.[profileId];
-  return own?.video ? { ...S, video: own.video, audio: own.audio || S.audio } : S || {};
+  return own?.video ? { ...S, video: own.video, audio: own.audio || S.audio, entrance: entranceFor(own, name) } : S || {};
 };
 import { initRows } from './rows.js';
 import * as palace from './palace.js';

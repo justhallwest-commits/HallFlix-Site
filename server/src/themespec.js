@@ -284,7 +284,8 @@ function cleanCast(cast, problems) {
   return out;
 }
 
-// Each profile's own intro video (splash.profiles[profileId]): a video link, and how it sounds ('' = like the shared one).
+// Each profile's own intro video (splash.profiles[profileId]): a video link, how it sounds ('' = like the shared
+// one), and the name and tagline flashed over its last three seconds (showTitle: false leaves them out).
 function cleanIntros(value, problems) {
   const out = {};
   for (const [id, c] of Object.entries(value)) {
@@ -294,6 +295,9 @@ function cleanIntros(value, problems) {
       if (PIC_URL.test(c.video.trim())) o.video = c.video.trim(); else fail(problems, `splash.profiles.${id}.video`, 'not a video link, ignored');
     }
     if (['own', 'music', 'silent'].includes(c.audio)) o.audio = c.audio;
+    if (typeof c.title === 'string' && c.title.trim()) o.title = c.title.trim().slice(0, 40);
+    if (typeof c.tagline === 'string' && c.tagline.trim()) o.tagline = c.tagline.trim().slice(0, 80);
+    if (c.showTitle === false) o.showTitle = false;
     if (Object.keys(o).length) out[id] = o;
   }
   return out;

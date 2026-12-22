@@ -388,10 +388,19 @@ test('theme contract: character select art keeps only safe, known fields', async
 test('theme contract: profile intros keep only safe, known fields', async () => {
   const { checkTheme } = await import('../src/themespec.js');
   const { theme, problems } = checkTheme({ splash: { profiles: {
-    1: { video: ' /uploads/jus.mp4 ', audio: 'music', extra: 1 }, 2: { video: 'javascript:alert(1)', audio: 'loud' }, 3: { video: '' }, nope: { video: '/uploads/b.mp4' },
+    1: { video: ' /uploads/jus.mp4 ', audio: 'music', title: ' Jus is here! ', tagline: 't'.repeat(99), showTitle: true, extra: 1 }, 4: { video: '/uploads/k.mp4', title: 5, showTitle: false }, 2: { video: 'javascript:alert(1)', audio: 'loud' }, 3: { video: '' }, nope: { video: '/uploads/b.mp4' },
   } } }, { unknown: 'keep' });
-  assert.deepEqual(theme.splash.profiles, { 1: { video: '/uploads/jus.mp4', audio: 'music' } });
+  assert.deepEqual(theme.splash.profiles, { 1: { video: '/uploads/jus.mp4', audio: 'music', title: 'Jus is here!', tagline: 't'.repeat(80) }, 4: { video: '/uploads/k.mp4', showTitle: false } });
   assert.ok(problems.some((p) => p.includes('profiles.2.video')) && problems.some((p) => p.includes('profiles.nope')));
+});
+
+test('entrance title: a profile’s own words, else its name, and only with a video', async () => {
+  const { entranceFor } = await import('../../web/js/entrance.js');
+  assert.deepEqual(entranceFor({ video: '/uploads/m.mp4', tagline: 'Forever can spare a minute' }, 'Megan'), { title: 'Megan has entered!', tagline: 'Forever can spare a minute' });
+  assert.deepEqual(entranceFor({ video: '/uploads/m.mp4', title: 'The boss is in' }, 'Megan'), { title: 'The boss is in', tagline: '' });
+  assert.equal(entranceFor({ video: '/uploads/m.mp4', title: 'x', showTitle: false }, 'Megan'), null);
+  assert.equal(entranceFor({ title: 'x' }, 'Megan'), null);
+  assert.equal(entranceFor(undefined, 'Megan'), null);
 });
 
 test('theme contract: docs/theme.schema.json is up to date (regenerate with `node src/main.js theme-schema`)', async () => {

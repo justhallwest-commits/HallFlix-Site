@@ -13,6 +13,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -33,6 +34,7 @@ class IdentActivity : Activity() {
     private val ui = Handler(Looper.getMainLooper())
     private var finished = false
     private var fallback = ""
+    private companion object { const val LONGEST = 30_000L }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +57,10 @@ class IdentActivity : Activity() {
             alpha = 0f
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
+
+        // This profile's name and tagline, over the picture itself (not the black bars beside it).
+        val title = o.optJSONObject("entrance")?.let { EntranceView(this, it.optString("title"), it.optString("tagline")) }
+        if (title != null) (view.findViewById<FrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: root).addView(title, FrameLayout.LayoutParams(-1, -1))
 
         val skip = TextView(this).apply {
             text = "Skip"
@@ -90,6 +96,20 @@ class IdentActivity : Activity() {
         p.prepare()
         p.playWhenReady = true
 
+        // The title comes on for the last three seconds; a video longer than 30 seconds stops there.
+        ui.post(object : Runnable {
+            override fun run() {
+                if (finished) return
+                if (p.currentPosition >= LONGEST) { done(); return }
+                val length = p.duration
+                if (title != null && p.isPlaying && length != C.TIME_UNSET && p.currentPosition >= minOf(length, LONGEST) - 3_000) {
+                    title.play()
+                    skip.animate().alpha(0f).setDuration(200).start() // still there for the remote, just out of the way
+                }
+                ui.postDelayed(this, 40)
+            }
+        })
+
         // The sign-in music, carried on underneath (when the ident itself is silent).
         o.optJSONObject("music")?.let { m ->
             val mp = ExoPlayer.Builder(this).build()
@@ -100,7 +120,7 @@ class IdentActivity : Activity() {
             mp.seekTo((m.optDouble("time", 0.0) * 1000).toLong())
             mp.playWhenReady = true
         }
-        ui.postDelayed({ done() }, 35_000) // never longer than that
+        ui.postDelayed({ done() }, 38_000) // never stuck on a slow connection
     }
 
     private fun done() {

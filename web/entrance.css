@@ -1,0 +1,46 @@
+/* The entrance title over the end of a profile's intro video (js/entrance.js). --u is 1% of the picture's width, so it
+   looks the same on a phone, a computer and a TV. */
+@font-face { font-family: 'Barlow Condensed'; src: url('/assets/fonts/barlow-black-italic.woff2') format('woff2'); font-style: italic; font-weight: 900; font-display: swap; }
+.entrance { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; visibility: hidden; --cy: #22d3ff; --mg: #c64bff; }
+.entrance.on { visibility: visible; }
+.entrance i { position: absolute; display: block; }
+.en-flash { inset: 0; background: #dff6ff; opacity: 0; }
+.en-tilt { position: absolute; left: calc(var(--u) * -4); right: calc(var(--u) * -4); bottom: calc(var(--u) * 4.6); height: calc(var(--u) * 13); transform: rotate(-2.6deg); }
+.en-solo .en-tilt { height: calc(var(--u) * 10.6); }
+.en-band { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(9,4,22,0.9), rgba(30,10,54,0.94) 45%, rgba(12,5,28,0.92));
+  border-top: calc(var(--u) * 0.26) solid #8deaff; border-bottom: calc(var(--u) * 0.26) solid #e59bff;
+  box-shadow: 0 calc(var(--u) * -0.3) calc(var(--u) * 1.6) var(--cy), 0 calc(var(--u) * 0.3) calc(var(--u) * 1.6) var(--mg), inset 0 calc(var(--u) * 0.5) calc(var(--u) * 1.2) -0.2em rgba(34,211,255,0.5), inset 0 calc(var(--u) * -0.5) calc(var(--u) * 1.2) -0.2em rgba(198,75,255,0.5); }
+.en-streak { top: -600%; bottom: -600%; left: 0; width: calc(var(--u) * 26); opacity: 0; background: linear-gradient(90deg, transparent, rgba(34,211,255,0.55) 45%, #fff 82%, transparent); transform: skewX(-24deg); }
+.en-words { position: absolute; left: calc(var(--u) * 18.5); top: 50%; transform: translateY(-52%); white-space: nowrap; }
+.en-title, .en-tag { display: block; width: max-content; }
+.en-title { position: relative; font: italic 900 calc(var(--u) * 8.7 * var(--fit, 1))/0.86 'Barlow Condensed', 'Bebas Neue', Impact, sans-serif; letter-spacing: 0.005em; text-transform: uppercase; color: #fffaf2;
+  text-shadow: 0 calc(var(--u) * 0.25) calc(var(--u) * 0.5) rgba(0,0,0,0.75); transform-origin: 20% 60%; }
+.en-title::after { content: attr(data-t); position: absolute; inset: 0; text-shadow: none; color: transparent; background: linear-gradient(105deg, transparent 42%, #35dcff 49%, #fff 51%, transparent 58%) 130% 0 / 260% 100% no-repeat; -webkit-background-clip: text; background-clip: text; }
+.en-tag { margin: calc(var(--u) * 0.45) 0 0 calc(var(--u) * -0.7); font: italic 700 calc(var(--u) * 2.75 * var(--fit, 1))/1.15 'Outfit', system-ui, sans-serif; color: #2be3f5; text-shadow: 0 0 calc(var(--u) * 0.9) rgba(34,211,255,0.55), 0 calc(var(--u) * 0.1) calc(var(--u) * 0.3) #000; }
+.en-solo .en-tag { display: none; }
+.en-shard { left: calc(var(--u) * (var(--x) + 4)); top: calc(var(--u) * var(--y)); width: calc(var(--u) * var(--s)); height: calc(var(--u) * var(--s) * 0.62); border: calc(var(--u) * 0.14) solid #7fe6ff; background: rgba(34,150,255,0.28);
+  box-shadow: 0 0 calc(var(--u) * 0.9) #1fa8ff; transform: rotate(var(--r)) skewX(-18deg); }
+.en-ember { left: calc(var(--u) * (var(--x) + 4)); top: calc(var(--u) * var(--y)); width: calc(var(--u) * 0.36); height: calc(var(--u) * 0.36); border-radius: 50%; background: #ffb36b; box-shadow: 0 0 calc(var(--u) * 0.7) #ff7a1f; }
+
+/* 0.00 flash and streak, 0.22 the name lands, 0.48 the tagline slides in, 1.05 a glint runs over the name */
+.entrance.on .en-flash { animation: en-flash 0.4s ease-out both; }
+.entrance.on .en-band { animation: en-wipe 0.38s cubic-bezier(0.5, 0, 0.2, 1) both; }
+.entrance.on .en-streak { animation: en-streak 0.5s cubic-bezier(0.4, 0, 0.4, 1) both; }
+.entrance.on .en-title { animation: en-land 0.32s cubic-bezier(0.2, 1.3, 0.4, 1) 0.22s both; }
+.entrance.on .en-title::after { animation: en-glint 0.75s ease-in-out 1.05s both; }
+.entrance.on .en-tag { animation: en-slide 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) 0.48s both; }
+.entrance.on .en-shard { animation: en-drift 2.6s ease-out calc(0.25s + var(--d) * 0.2) both; }
+.entrance.on .en-ember { animation: en-ember 1.5s ease-out calc(0.3s + var(--d)) infinite both; }
+@keyframes en-flash { from { opacity: 0.55; } to { opacity: 0; } }
+@keyframes en-wipe { from { clip-path: inset(-60% 100% -60% 0); } to { clip-path: inset(-60% 0 -60% 0); } }
+@keyframes en-streak { 0% { left: -30%; opacity: 1; } 85% { opacity: 1; } 100% { left: 108%; opacity: 0; } }
+@keyframes en-land { from { opacity: 0; transform: translateX(calc(var(--u) * -9)) scale(1.4); } to { opacity: 1; transform: none; } }
+@keyframes en-slide { from { opacity: 0; transform: translateX(calc(var(--u) * 7)); } to { opacity: 1; transform: none; } }
+@keyframes en-glint { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+@keyframes en-drift { from { opacity: 0; translate: 0 calc(var(--u) * 2.4); } 25% { opacity: 1; } to { opacity: 0.9; translate: 0 calc(var(--u) * -0.8); } }
+@keyframes en-ember { from { opacity: 0; translate: 0 calc(var(--u) * 1.2); } 30% { opacity: 1; } to { opacity: 0; translate: calc(var(--u) * 0.8) calc(var(--u) * -3); } }
+@media (prefers-reduced-motion: reduce) {
+  .entrance.on .en-flash, .entrance.on .en-streak, .entrance.on .en-ember, .entrance.on .en-title::after { animation: none; }
+  .entrance.on .en-band, .entrance.on .en-title, .entrance.on .en-tag, .entrance.on .en-shard { animation: en-fade 0.3s ease both; }
+}
+@keyframes en-fade { from { opacity: 0; } to { opacity: 1; } }

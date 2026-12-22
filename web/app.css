@@ -1844,6 +1844,8 @@ body.rows-bar:not(.rank-bar) .row.ranked > .scroller::-webkit-scrollbar { displa
 .welcome video::-webkit-media-controls, .welcome video::-webkit-media-controls-panel, .welcome video::-webkit-media-controls-start-playback-button,
 .welcome video::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
 .welcome .skip { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); }
+.welcome .skip { z-index: 2; transition: opacity 0.2s; }
+.welcome.titled .skip { opacity: 0; } /* the entrance title has the bottom of the screen */
 .welcome.out { opacity: 0; transition: opacity 0.45s; }
 @keyframes fade-in { from { opacity: 0; } }
 
