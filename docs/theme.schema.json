@@ -2035,6 +2035,10 @@
               "maximum": 140,
               "default": 100
             },
+            "modes": {
+              "type": "boolean",
+              "default": true
+            },
             "hero": {
               "type": "object",
               "additionalProperties": false,

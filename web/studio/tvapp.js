@@ -96,6 +96,9 @@ export async function tvApp(main, kit) {
         <div class="row-btns"><button class="btn primary" data-save ${dirty ? '' : 'disabled'}>Save</button><button class="btn" data-step="-1" title="Undo (Ctrl+Z)" ${hist.at > 0 ? '' : 'disabled'}>↶ Undo</button><button class="btn" data-step="1" title="Redo (Ctrl+Y)" ${hist.at < hist.list.length - 1 ? '' : 'disabled'}>↷ Redo</button><button class="btn" data-undo ${dirty ? '' : 'disabled'}>Discard changes</button><button class="btn" data-reset>HallFlix defaults</button></div>
         <div class="row-btns"><button class="btn sm" data-copy>Copy this design</button><button class="btn sm" data-paste>Paste a design</button><span class="muted small">Share a Fire TV design, or keep a copy before trying something new.</span></div></div>
 
+      <div class="card" data-card="modes"><h2>HallFlix Modes on the TV</h2><p class="muted small">When a mode such as Arcade is on (<a href="#modes">HallFlix Modes</a>), the app’s own movie and TV screens wear it too: cards, buttons, menus, title pages and row names. It is drawn with plain shapes, so it stays quick on a Fire TV Stick. Off keeps the standard TV look below. The preview on this page always shows the standard look.</p>
+        ${check(form, 'tvApp.modes', 'Use the mode on Home, libraries, title pages, search and the player')}</div>
+
       <div class="card" data-card="size"><h2>Screen size</h2><p class="muted small">How big everything is drawn on the TV: cards, text, buttons and spacing together. Smaller fits more rows and titles on screen at once; bigger is easier to read from across the room.</p>
         ${range(form, 'tvApp.scale', 'Size (%; 100 = normal)', 60, 140, 5)}
         <div class="row-btns">${[[75, 'Fit more'], [100, 'Normal'], [120, 'Bigger']].map(([v, n]) => html`<button class="btn sm${+t.scale === v ? ' primary' : ''}" data-size="${v}">${n}</button>`)}</div></div>

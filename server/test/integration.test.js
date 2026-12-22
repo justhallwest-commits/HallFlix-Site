@@ -237,6 +237,12 @@ test('Fire TV app: settings saved in the Studio reach the app at boot, with the 
   assert.equal(t.nav.search, false);
   assert.equal(t.rows.wideWidth, 224, 'unset values come with their defaults');
   assert.equal(t.hero.show, true);
+  // A HallFlix Mode reaches the TV's own movie and TV screens, and goes when it's switched off.
+  assert.equal((await hf.api('GET', '/api/boot')).tvStyle, null);
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, modes: { arcade: { enabled: true } } } });
+  assert.equal((await hf.api('GET', '/api/boot')).tvStyle.id, 'arcade');
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, modes: { arcade: { enabled: true } }, tvApp: { modes: false } } });
+  assert.equal((await hf.api('GET', '/api/boot')).tvStyle, null);
   await hf.api('PUT', '/api/studio/theme', { theme });
   // The TV's own My List and Up next screens.
   const movie = (await hf.api('GET', '/api/search?q=a')).items.find((x) => x.kind === 'movie');

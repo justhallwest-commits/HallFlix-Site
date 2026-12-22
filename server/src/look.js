@@ -168,6 +168,8 @@ export const DEFAULT_THEME = {
     // Screen size of the native TV screens, in percent: cards, text and spacing all grow or shrink together.
     // Smaller fits more rows and titles on screen at once.
     scale: 100,
+    // HallFlix Modes (Arcade and later ones) also style the app's own movie and TV screens (see tvstyle.js).
+    modes: true,
     hero: { show: true, height: 56, width: 72, follow: true, rotate: 12, logos: true, overview: true, brightness: 100, text: 'top', focusY: 25,
       // The backdrop: the highlighted title's art, one picture of your own, or none; which part shows, zoom, softness,
       // a colour tint, how far the fades reach, and a slow drift.
