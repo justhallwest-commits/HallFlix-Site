@@ -19,6 +19,11 @@ import * as fight from './fight.js';
 import * as fp from './fightplus.js';
 /** How the welcome ident sounds: its own audio, silent with the sign-in music carrying on, or silent. */
 export const splashAudio = (S = {}) => (['own', 'music', 'silent'].includes(S.audio) ? S.audio : S.sound === false ? 'silent' : 'own');
+/** The welcome settings for one profile: its own intro video (Studio → Sign-in page → Profile intros), else the shared one. */
+export const splashFor = (S, profileId) => {
+  const own = S?.profiles?.[profileId];
+  return own?.video ? { ...S, video: own.video, audio: own.audio || S.audio } : S || {};
+};
 import { initRows } from './rows.js';
 import * as palace from './palace.js';
 import { effectsOff, startEffect } from './effects.js';
@@ -895,14 +900,14 @@ export function login(boot) {
   const box = () => $('.login .box');
   /** Sign in, then reload into the app. Throws with a message the page can show. */
   const signIn = async ({ outro, ...body }) => {
-    await api('POST', '/api/login', body);
+    const { profile } = await api('POST', '/api/login', body);
     feel.sound('signin');
     // The character select's moment after signing in (a VS loading screen or a victory pose).
     if (outro) await outro().catch(() => {});
     try { sessionStorage.setItem('hf_welcome', 'signin'); } catch { /* private mode */ }
     // The welcome ident can keep the sign-in music going (it picks up where it was after the page reloads);
     // otherwise the music bows out before the app loads.
-    const S = themeNow()?.splash || {}, carry = S.video && S.when !== 'never' && S.when !== 'open' && splashAudio(S) === 'music' ? musicNow() : null;
+    const S = splashFor(themeNow()?.splash, profile?.id), carry = S.video && S.when !== 'never' && S.when !== 'open' && splashAudio(S) === 'music' ? musicNow() : null;
     if (carry) { try { sessionStorage.setItem('hf_music_carry', JSON.stringify(carry)); } catch { /* private mode */ } }
     else await fadeOutLoginMusic();
     if (!/^#\/(party|pair)\//.test(location.hash)) location.hash = '#/';

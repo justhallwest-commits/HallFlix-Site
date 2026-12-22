@@ -385,6 +385,15 @@ test('theme contract: character select art keeps only safe, known fields', async
   assert.deepEqual(checkTheme({ login: { style: 'boxing' } }).theme, { login: {} });
 });
 
+test('theme contract: profile intros keep only safe, known fields', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const { theme, problems } = checkTheme({ splash: { profiles: {
+    1: { video: ' /uploads/jus.mp4 ', audio: 'music', extra: 1 }, 2: { video: 'javascript:alert(1)', audio: 'loud' }, 3: { video: '' }, nope: { video: '/uploads/b.mp4' },
+  } } }, { unknown: 'keep' });
+  assert.deepEqual(theme.splash.profiles, { 1: { video: '/uploads/jus.mp4', audio: 'music' } });
+  assert.ok(problems.some((p) => p.includes('profiles.2.video')) && problems.some((p) => p.includes('profiles.nope')));
+});
+
 test('theme contract: docs/theme.schema.json is up to date (regenerate with `node src/main.js theme-schema`)', async () => {
   const { themeFileSchema } = await import('../src/themespec.js');
   const fsm = await import('node:fs');
@@ -467,6 +476,7 @@ test('welcome idents are found anywhere in a look', async () => {
   const { identsIn, tvArgs } = await import('../src/ident.js');
   assert.deepEqual(identsIn({ splash: { video: '/uploads/a.mp4' }, devices: { tv: { splash: { video: '/uploads/b.webm' } } }, seasons: [{ theme: { splash: { video: '/uploads/a.mp4' } } }] }).sort(), ['/uploads/a.mp4', '/uploads/b.webm']);
   assert.deepEqual(identsIn({ splash: { video: '' } }), []);
+  assert.deepEqual(identsIn({ splash: { video: '/uploads/a.mp4', profiles: { 1: { video: '/uploads/jus.mp4' }, 2: { audio: 'own' } } } }), ['/uploads/a.mp4', '/uploads/jus.mp4']);
   const a = tvArgs('in.webm', 'out.mp4');
   assert.ok(a.includes('libx264') && a.includes('aac') && a.includes('+faststart') && a.at(-1) === 'out.mp4');
 });

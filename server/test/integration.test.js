@@ -213,6 +213,21 @@ test('welcome ident: a TV-safe 1080p H.264 copy is made for Fire TVs, and boot s
   await hf.api('PUT', '/api/studio/theme', { theme });
 });
 
+test('profile intros: each profile’s own video is saved, reaches the apps, and gets a TV-safe copy', async () => {
+  const src = path.join(os.tmpdir(), 'hf-profile-intro.webm');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=640x360:d=1:r=24', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', src]);
+  const up = await hf.api('POST', '/api/studio/upload?name=jus.webm', fs.readFileSync(src));
+  const theme = (await hf.api('GET', '/api/studio/look')).theme;
+  const id = (await hf.api('GET', '/api/boot')).profile.id;
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, splash: { ...(theme.splash || {}), profiles: { [id]: { video: up.url, audio: 'own' } } } } });
+  let b;
+  for (let i = 0; i < 120 && !b?.tvIdents?.[up.url]; i++) { b = await hf.api('GET', '/api/boot'); if (!b.tvIdents?.[up.url]) await new Promise((r) => setTimeout(r, 250)); }
+  assert.deepEqual(b.look.theme.splash.profiles, { [id]: { video: up.url, audio: 'own' } });
+  assert.equal(b.look.theme.splash.video, '', 'the shared ident is left alone');
+  assert.equal(b.tvIdents[up.url], up.url.replace(/\.webm$/, '.tv.mp4'));
+  await hf.api('PUT', '/api/studio/theme', { theme });
+});
+
 test('Fire TV app: settings saved in the Studio reach the app at boot, with the defaults filled in', async () => {
   const theme = (await hf.api('GET', '/api/studio/look')).theme;
   const saved = await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, tvApp: { rows: { posterWidth: 150 }, nav: { search: false } } } });
@@ -834,7 +849,7 @@ test('looks: theme, library looks, seasons, uploads', async () => {
   assert.deepEqual([d.tileLogo, d.libLogoSize], [{ place: 'bl', size: 100, x: 0, y: 0, count: 'yes' }, 0]);
   assert.deepEqual([d.homeTiles, d.bannerLogo, d.ident.order], [{ width: 320, height: 44, brightness: 100, columns: 0, fit: 'fill', shade: 100, gap: 0, layout: 'grid' }, 100, 'shuffle']);
   assert.deepEqual(d.libPage, { place: 'left', x: 0, y: 0 });
-  assert.deepEqual(d.splash, { image: '', size: 100, motion: 'pulse', background: '', video: '', when: 'signin', sound: true, audio: '' });
+  assert.deepEqual(d.splash, { image: '', size: 100, motion: 'pulse', background: '', video: '', when: 'signin', sound: true, audio: '', profiles: {} });
   assert.equal((await fetch(`${hf.base}/js/splash.js`)).status, 200, 'the loading screen script is served');
   // Pages carry versioned module addresses (cached for good) and everything text-based is gzipped.
   const pageHtml = await (await fetch(`${hf.base}/`)).text();

@@ -108,7 +108,7 @@ function titlePreview() {
  * Studio → Look and feel → Sign-in page → After signing in. Any key, tap or the Skip button ends it.
  */
 function welcome() {
-  const S = themeNow()?.splash || {};
+  const S = views.splashFor(themeNow()?.splash, state.profile?.id); // this profile's own intro, or the shared one
   let flag = '', seen = '';
   try { flag = sessionStorage.getItem('hf_welcome') || ''; seen = sessionStorage.getItem('hf_welcomed') || ''; sessionStorage.removeItem('hf_welcome'); } catch { /* private mode */ }
   // After signing in: the server says so (state.boot.welcome, set once for each new sign-in however it happened);
@@ -235,7 +235,7 @@ async function boot() {
   // Tell the Android app the home address (Studio → Settings → Apps) so it can try it first next time.
   if (typeof b.directUrl === 'string') { try { window.HallFlixNative?.setDirect?.(b.directUrl); } catch { /* older app */ } }
   await welcome();
-  if (!themeNow()?.splash?.video && themeNow()?.splash?.when !== 'never') signature.welcome();
+  if (!views.splashFor(themeNow()?.splash, b.profile.id).video && themeNow()?.splash?.when !== 'never') signature.welcome();
   loadPlugins(b.plugins);
   views.shell();
   initMore();

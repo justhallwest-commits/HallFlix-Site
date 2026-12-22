@@ -206,7 +206,7 @@ const RULES = {
   siteName: { maxLength: 60 },
 };
 // Keys whose value is free-form: a map Studio fills in, or a list of uploads.
-const FREE = new Set(['modes.arcade.voice.clips', 'soundFx.events', 'login.music.tracks', 'login.arena.cast', 'login.arena.place', 'ident.videos', 'ident.libraries']);
+const FREE = new Set(['modes.arcade.voice.clips', 'soundFx.events', 'login.music.tracks', 'login.arena.cast', 'login.arena.place', 'splash.profiles', 'ident.videos', 'ident.libraries']);
 // The evening look and each device's look are themselves (partial) themes.
 const NESTED_THEMES = new Set(['night.theme', 'devices.phone', 'devices.tv']);
 
@@ -284,6 +284,21 @@ function cleanCast(cast, problems) {
   return out;
 }
 
+// Each profile's own intro video (splash.profiles[profileId]): a video link, and how it sounds ('' = like the shared one).
+function cleanIntros(value, problems) {
+  const out = {};
+  for (const [id, c] of Object.entries(value)) {
+    if (!/^\d{1,9}$/.test(id) || !c || typeof c !== 'object' || Array.isArray(c)) { fail(problems, `splash.profiles.${id}`, 'not a profile, ignored'); continue; }
+    const o = {};
+    if (typeof c.video === 'string' && c.video.trim()) {
+      if (PIC_URL.test(c.video.trim())) o.video = c.video.trim(); else fail(problems, `splash.profiles.${id}.video`, 'not a video link, ignored');
+    }
+    if (['own', 'music', 'silent'].includes(c.audio)) o.audio = c.audio;
+    if (Object.keys(o).length) out[id] = o;
+  }
+  return out;
+}
+
 function checkValue(path, value, def, problems, opts) {
   const rule = RULES[path] || {};
   const kind = kindOf(path, def);
@@ -330,6 +345,7 @@ function checkValue(path, value, def, problems, opts) {
     case 'map':
       if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(problems, path, 'expected an object'), { ok: false };
       if (path === 'login.arena.cast') return { ok: true, value: cleanCast(value, problems) };
+      if (path === 'splash.profiles') return { ok: true, value: cleanIntros(value, problems) };
       if (path === 'login.arena.place') return { ok: true, value: cleanPlace(value, problems) };
       if (path === 'modes.arcade.voice.clips') return { ok: true, value: cleanClips(value, problems) };
       return { ok: true, value };
