@@ -10,7 +10,7 @@
 // Brought back from the first round (signinmore.css): lineup, hive (a honeycomb between P1 and P2), cards (a fanned hand that
 // turns over), pixel (16-bit grid and a flight to the home stage), eyes, jumbo, intro, hud, cabinet and reveal.
 // New: tag (a team with assists), tower (a storey each), bracket (a tournament), cabs (a row of arcade cabinets), holo
-// (hologram pods) and bounty (wanted posters).
+// (hologram pods), bounty (wanted posters) and hivecard (Honeycomb license: the full art, the license, and hex tiles under it).
 // Extras: select timer, teams, costumes, a random-select tile, a locked "new challenger" slot, the home stage,
 // an arcade PIN pad, and a moment after signing in (a VS loading screen or a victory pose).
 import { $, $$, html, raw, api, toast } from './core.js';
@@ -18,7 +18,7 @@ import { announce } from './fight.js';
 import * as feel from './feel.js';
 
 export const LAYOUTS = new Set(['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine',
-  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty']);
+  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty', 'hivecard']);
 /** Layouts where each tile shows the profile's full-length art. */
 export const FIGURES = new Set(['carousel', 'lineup', 'cards', 'tag', 'holo']);
 /** Layouts whose tiles show each profile's close-up. */
@@ -31,7 +31,7 @@ const STATS = new Set(['carousel', 'slices', 'cpu',
 /** Layouts whose name card is a fighter file (with the close-up). */
 const FILES = new Set(['dossier', 'comic']);
 /** Layouts whose name card is a fighter license (the close-up is its photo). */
-const LICENSES = new Set(['license', 'magazine']);
+const LICENSES = new Set(['license', 'magazine', 'hivecard']);
 // What the file and the license say and show (Studio → Arcade → Sign-in → Edit the file / Edit the license).
 const FILE_DEFAULT = { look: 'neon', number: true, label: 'Household roster', style: true, rank: true, kos: true, combo: true, sig: true, stage: true, stamp: true, stampText: 'Cleared to fight' };
 const LIC_DEFAULT = { look: 'glass', title: 'HallFlix', subtitle: 'Fighter license', badge: true, photo: true, photoSide: 'left', ghost: true, name: true, style: true, rank: true, stage: true, kos: true,
@@ -182,6 +182,16 @@ export function placeHive(el) {
   let rings = 0; while (1 + 3 * rings * (rings + 1) < tiles.length) rings++;
   $('.ar-grid', el).style.setProperty('--rings', String(rings));
   tiles.forEach((t, i) => { const [q, r] = cells[i]; t.style.setProperty('--hx', String(q * 0.8)); t.style.setProperty('--hy', String((r + q / 2) * 0.92)); });
+}
+/** Honeycomb license: the same hex tiles in a wide, short comb (rows of zigzagging cells) to fit under the license. */
+export function placeWideHive(el) {
+  const tiles = $$('.ar-grid > .ar-tile', el), n = tiles.length, rows = n <= 4 ? 1 : n <= 12 ? 2 : n <= 24 ? 3 : 4, cols = Math.max(1, Math.ceil(n / rows));
+  const last = n - cols * (rows - 1), zig = cols > 1 ? 0.5 : 0, g = $('.ar-grid', el);
+  g.style.setProperty('--hcols', String(cols)); g.style.setProperty('--hrows', String(rows + zig));
+  tiles.forEach((t, i) => {
+    const r = Math.floor(i / cols), c = (i % cols) + (r === rows - 1 ? Math.floor((cols - last) / 2) : 0); // a short last row sits in the middle
+    t.style.setProperty('--hx', String((c - (cols - 1) / 2) * 0.8)); t.style.setProperty('--hy', String((r + (c % 2) * 0.5 - (rows - 1 + zig) / 2) * 0.92));
+  });
 }
 /** The bracket: half the profiles down each side, with a line from each one to the final in the middle. */
 export function placeBracket(el) {

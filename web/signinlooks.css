@@ -175,7 +175,7 @@
   .login.arena[data-layout="dossier"] .ar-card { grid-column: 2; grid-row: 2; justify-self: start; align-self: center; width: min(960px, 100%); }
   .login.arena[data-layout="dossier"] .ar-grid { grid-column: 1 / -1; grid-row: 3; }
   .login.arena[data-layout="dossier"] .ar-pin, .login.arena[data-layout="dossier"] .ar-more { grid-column: 2; grid-row: 2 / 4; align-self: center; }
-  .login.arena.ar-pinning:is([data-layout="dossier"], [data-layout="license"], [data-layout="comic"], [data-layout="magazine"]) .ar-card { display: none; }
+  .login.arena.ar-pinning:is([data-layout="dossier"], [data-layout="license"], [data-layout="comic"], [data-layout="magazine"], [data-layout="hivecard"]) .ar-card { display: none; }
 
   /* ---------- License: like the Dossier, with a fighter license on the right ---------- */
   .login.arena[data-layout="license"] { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
@@ -352,7 +352,7 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 
 /* ---------- the fighter license (beside the magazine cover) ---------- */
 .login.arena[data-layout="magazine"] .ar-card { width: 100%; }
-.login.arena:is([data-layout="magazine"], [data-layout="license"]) .ar-card :is(.ar-portrait, .ar-name, .ar-stage) { display: none; } /* the license has the photo and the name */
+.login.arena:is([data-layout="magazine"], [data-layout="license"], [data-layout="hivecard"]) .ar-card :is(.ar-portrait, .ar-name, .ar-stage) { display: none; } /* the license has the photo and the name */
 .login.arena .ar-lic-wrap { container-type: inline-size; width: calc(100% * var(--ar-card, 1)); max-width: 92vw; flex: none; margin-bottom: 1.4vh; } /* Studio: License size */
 /* ---------- Fighter license: the close-up as the photo, the full art faded behind ---------- */
 .ar-lic { --cw: 100cqw; position: relative; width: var(--cw); aspect-ratio: 1.586; overflow: hidden; box-sizing: border-box; padding: 4% 4.5%; border-radius: calc(var(--cw) * 0.04);
@@ -392,7 +392,7 @@ body.ar-outro-on .login.arena > *, body.ar-outro-on .music-btn { visibility: hid
 }
 /* The stamp lands over the photo's corner, like a real file; the magazine's license already says it all. */
 .login.arena .ar-stamp { z-index: 3; }
-.login.arena:is([data-layout="magazine"], [data-layout="license"]) .fz-signin { display: none; }
+.login.arena:is([data-layout="magazine"], [data-layout="license"], [data-layout="hivecard"]) .fz-signin { display: none; }
 .login.arena[data-layout="comic"] .ar-bar-meter { width: min(7vw, 110px); }
 
 /* Studio: File card size. The fighter file grows or shrinks as a whole (text, photo and all). */

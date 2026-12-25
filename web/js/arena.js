@@ -197,6 +197,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     document.fonts?.ready.then(() => fitName(plate));
     looks.mountSet($('.login.arena')); // a set piece takes the full-length art (and the close-up, where it has a place for it)
     if (layout === 'hive') looks.placeHive($('.login.arena'));
+    if (layout === 'hivecard') looks.placeWideHive($('.login.arena'));
     if (layout === 'bracket') looks.placeBracket($('.login.arena'));
     if (layout === 'bounty') looks.placeBounty($('.login.arena'), profiles.length);
     select(cur, { quiet: true, first: true });

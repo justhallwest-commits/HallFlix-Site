@@ -74,7 +74,7 @@ const RULES = {
   'login.arena.confirm': { maxLength: 24 },
   'login.arena.pinTitle': { maxLength: 40 },
   'login.arena.layout': { enum: ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine',
-    'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty'] },
+    'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty', 'hivecard'] },
   // Sizes for the newer layouts (100 = as designed): the carousel's fighters and ring, P1 vs CPU's poster, and the
   // comic or magazine cover and the art inside it.
   'login.arena.ringSize': { min: 50, max: 150 }, 'login.arena.ringSpread': { min: 40, max: 160 }, 'login.arena.cpuPoster': { min: 50, max: 150 },
@@ -248,7 +248,7 @@ const PIC_URL = /^(\/(?!\/)|https?:\/\/)[^\s"'<>()\\]*$/i;
 // Where the character select's pieces sit when arranged by dragging in the Studio's preview, per layout:
 // login.arena.place[layout][piece] = { x, y (% of the screen, top-left corner), s (scale) }.
 const PLACE_LAYOUTS = ['versus', 'roster', 'carousel', 'slices', 'cpu', 'dossier', 'license', 'comic', 'magazine',
-  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty'];
+  'lineup', 'hive', 'cards', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal', 'tag', 'tower', 'bracket', 'cabs', 'holo', 'bounty', 'hivecard'];
 const PLACE_PIECES = ['card', 'art', 'cover', 'poster'];
 function cleanPlace(place, problems) {
   const out = {};
