@@ -411,7 +411,7 @@ test('character select: every layout in the Studio’s dropdown can be saved, dr
   const offered = ['SIGNIN_LAYOUTS', 'SIGNIN_NEW', 'SIGNIN_BACK'].flatMap((k) => [...studio.slice(studio.indexOf(`const ${k} = `)).split(']];')[0].matchAll(/\['([a-z]+)', '/g)].map((m) => m[1]));
   const drawn = names(read('web/js/arenalooks.js').match(/export const LAYOUTS = new Set\(\[([^\]]+)\]/)[1]);
   const stats = names(read('server/src/server.js').match(/FIGHTER_LAYOUTS = new Set\(\[([^\]]+)\]/)[1]);
-  assert.equal(offered.length, 25);
+  assert.equal(offered.length, 26);
   assert.deepEqual([...offered].sort(), [...drawn].sort());
   assert.deepEqual([...stats, 'versus', 'roster'].sort(), [...drawn].sort());
   for (const layout of offered) assert.equal(checkTheme({ login: { arena: { layout } } }, { unknown: 'keep' }).theme.login.arena.layout, layout);
