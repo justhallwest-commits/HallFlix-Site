@@ -972,6 +972,19 @@ export function login(boot) {
   startLoginMusic(themeNow(), { preview });
 }
 
+/** This profile is outside its access hours (Studio → Parental controls): say until when, and offer another profile. */
+export function offHours(boot) {
+  applyLook(boot.look, null);
+  app().innerHTML = String(html`<div class="login signin"><div class="stack"><img class="brand" src="${logoUrl()}" alt=""><div class="box">
+    <h1>Time’s up for now</h1><p style="margin-bottom:26px">${boot.hours.message}</p>
+    <button class="btn primary" data-other>Use a different profile</button></div></div></div>`);
+  styleLogin();
+  $('[data-other]').onclick = () => login(boot);
+  $('[data-other]').focus();
+  // Back in by itself when the time is over (checked at least hourly, in case the schedule changes).
+  setTimeout(() => { if ($('[data-other]')) location.reload(); }, Math.min(60, boot.hours.minutes) * 60e3 + 2000);
+}
+
 export function setup() {
   app().innerHTML = String(html`<div class="login"><div class="box"><img class="brand" src="/assets/logo.png" alt="HallFlix">
     <h1>Welcome. Let's set up HallFlix.</h1>

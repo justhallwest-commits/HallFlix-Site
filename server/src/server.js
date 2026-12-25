@@ -24,6 +24,7 @@ import * as scan from './scan.js';
 import * as tmdb from './tmdb.js';
 import * as guard from './guard.js';
 import * as access from './access.js';
+import * as hours from './hours.js';
 import * as meta from './meta.js';
 import * as art from './art.js';
 import * as prerollsMod from './prerolls.js';
@@ -54,13 +55,19 @@ r.get('/api/hello', async () => ({ hallflix: true, version: cfg.version }), open
 
 // Everything an app needs to draw its first screen, in one request.
 r.get('/api/boot', async (ctx) => {
-  const profile = await auth.authenticate(ctx);
+  let profile = await auth.authenticate(ctx);
+  // Access hours: a profile that is shut out right now gets the sign-in page and a note saying until when. It stays
+  // signed in, so it is back by itself afterwards.
+  const off = await hours.check(profile);
+  if (off) profile = null;
   const setup = !(await q1('select 1 from profiles limit 1'));
   const lk = await look.currentLook();
   const out = {
     version: cfg.version, setup, look: lk, plugins: setup ? [] : await plugins.clientPlugins(),
     profile: profile ? auth.publicProfile(profile) : null,
   };
+  if (off) out.hours = off;
+  else if (profile) out.hoursIn = await hours.startsIn(profile); // minutes until it is next shut out (null: never)
   if (profile) out.directUrl = await getSetting('directUrl', cfg.directUrl);
   // The welcome ident is due right after signing in, however that happened (password, phone, a new device):
   // each new session starts due, and the first boot on it says so and clears it.
@@ -147,6 +154,7 @@ more.routes(r);
 meta.routes(r);
 guard.routes(r);
 access.routes(r);
+hours.routes(r);
 art.routes(r);
 prerollsMod.routes(r);
 profilesMod.routes(r);
@@ -254,6 +262,13 @@ async function handle(req, res) {
         ctx.profile = await auth.authenticate(ctx);
         if (!ctx.profile) throw new HttpError(401, 'Sign in first');
         if (m.opts.admin && !ctx.profile.is_admin) throw new HttpError(403, 'Only an admin can do that');
+        // Access hours: turned away in every app. Two things still answer: a player's regular report is told to stop
+        // (the Fire TV, Roku and web players all obey it), and where they got to is saved.
+        const off = await hours.check(ctx.profile);
+        if (off) {
+          if (url.pathname === '/api/remote/state') { json(res, 200, { commands: [{ cmd: 'stop', value: 0 }] }); return; }
+          if (url.pathname !== '/api/progress') throw hours.refusal(off);
+        }
         // Content Guard: titles hidden from this profile can't be listed, opened or played.
         if (!m.opts.admin && !pathname.startsWith('/api/studio/')) {
           // Menu access: features and libraries an admin turned off for this profile.
@@ -278,7 +293,7 @@ async function handle(req, res) {
     await serveStatic(req, res, pathname);
   } catch (e) {
     if (!e.status) console.error('[http]', req.method, url.pathname, e);
-    if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong on the server' });
+    if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong on the server', ...e.extra });
     else res.destroy();
   }
 }

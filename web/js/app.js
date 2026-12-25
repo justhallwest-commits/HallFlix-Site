@@ -237,6 +237,7 @@ async function boot() {
     parent?.postMessage({ type: 'hallflix-ready' }, location.origin);
   }
   if (b.setup) return views.setup();
+  if (b.hours) return views.offHours(b);
   if (!b.profile) return views.login(b);
   // Tell the Android app the home address (Studio → Settings → Apps) so it can try it first next time.
   if (typeof b.directUrl === 'string') { try { window.HallFlixNative?.setDirect?.(b.directUrl); } catch { /* older app */ } }
@@ -249,6 +250,8 @@ async function boot() {
   on('signedout', () => location.reload());
   addEventListener('hashchange', route);
   await route();
+  // Access hours: leave when they begin, even if nothing on the page is asking the server for anything.
+  if (Number.isFinite(b.hoursIn)) setTimeout(() => location.reload(), b.hoursIn * 60e3 + 2000);
   emit('ready', { profile: b.profile });
   // Pick up a season that starts while the app is open (and Studio changes) without a reload.
   setInterval(async () => {

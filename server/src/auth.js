@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { q, q1 } from './db.js';
 import { HttpError } from './http.js';
+import * as hours from './hours.js';
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16);
@@ -37,6 +38,8 @@ export async function login(req, { profileId, name, password }) {
     fails.get(ip).push(Date.now());
     throw new HttpError(401, 'Wrong password');
   }
+  const off = await hours.check(p); // after the password, so a stranger can't learn anyone's schedule
+  if (off) throw hours.refusal(off);
   const token = crypto.randomBytes(32).toString('base64url');
   await q('insert into sessions (token, profile_id, device) values ($1, $2, $3)',
     [token, p.id, String(req.headers['user-agent'] || '').slice(0, 200)]);

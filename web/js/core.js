@@ -31,6 +31,8 @@ export async function api(method, path, body) {
   let data = {};
   try { data = await res.json(); } catch { /* empty body */ }
   if (res.status === 401 && state.profile && !path.startsWith('/api/login')) { state.profile = null; emit('signedout'); }
+  // Access hours began while the page was open: start again, which shows the "HallFlix is off" page.
+  if (data.code === 'hours' && state.profile) { state.profile = null; emit('signedout'); }
   if (!res.ok) { const err = new Error(data.error || `Request failed (${res.status})`); err.status = res.status; throw err; }
   return data;
 }

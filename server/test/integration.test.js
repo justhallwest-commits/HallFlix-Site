@@ -715,6 +715,42 @@ test('menu access: an admin turns libraries and menu features off for a profile,
   await hf.api('DELETE', `/api/studio/profiles/${kid.id}`);
 });
 
+test('access hours: a blocked profile is turned away everywhere, playback is told to stop, and it is back in afterwards', async () => {
+  const admin = hf.getCookie();
+  const me = (await hf.api('GET', '/api/boot')).profile;
+  const kid = await hf.api('POST', '/api/studio/profiles', { name: 'Bedtime Kid', password: '2468' });
+  const { token } = await hf.api('POST', '/api/login', { profileId: kid.id, password: '2468' });
+  hf.setCookie(admin);
+  const as = async (method, url, body) => { const r = await fetch(`${hf.base}${url}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : null }; };
+  const id = items['Night Drive'].id;
+  assert.equal((await as('GET', '/api/home')).status, 200);
+  assert.equal((await as('GET', '/api/studio/hours')).status, 403);
+  const allDay = { enabled: true, profiles: [kid.id, me.id], days: [0, 1, 2, 3, 4, 5, 6], from: '00:00', to: '00:00' };
+  const saved = await hf.api('PUT', '/api/studio/hours', { timeZone: 'America/New_York', rules: [allDay] });
+  assert.deepEqual(saved.rules[0].profiles, [kid.id]); // admins can't be blocked
+  assert.ok(saved.profiles.find((p) => p.id === kid.id).off);
+  const home = await as('GET', '/api/home');
+  assert.deepEqual([home.status, home.body.code], [403, 'hours']);
+  assert.match(home.body.error, /off for Bedtime Kid/);
+  assert.equal((await as('GET', `/api/file/${id}`)).status, 403);
+  assert.equal((await as('POST', '/api/play', { itemId: id, caps: browser })).status, 403);
+  assert.deepEqual((await as('POST', '/api/remote/state', { device: 'tv1', itemId: id })).body.commands.map((c) => c.cmd), ['stop']);
+  assert.equal((await as('POST', '/api/progress', { itemId: id, position: 9, duration: 30 })).status, 200);
+  const off = (await as('GET', '/api/boot')).body;
+  assert.equal(off.profile, null);
+  assert.match(off.hours.message, /Bedtime Kid/);
+  const login = async (password) => { const r = await fetch(`${hf.base}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profileId: kid.id, password }) }); return [r.status, (await r.json()).error]; };
+  assert.match((await login('2468')).join(' '), /^403 HallFlix is off/);
+  assert.deepEqual(await login('nope'), [401, 'Wrong password']); // the schedule isn't given away
+  assert.equal((await hf.api('GET', '/api/boot')).profile.id, me.id);
+  // Lifted: the same sign-in works again.
+  await hf.api('PUT', '/api/studio/hours', { timeZone: 'America/New_York', rules: [{ ...allDay, enabled: false }] });
+  assert.equal((await as('GET', '/api/home')).status, 200);
+  assert.equal((await as('GET', '/api/boot')).body.profile.id, kid.id);
+  await hf.api('PUT', '/api/studio/hours', { timeZone: 'America/New_York', rules: [] });
+  await hf.api('DELETE', `/api/studio/profiles/${kid.id}`);
+});
+
 test('the Lobby: doors with counts, rooms across every library, and menu access still applies', async () => {
   const admin = hf.getCookie();
   const auto = (await hf.api('GET', '/api/rooms')).doors;

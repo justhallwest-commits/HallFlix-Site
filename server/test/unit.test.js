@@ -655,3 +655,32 @@ test('TV style: a HallFlix Mode is described for the TV app, follows its own swi
   MODES.western = () => ({ id: 'western' });
   try { assert.equal(tvStyle({ modes: { western: { enabled: true } } }).id, 'western'); } finally { delete MODES.western; }
 });
+
+test('access hours: overnight windows, joined windows, the saved time zone, and admins', async () => {
+  const { blockedNow, nextBlock, tidy, check } = await import('../src/hours.js');
+  const S = (...rules) => ({ timeZone: 'America/New_York', rules: rules.map((r) => ({ enabled: true, profiles: [2], days: [0, 1, 2, 3, 4, 5, 6], from: '21:00', to: '07:00', ...r })) });
+  const at = (iso) => new Date(iso);
+  // 21:00 to 07:00 in New York (UTC-5 in December). 2026-12-25 is a Friday.
+  assert.equal(blockedNow(S({}), 2, at('2026-12-26T01:59:00Z')), null); // 8:59 PM
+  assert.deepEqual(blockedNow(S({}), 2, at('2026-12-26T02:00:00Z')), { until: 'tomorrow at 7:00 AM', minutes: 600 });
+  assert.equal(blockedNow(S({}), 2, at('2026-12-26T11:59:00Z')).until, '7:00 AM');
+  assert.equal(blockedNow(S({}), 2, at('2026-12-26T12:00:00Z')), null); // 7:00 AM: back in
+  assert.equal(blockedNow(S({}), 3, at('2026-12-26T02:00:00Z')), null); // someone else
+  assert.equal(blockedNow(S({ enabled: false }), 2, at('2026-12-26T02:00:00Z')), null);
+  // The same clock time in summer (UTC-4).
+  assert.equal(blockedNow(S({}), 2, at('2026-07-04T01:00:00Z')).until, 'tomorrow at 7:00 AM');
+  // A Saturday night window runs into Sunday, across the end of the week, and doesn't start on Sunday night.
+  assert.equal(blockedNow(S({ days: [6] }), 2, at('2026-12-27T08:00:00Z')).until, '7:00 AM');
+  assert.equal(blockedNow(S({ days: [6] }), 2, at('2026-12-28T03:00:00Z')), null);
+  // Windows that touch count as one; the same time twice is a whole day; every day is all week.
+  assert.equal(blockedNow(S({}, { from: '07:00', to: '15:00', days: [6] }), 2, at('2026-12-26T02:00:00Z')).until, 'tomorrow at 3:00 PM');
+  assert.equal(blockedNow(S({ from: '00:00', to: '00:00', days: [5, 6] }), 2, at('2026-12-25T15:00:00Z')).until, 'Sunday at 12:00 AM');
+  assert.equal(blockedNow(S({ from: '00:00', to: '00:00' }), 2, at('2026-12-25T15:00:00Z')).until, null);
+  assert.equal(nextBlock(S({}), 2, at('2026-12-26T01:00:00Z')), 60);
+  assert.equal(nextBlock(S({}), 3), null);
+  assert.equal(await check({ id: 1, is_admin: true }), null);
+  assert.deepEqual(tidy({ ...S({ profiles: [2, 1, 2], days: [6, 0, 9] }) }, new Set([2])).rules[0], { enabled: true, profiles: [2], days: [0, 6], from: '21:00', to: '07:00' });
+  assert.throws(() => tidy(S({ from: '25:00' }), new Set([2])), /start and an end/);
+  assert.throws(() => tidy(S({ profiles: [1] }), new Set([2])), /who each schedule/);
+  assert.throws(() => tidy({ ...S({}), timeZone: 'Mars/Base' }, new Set([2])), /time zone/);
+});

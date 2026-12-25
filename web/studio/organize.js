@@ -23,7 +23,7 @@ export function placeOf(id) {
 // Words people may search for that the pages don't use.
 const KEYWORDS = {
   profiles: 'users people accounts avatar picture pin password admin who is watching',
-  guard: 'parental kids children block hide rating restrict',
+  guard: 'parental kids children block hide rating restrict access hours schedule bedtime time limit curfew',
   devices: 'sign out signed in phones tvs sessions',
   libraries: 'folders scan add library media nas',
   artwork: 'posters backdrops logos thumbs pictures images covers screensaver',
