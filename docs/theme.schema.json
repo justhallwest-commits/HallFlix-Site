@@ -1311,6 +1311,16 @@
                   "type": "boolean",
                   "default": false
                 },
+                "platform": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "platformSize": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 160,
+                  "default": 100
+                },
                 "pinPad": {
                   "enum": [
                     "keyboard",

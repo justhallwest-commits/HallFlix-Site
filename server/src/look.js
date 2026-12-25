@@ -84,7 +84,7 @@ export const DEFAULT_THEME = {
       // Extras for any layout: a select timer (seconds, 0 = none), teams (each character's team is set with its art),
       // costume colours, a random-select tile, a locked "new challenger" slot, the home stage under the name,
       // the PIN typed on round arcade buttons, and a moment after signing in ('vs' loading screen or 'victory' pose).
-      timer: 0, teams: false, teamA: 'Free agents', costumes: false, randomTile: false, lockedSlot: false, homeStage: false, pinPad: 'keyboard', outro: 'none' } },
+      timer: 0, teams: false, teamA: 'Free agents', costumes: false, randomTile: false, lockedSlot: false, homeStage: false, platform: true, platformSize: 100, pinPad: 'keyboard', outro: 'none' } },
   logo: { image: '', height: 46, favicon: '' },
   effect: 'none', // none | snow | snowflakes | embers | hearts | leaves | petals | clovers | eggs | fireflies | fireworks | confetti | stars | bats
   effectDensity: 'normal', // light | normal | heavy

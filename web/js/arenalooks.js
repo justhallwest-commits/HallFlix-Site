@@ -193,6 +193,46 @@ export function placeWideHive(el) {
     t.style.setProperty('--hx', String((c - (cols - 1) / 2) * 0.8)); t.style.setProperty('--hy', String((r + (c % 2) * 0.5 - (rows - 1 + zig) / 2) * 0.92));
   });
 }
+/** Layouts where the full-length art stands on a glowing platform (Studio: Platform under the character). */
+export const PLATFORMS = new Set(['hivecard']);
+const feet = new Map(); // picture -> where its feet are, as shares of its size: { x, y, w }
+/** Find the feet: the lowest part of the picture that isn't see-through (cut-outs often have empty space under them). */
+function feetOf(img) {
+  if (feet.has(img.src)) return feet.get(img.src);
+  let f = { x: 0.5, y: 1, w: 0.3 };
+  try {
+    const h = 200, w = Math.max(1, Math.min(400, Math.round((img.naturalWidth / img.naturalHeight) * h))), c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, solid = (x, y) => d[(y * w + x) * 4 + 3] > 110;
+    let y = h - 1;
+    const row = (yy) => { let n = 0; for (let x = 0; x < w; x++) if (solid(x, yy)) n++; return n; };
+    while (y > h / 2 && row(y) < 2) y--;
+    let lo = w, hi = 0;
+    for (let yy = Math.max(0, y - 12); yy <= y; yy++) for (let x = 0; x < w; x++) if (solid(x, yy)) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+    if (hi > lo) f = { x: (lo + hi + 1) / 2 / w, y: (y + 1) / h, w: (hi - lo + 1) / w };
+  } catch { /* a picture from another site can't be read: use its bottom edge */ }
+  feet.set(img.src, f);
+  return f;
+}
+/** Keep the platform under the feet of the art in `fig`, whatever its size, position and mirroring. */
+export function standOn(fig, a) {
+  fig._stand?.disconnect();
+  fig.classList.remove('stands');
+  const img = $(':scope > img', fig);
+  if (!img) return; // no art yet: nobody to stand on it
+  const place = () => {
+    if (!img.isConnected || !img.naturalWidth || !img.offsetHeight) return;
+    const f = feetOf(img), w = img.offsetWidth, h = img.offsetHeight;
+    fig.style.setProperty('--plx', `${Math.round(fig.clientWidth / 2 + (a.fullX / 100) * w + (f.x - 0.5) * w * (a.flip ? -1 : 1))}px`);
+    fig.style.setProperty('--ply', `${Math.round((1 - f.y) * h - (a.fullY / 100) * h)}px`); // from the art's usual bottom edge
+    fig.style.setProperty('--plw', `${Math.round(Math.max(h * 0.4, Math.min(h * 0.75, f.w * w * 1.5)))}px`);
+    fig.classList.add('stands');
+  };
+  if (img.complete) place(); else img.addEventListener('load', place, { once: true });
+  if (window.ResizeObserver) { fig._stand = new ResizeObserver(place); fig._stand.observe(img); fig._stand.observe(fig); }
+}
 /** The bracket: half the profiles down each side, with a line from each one to the final in the middle. */
 export function placeBracket(el) {
   const tiles = $$('.ar-tile[data-i]', el), n = tiles.length, left = Math.ceil(n / 2), box = $('.ar-bracket', el);
