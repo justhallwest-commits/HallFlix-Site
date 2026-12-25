@@ -1099,6 +1099,7 @@ function layoutSizes(theme, layout) {
     comic: html`${cover}${range(theme, 'login.arena.cardSize', 'File card size (%)', 50, 160, 2, 100)}${cu}`,
     license: html`${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}${fig}`,
     hivecard: html`${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}${size('Hex tile size (%)')}${fig}
+      ${check(theme, 'login.arena.platform', 'Platform under the character’s feet (glows in their neon colour)')}${theme.login?.arena?.platform === false ? '' : range(theme, 'login.arena.platformSize', 'Platform size (%)', 50, 160, 2, 100)}
       <p class="muted small">The tiles shrink by themselves when there isn’t room for them under the license.</p>`,
     magazine: html`${cover}${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}`,
   };

@@ -60,7 +60,7 @@ export function arenaLook(t = themeNow()) {
   const A = t?.login?.arena || {};
   return { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', figureSize: 100, figureSide: 'left', tileWidth: 150, layout: 'versus', columns: 4, badge: 'P1',
     grey: true, header: true, bar: true, nameplate: true, closeup: true, closeupSize: 100, fullArt: true, stats: true, timer: 0, teams: false, teamA: 'Free agents', costumes: false, randomTile: false, lockedSlot: false,
-    homeStage: false, pinPad: 'keyboard', outro: 'none', ...A, cast: A.cast && typeof A.cast === 'object' ? A.cast : {} };
+    homeStage: false, platform: true, platformSize: 100, pinPad: 'keyboard', outro: 'none', ...A, cast: A.cast && typeof A.cast === 'object' ? A.cast : {} };
 }
 export const arenaOn = (t = themeNow()) => t?.login?.style === 'arena';
 
@@ -236,6 +236,8 @@ export function mountArena({ profiles, preview, signIn, others }) {
     looks.applyPlace(el, A); // pieces arranged by dragging in the Studio's preview
     s.setProperty('--ar-cover', String(num(A.coverSize, 100, 50, 120) / 100)); s.setProperty('--ar-cover-art', String(num(A.coverArt, 100, 50, 200) / 100));
     s.setProperty('--ar-fig', String(num(A.figureSize, 100, 40, 160) / 100));
+    s.setProperty('--ar-plat', String(num(A.platformSize, 100, 50, 160) / 100));
+    el.classList.toggle('ar-plat', A.platform !== false && looks.PLATFORMS.has(el.dataset.layout)); // the disc under the character's feet
     s.setProperty('--ar-figop', String(num(A.figureOpacity, 100, 5, 100) / 100)); // how solid the full-length art is
     s.setProperty('--ar-cols', String(Math.round(num(A.columns, 4, 2, 8))));
     // Roster: like a fighting game's roster, a short row goes at the top, against the outer edge.
@@ -313,6 +315,7 @@ export function mountArena({ profiles, preview, signIn, others }) {
     fig.innerHTML = String(a.full
       ? html`<img src="${a.full}" alt="" draggable="false" style="--fx:${a.fullX}%;--fy:${a.fullY}%;--fs:${a.fullSize / 100};--flip:${a.flip ? -1 : 1}">`
       : html`<b class="ar-ghost">${(a.name[0] || '?').toUpperCase()}</b>${preview ? html`<small class="ar-hint">Add ${a.name}’s full-length art in the Studio</small>` : ''}`);
+    if (looks.PLATFORMS.has(el.dataset.layout)) looks.standOn(fig, a);
     pin.innerHTML = String(a.portrait ? fillPic(a.portrait, a.portraitX, a.portraitY, a.portraitZoom) : html`<b class="ar-initial" style="${avatarStyle(p)}">${(a.name[0] || '?').toUpperCase()}</b>`);
     const eyes = $('.ar-eyes-in', el); // Eye strip
     if (eyes) eyes.innerHTML = String(a.portrait ? fillPic(a.portrait, a.eyesX, a.eyesY, a.eyesZoom) : '');

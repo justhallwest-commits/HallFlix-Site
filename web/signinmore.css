@@ -424,6 +424,14 @@
   .login.arena[data-layout="hivecard"][data-side="right"] .ar-figure { grid-column: 2; }
   .login.arena[data-layout="hivecard"] .ar-card { grid-column: 2; grid-row: 2; justify-self: center; align-self: center; width: auto; padding: 0; background: none; box-shadow: none; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1.4vw; }
   .login.arena[data-layout="hivecard"] .ar-lic-wrap { width: calc(var(--lh) * 1.586); max-width: none; margin: 0; }
+  /* The platform: a lit disc seen from slightly above, centred on the feet (standOn() finds them). The art moves up to make room. */
+  .login.arena[data-layout="hivecard"].ar-plat { --hc-stand: 7vh; }
+  .login.arena[data-layout="hivecard"].ar-plat .ar-figure img { bottom: var(--hc-stand); height: calc((100% - var(--hc-stand)) * var(--ar-fig) * var(--fs, 1)); }
+  .login.arena[data-layout="hivecard"].ar-plat .ar-figure.stands::before { content: ''; position: absolute; left: var(--plx); bottom: calc(var(--hc-stand) + var(--ply)); width: calc(var(--plw) * var(--ar-plat, 1)); aspect-ratio: 4.4; transform: translate(-50%, 56%); border-radius: 50%;
+    background:
+      radial-gradient(closest-side, transparent 0 60%, color-mix(in srgb, var(--ar-own) 85%, #fff) 61% 63%, transparent 64% 88%, color-mix(in srgb, var(--ar-own) 60%, #fff) 90% 96%, var(--ar-own) 97%),
+      radial-gradient(closest-side, color-mix(in srgb, var(--ar-own) 55%, var(--ar-plate)), var(--ar-plate) 90%);
+    box-shadow: 0 0.7vh 0 color-mix(in srgb, var(--ar-own) 45%, #000), 0 1.7vh 0 color-mix(in srgb, var(--ar-plate) 70%, #000), 0 2vh 0 var(--ar-edge), 0 2.2vh 3.4vh 0.6vh color-mix(in srgb, var(--ar-own) 60%, transparent); }
   .login.arena[data-layout="hivecard"] .ar-costume { flex-direction: column; margin: 0; }
   .login.arena[data-layout="hivecard"] .ar-call { position: absolute; left: 50%; bottom: 3vh; translate: -50% 0; z-index: 3; }
   .login.arena[data-layout="hivecard"] .ar-grid { grid-column: 2; grid-row: 3; align-self: center;
