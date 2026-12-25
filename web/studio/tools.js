@@ -678,8 +678,23 @@ const GUARD_PRESETS = [
   ['Only what I tag', { name: 'Only tagged titles', allowTags: ['kids'] }],
 ];
 export async function guard(main, k) {
-  let G, dirty = false;
-  const load = async () => { G = await api('GET', '/api/studio/guard'); };
+  let G, H, dirty = false;
+  const load = async () => { [G, H] = await Promise.all([api('GET', '/api/studio/guard'), api('GET', '/api/studio/hours')]); };
+  // Access hours: when chosen profiles can't use HallFlix at all. Admins are never blocked, so they aren't offered.
+  const myZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const hoursCard = () => html`<div class="card" id="access-hours"><h2>Access hours</h2>
+    <p class="muted small">Pick the times someone can’t use HallFlix, on the website or any app. If they’re watching when it starts, playback stops and their place is kept. Admins are never blocked.</p>
+    ${H.profiles.some((p) => p.off) ? html`<p class="small" style="margin-top:8px">${H.profiles.filter((p) => p.off).map((p) => html`<span class="pill bad">${p.name}: off ${p.off.until ? `until ${p.off.until}` : 'all week'}</span> `)}</p>` : ''}
+    ${H.rules.map((r, i) => html`<section class="guard" data-hrs="${i}" style="border-top:1px solid rgba(var(--text-rgb),.12);margin-top:14px;padding-top:14px">
+      <div class="f"><span>Who</span><div class="checks">${H.profiles.map((p) => html`<label class="check pchip"><input type="checkbox" data-hp="${p.id}" ${r.profiles.includes(p.id) ? 'checked' : ''}> ${avatar(p)} ${p.name}</label>`)}</div></div>
+      <div class="f"><span>Blocked on</span><div class="checks">${DAYS.map((d, n) => html`<label class="check pchip"><input type="checkbox" data-hd="${n}" ${r.days.includes(n) ? 'checked' : ''}> ${d}</label>`)}</div></div>
+      <div class="f"><span>Blocked from</span><div class="tools"><input type="time" data-hf value="${r.from}" aria-label="Blocked from" style="width:auto"> until <input type="time" data-ht value="${r.to}" aria-label="Blocked until" style="width:auto">
+        <label class="check"><input type="checkbox" data-hon ${r.enabled !== false ? 'checked' : ''}> On</label><button class="btn sm danger" data-hdel>Delete</button></div></div></section>`)}
+    <div class="tools" style="margin-top:14px"><button class="btn sm" data-hadd ${H.profiles.length ? '' : raw('disabled')}>Add a schedule</button>
+      <label class="small">Time zone <select data-hz style="width:auto">${[...new Set([H.timeZone, myZone].filter(Boolean))].map((z) => html`<option ${z === (H.timeZone || myZone) ? 'selected' : ''}>${z}</option>`)}</select></label></div>
+    <p class="muted small" style="margin-top:8px">${H.profiles.length ? 'If “until” is earlier than “from”, it runs into the next morning: 9 PM until 7 AM on Sunday ends Monday at 7 AM. The same time in both blocks the whole day.' : 'Everyone here is an admin. Add a profile that isn’t one to give it access hours.'}</p></div>`;
+  const collectHours = () => ({ ...H, timeZone: $('[data-hz]', main).value, rules: $$('[data-hrs]', main).map((el) => ({ enabled: $('[data-hon]', el).checked, from: $('[data-hf]', el).value, to: $('[data-ht]', el).value,
+    profiles: $$('[data-hp]:checked', el).map((x) => +x.dataset.hp), days: $$('[data-hd]:checked', el).map((x) => +x.dataset.hd) })) });
   const avatar = (p) => html`<span class="avatar sm" style="${p.color ? `background:${p.color}` : ''}">${p.avatar ? html`<img src="${p.avatar}" alt="">` : p.name[0].toUpperCase()}</span>`;
   const ruleCard = (r, i) => html`<section class="card guard" data-rule="${i}">
     <div class="slot-head"><div class="grow"><input type="text" class="title-in" data-g="name" value="${r.name}" aria-label="Rule set name"></div>
@@ -699,6 +714,7 @@ export async function guard(main, k) {
   const draw = () => {
     main.innerHTML = String(html`${k.head('Parental controls', 'Rule sets hide titles from the profiles you choose, by tag, genre or rating. Seasons and episodes follow their show, issues follow their series, and songs follow their album. The server enforces it in every app: hidden titles never appear in rows, grids or search, and can’t be opened or played even with a direct link.',
       html`<button class="btn primary" data-gsave ${dirty ? '' : raw('disabled')}>${dirty ? 'Save changes' : 'Saved'}</button>`)}
+      ${hoursCard()}
       <div class="card"><h2>Add a rule set</h2><div class="tools">${GUARD_PRESETS.map(([n], i) => html`<button class="btn sm" data-gadd="${i}">${n}</button>`)}<button class="btn sm" data-gadd="-1">Empty</button></div>
         <p class="muted small" style="margin-top:8px">Matching ignores capitals, and * is a wildcard (Horror* also hides “Horror Comedy”). Tip: tag the show, not each episode. Tags are set on the Metadata page.</p></div>
       ${G.rules.length ? G.rules.map(ruleCard) : html`<div class="card"><p class="muted">No rule sets yet, so every profile sees everything.</p></div>`}
@@ -709,12 +725,17 @@ export async function guard(main, k) {
   const mark = () => { dirty = true; const b = $('[data-gsave]', main); if (b) { b.disabled = false; b.textContent = 'Save changes'; } };
   main.addEventListener('input', (e) => { if (e.target.closest('[data-rule]') && !e.target.closest('[data-chips]')) mark(); });
   main.addEventListener('change', (e) => { if (e.target.closest('[data-rule]') && !e.target.closest('[data-chips]')) mark(); });
+  main.addEventListener('change', (e) => { if (e.target.closest('#access-hours')) mark(); });
   main.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     try {
+      // Anything that redraws the page first keeps what has been typed in both parts.
+      if (b.matches('[data-gadd], [data-gdel], [data-hadd], [data-hdel]')) { H = collectHours(); if (G.rules.length) G.rules = collect(); }
+      if (b.matches('[data-hadd]')) { H.rules.push({ enabled: true, profiles: [], days: [0, 1, 2, 3, 4, 5, 6], from: '21:00', to: '07:00' }); dirty = true; draw(); $(`[data-hrs="${H.rules.length - 1}"] input`, main).focus(); }
+      if (b.matches('[data-hdel]')) { H.rules.splice(+b.closest('[data-hrs]').dataset.hrs, 1); dirty = true; draw(); }
       if (b.matches('[data-gadd]')) { if (G.rules.length) G.rules = collect(); const p = +b.dataset.gadd; G.rules.push({ name: 'New rule set', enabled: true, profiles: [], blockTags: [], blockGenres: [], blockRatings: [], allowTags: [], hideUnrated: false, ...(p >= 0 ? structuredClone(GUARD_PRESETS[p][1]) : {}) }); dirty = true; draw(); $(`[data-rule="${G.rules.length - 1}"]`, main).scrollIntoView({ behavior: 'smooth' }); }
       if (b.matches('[data-gdel]')) { const i = +b.closest('[data-rule]').dataset.rule; G.rules = collect(); k.confirmBox(`Delete “${G.rules[i].name}”?`, 'Its profiles see everything this rule set hid, once you save.', 'Delete', () => { G.rules.splice(i, 1); dirty = true; draw(); }); }
-      if (b.matches('[data-gsave]')) { const r = await api('PUT', '/api/studio/guard', { rules: collect() }); G.rules = r.rules; dirty = false; toast('Saved. It applies straight away.'); draw(); }
+      if (b.matches('[data-gsave]')) { const hours = collectHours(), rules = collect(); H = await api('PUT', '/api/studio/hours', { timeZone: hours.timeZone, rules: hours.rules }); G.rules = (await api('PUT', '/api/studio/guard', { rules })).rules; dirty = false; toast('Saved. It applies straight away.'); draw(); }
       if (b.matches('[data-gpreview]')) {
         const box = $('.gprev', b.closest('[data-rule]')), i = +b.closest('[data-rule]').dataset.rule;
         box.hidden = false; box.innerHTML = '<p class="muted">Checking…</p>';
