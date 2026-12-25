@@ -407,3 +407,35 @@
   .login.arena.ar-pinning[data-layout="cards"] .ar-tile.flipped .ar-tile-fig { transform: none; } .login.arena.ar-pinning[data-layout="cards"] .ar-tile.flipped .ar-tile-back { transform: rotateY(180deg); }
   .login.arena.ar-pinning[data-layout="cards"] .ar-card { visibility: hidden; }
 }
+
+/* ---------- Honeycomb license: the full art on one side; the license in the upper half of the other, hex tiles under it ---------- */
+.login.arena[data-layout="hivecard"] .ar-grid { position: relative; display: block; justify-self: center; overflow: visible; max-height: none; padding: 0; margin: 0;
+  --wu: calc(var(--hcols, 1) * 0.8 + 0.32); --hu: calc(var(--hrows, 1) * 0.92 + 0.06); /* the comb's width and height, in tiles */
+  width: calc(var(--hw) * var(--wu)); height: calc(var(--hw) * var(--hu)); }
+.login.arena[data-layout="hivecard"] .ar-grid[hidden] { display: none; }
+.login.arena[data-layout="hivecard"] .ar-tile { position: absolute; left: calc(50% + var(--hx, 0) * var(--hw)); top: calc(50% + var(--hy, 0) * var(--hw)) !important; width: var(--hw); aspect-ratio: 1.1547; margin: 0; transform: translate(-50%, -50%); --ar-tile-w: var(--hw); }
+.login.arena[data-layout="hivecard"] .ar-tile.on { transform: translate(-50%, -50%) scale(1.12); }
+.login.arena[data-layout="hivecard"] .ar-tile::before, .login.arena[data-layout="hivecard"] .ar-tile-in { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
+  .login.arena[data-layout="hivecard"] { --lh: min(46vh, calc(38vh * var(--ar-card, 1)), 35vw); /* the license's height */
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr); grid-template-rows: auto var(--lh) minmax(0, 1fr) auto; }
+  .login.arena[data-layout="hivecard"][data-side="right"] { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); }
+  .login.arena[data-layout="hivecard"] .ar-figure { grid-column: 1; grid-row: 2 / 4; }
+  .login.arena[data-layout="hivecard"][data-side="right"] .ar-figure { grid-column: 2; }
+  .login.arena[data-layout="hivecard"] .ar-card { grid-column: 2; grid-row: 2; justify-self: center; align-self: center; width: auto; padding: 0; background: none; box-shadow: none; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1.4vw; }
+  .login.arena[data-layout="hivecard"] .ar-lic-wrap { width: calc(var(--lh) * 1.586); max-width: none; margin: 0; }
+  .login.arena[data-layout="hivecard"] .ar-costume { flex-direction: column; margin: 0; }
+  .login.arena[data-layout="hivecard"] .ar-call { position: absolute; left: 50%; bottom: 3vh; translate: -50% 0; z-index: 3; }
+  .login.arena[data-layout="hivecard"] .ar-grid { grid-column: 2; grid-row: 3; align-self: center;
+    --hw: min(calc(14vh * var(--ar-ring, 1)), calc((74vh - var(--lh)) / var(--hu)), calc(54vw / var(--wu))); }
+  .login.arena[data-layout="hivecard"][data-side="right"] :is(.ar-card, .ar-grid) { grid-column: 1; }
+  .login.arena[data-layout="hivecard"] :is(.ar-pin, .ar-more) { grid-column: 2; grid-row: 2 / 4; align-self: center; }
+  .login.arena[data-layout="hivecard"][data-side="right"] :is(.ar-pin, .ar-more) { grid-column: 1; }
+  .login.arena[data-layout="hivecard"] > .ar-card.ar-placed { width: max-content; }
+  .login.arena[data-layout="hivecard"] > .ar-card.ar-placed .ar-lic-wrap { width: calc(var(--lh) * 1.586); }
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .login.arena[data-layout="hivecard"] .ar-card { width: 100%; align-items: center; }
+  .login.arena[data-layout="hivecard"] .ar-lic-wrap { width: calc(84vw * min(var(--ar-card, 1), 1.1)); max-width: 92vw; margin: 0 auto 1vh; }
+  .login.arena[data-layout="hivecard"] .ar-grid { --hw: calc(88vw / max(var(--wu), 3.52)); }
+}

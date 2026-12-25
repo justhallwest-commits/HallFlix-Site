@@ -1031,7 +1031,8 @@ const SIGNIN_LAYOUTS = [['versus', 'Versus: art and close-up with a bottom roste
   ['cpu', 'P1 vs CPU: your fighter against the poster of what you’re in the middle of'], ['dossier', 'Dossier: the full art on the left, the fighter file on the right'],
   ['license', 'License: the full art on the left, a fighter license on the right'],
   ['comic', 'Comic cover: the full art as the cover star, a fighter file beside it'], ['magazine', 'Magazine cover: the full art as the cover shot, a fighter license beside it']];
-const SIGNIN_NEW = [['tag', 'Tag team: your fighter up front with two assists behind; the others tag in'], ['tower', 'Arcade tower: a floor for each profile; the chosen one lights up'],
+const SIGNIN_NEW = [['hivecard', 'Honeycomb license: the full art on the left, the license at the top right, hex tiles under it'],
+  ['tag', 'Tag team: your fighter up front with two assists behind; the others tag in'], ['tower', 'Arcade tower: a floor for each profile; the chosen one lights up'],
   ['bracket', 'Tournament bracket: profiles down both sides, the chosen one through to the final'], ['cabs', 'Arcade row: an arcade cabinet for each profile; the chosen one powers up'],
   ['holo', 'Hologram pods: everyone flickers in a tube; the chosen one turns solid'], ['bounty', 'Bounty board: wanted posters, with this month’s K.O.s as the bounty']];
 // The first round's layouts, brought back as they were.
@@ -1048,7 +1049,7 @@ let arrangeOn = false;
 /** Drag the character select's pieces into place on the preview (saved per layout in login.arena.place). */
 function arrangeTools(theme) {
   const A = theme.login?.arena || {}, lay = A.layout || 'versus', placed = Object.keys(A.place?.[lay] || {});
-  const names = { card: ['dossier', 'comic'].includes(lay) ? 'the file' : ['license', 'magazine'].includes(lay) ? 'the license' : 'the name card', art: 'the full-length art', cover: 'the cover', poster: 'the CPU poster' };
+  const names = { card: ['dossier', 'comic'].includes(lay) ? 'the file' : ['license', 'magazine', 'hivecard'].includes(lay) ? 'the license' : 'the name card', art: 'the full-length art', cover: 'the cover', poster: 'the CPU poster' };
   return html`<h3 class="sub">Arrange by dragging</h3>
     <p class="muted small">Turn this on, then in the preview drag a piece to move it, or drag a corner to make it bigger or smaller. Each layout keeps its own arrangement. It shows on TVs and computers; phones keep the layout’s own arrangement.</p>
     <div class="tools"><button class="btn sm ${arrangeOn ? 'primary' : ''}" data-arrange>${arrangeOn ? 'Done arranging' : 'Arrange on the preview'}</button>
@@ -1068,7 +1069,7 @@ function cardEditor(theme, layout) {
       ${check(theme, F('stamp'), 'Stamp on the file')}${text(theme, F('stampText'), 'Stamp says', 'Cleared to fight')}
       <p class="muted small">The close-up on the file follows “Show the close-up” and “Close-up size” (in Colours and sizes, and above).</p>`;
   }
-  if (['license', 'magazine'].includes(layout)) {
+  if (['license', 'magazine', 'hivecard'].includes(layout)) {
     return html`<h3 class="sub">Edit the license</h3>
       ${choose(theme, L('look'), 'Look', [['glass', 'Glass: see-through, with a holographic shine'], ['gold', 'Gold: a champion’s card'], ['dark', 'Dark: matte black with neon trim'], ['white', 'White: a plain photo ID']])}
       ${text(theme, L('title'), 'Big word at the top', 'HallFlix')}${text(theme, L('subtitle'), 'Words beside it', 'Fighter license')}
@@ -1097,6 +1098,8 @@ function layoutSizes(theme, layout) {
     dossier: html`${range(theme, 'login.arena.cardSize', 'File card size (%)', 50, 160, 2, 100)}${fig}${cu}`,
     comic: html`${cover}${range(theme, 'login.arena.cardSize', 'File card size (%)', 50, 160, 2, 100)}${cu}`,
     license: html`${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}${fig}`,
+    hivecard: html`${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}${size('Hex tile size (%)')}${fig}
+      <p class="muted small">The tiles shrink by themselves when there isn’t room for them under the license.</p>`,
     magazine: html`${cover}${range(theme, 'login.arena.cardSize', 'License size (%)', 50, 160, 2, 100)}`,
   };
   return S[layout] ? html`<h3 class="sub">Sizes for this layout</h3>${S[layout]}<p class="muted small">Each character’s own position, size and zoom (in the cast list below) apply on top.</p>` : '';
