@@ -14,7 +14,7 @@ import { openReader, closeReader, readerOpen } from './reader.js';
 import { initMusic, lyricsProviders } from './music.js';
 import { initMore } from './more.js';
 import { resetTitle, showTitle } from './titlescreen.js';
-import { holdSideways, freeSideways } from './sideways.js';
+import { fitSignin, playSideways } from './sideways.js';
 
 // What plugins can use. See docs/PLUGINS.md.
 window.HallFlix = {
@@ -147,6 +147,7 @@ function welcome() {
     const logo = S.image || themeNow()?.logo?.image || '/assets/logo.png';
     document.body.insertAdjacentHTML('beforeend', `<div class="welcome"><img class="welcome-logo" alt="" src="${logo.replace(/"/g, '&quot;')}"><video playsinline autoplay preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><button class="btn skip" type="button">Skip</button></div>`);
     const box = document.querySelector('.welcome'), v = box.querySelector('video');
+    playSideways(box, v);
     // This profile's name and tagline flash across the last three seconds (Skip steps aside; a key or a tap still skips).
     if (S.entrance) attachEntrance(v, box, S.entrance, { cap: LONGEST, onShow: (on) => box.classList.toggle('titled', on) });
     const audioMode = views.splashAudio(S);
@@ -237,14 +238,13 @@ async function boot() {
     });
     parent?.postMessage({ type: 'hallflix-ready' }, location.origin);
   }
-  if (!b.setup && !b.hours && !b.profile) { holdSideways(); return views.login(b); } // phones: sideways until signed in
-  if (!b.profile) freeSideways();
+  fitSignin(!b.setup && !b.hours && !b.profile);
   if (b.setup) return views.setup();
   if (b.hours) return views.offHours(b);
+  if (!b.profile) return views.login(b);
   // Tell the Android app the home address (Studio → Settings → Apps) so it can try it first next time.
   if (typeof b.directUrl === 'string') { try { window.HallFlixNative?.setDirect?.(b.directUrl); } catch { /* older app */ } }
   await welcome();
-  freeSideways();
   if (!views.splashFor(themeNow()?.splash, b.profile.id).video && themeNow()?.splash?.when !== 'never') signature.welcome();
   loadPlugins(b.plugins);
   views.shell();

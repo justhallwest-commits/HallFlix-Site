@@ -66,7 +66,6 @@ export const DEFAULT_THEME = {
     tileShape: 'theme', tileMotion: true, tileSize: 132, tileColumns: 0, buttons: 'links', manualButton: true, manualLabel: '', phoneLabel: '', footer: '', footerLink: '',
     // How profiles are chosen: the usual row of pictures, or "arena", a fighting-game character select screen.
     style: 'classic',
-    sideways: true, // phones are held sideways for the title screen and the sign-in page (web/js/sideways.js)
     // The character select screen. `cast` holds each profile's art, keyed by profile id: { name, full, fullX, fullY,
     // fullSize, fullOpacity, flip, portrait, portraitX, portraitY, portraitZoom, tile, tileX, tileY, tileZoom, accent }.
     arena: { title: 'CHOOSE YOUR PROFILE', back: 'BACK', confirm: 'CONFIRM', pinTitle: 'ENTER YOUR PIN', font: '', frame: '#ff2bd6', edge: '#22d3ee',

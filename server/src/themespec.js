@@ -368,7 +368,7 @@ function checkValue(path, value, def, problems, opts) {
 }
 
 /** Settings HallFlix used to have: dropped from older looks without a word. */
-const RETIRED = new Set(['timer', 'teams', 'teamA', 'costumes', 'randomTile', 'lockedSlot'].map((k) => `login.arena.${k}`));
+const RETIRED = new Set(['timer', 'teams', 'teamA', 'costumes', 'randomTile', 'lockedSlot'].map((k) => `login.arena.${k}`).concat('login.sideways'));
 
 function walk(obj, defaults, prefix, problems, opts, label = prefix) {
   const out = {};
