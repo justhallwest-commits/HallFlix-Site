@@ -3,6 +3,7 @@
 // Pressing START (a click, a tap, or any key on a keyboard or TV remote) flashes the screen, plays the cinematic video
 // if one was uploaded, then fades into the sign-in page. The sign-in music starts on the title screen and keeps playing
 // through the video and the sign-in page: it is the same song the whole way, never restarted.
+import { appsButton } from './getapps.js';
 import { $, esc, on, state, themeNow, logoUrl, tvSrc, warmPics } from './core.js';
 import { startLoginMusic, setMusicLevel } from './loginmusic.js';
 import * as feel from './feel.js';
@@ -103,6 +104,7 @@ export function showTitle({ done = () => {}, hold = false }) {
     <div class="ts-coin-line" aria-hidden="true" hidden>Insert coin</div><div class="ts-credits" aria-hidden="true" hidden>Credits <b>00</b></div>
     ${hold ? `<div class="ts-off" hidden>The title screen is switched off: visitors go straight to the sign-in page.</div>
       <div class="ts-tip">Drag the logo, START or the extra words to move them · click START to try it</div>` : ''}
+    ${appsButton()}
     <div class="ts-flash" aria-hidden="true"></div></div>`;
   const el = $('.titlescreen'), btn = $('.ts-start', el);
   el.classList.toggle('ts-hold', hold);
@@ -168,7 +170,7 @@ export function showTitle({ done = () => {}, hold = false }) {
     if (started || !$('.titlescreen')) return;
     // Back (Escape / Backspace) is left alone, so a TV's Back button still leaves the app; Tab still moves focus.
     if (['Escape', 'Backspace', 'Tab', 'GoBack', 'BrowserBack'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest?.('.music-btn')) return;
+    if (e.target.closest?.('.music-btn, .ga-btn, .ga-dialog')) return;
     e.preventDefault(); e.stopPropagation();
     start();
   };
@@ -176,7 +178,7 @@ export function showTitle({ done = () => {}, hold = false }) {
   let dragged = false;
   el.addEventListener('click', (e) => {
     if (dragged) { dragged = false; return; }
-    if (e.target.closest('.music-btn')) return;
+    if (e.target.closest('.music-btn, .ga-btn')) return;
     // On the preview page only START itself starts it, so clicking around to place things doesn't.
     if (hold && !e.target.closest('.ts-start')) return;
     start();

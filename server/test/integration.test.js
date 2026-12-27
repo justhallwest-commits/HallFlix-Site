@@ -726,10 +726,13 @@ test('pictures and apps: uploads are listed with what the site uses, and the Get
   await hf.api('PUT', '/api/studio/theme', { theme });
   assert.ok((await hf.api('GET', '/api/studio/uploads')).files.every((x) => !/\.(tv|lite)\./.test(x.url))); // not HallFlix's own copies
   assert.equal((await hf.api('GET', '/api/home')).apps, true);
+  const visitor = async () => (await (await fetch(`${hf.base}/api/boot`)).json()).apps; // the title and sign-in screens
+  assert.equal(await visitor(), true);
   await hf.api('PUT', '/api/studio/home/apps', { on: false });
   const H = await hf.api('GET', '/api/studio/home');
   await hf.api('PUT', '/api/studio/home', { ...H, spotlight: [] }); // saving the rest of the Home page keeps the switch
   assert.equal((await hf.api('GET', '/api/home')).apps, false);
+  assert.equal(await visitor(), false);
   await hf.api('PUT', '/api/studio/home/apps', { on: true });
 });
 

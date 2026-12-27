@@ -417,6 +417,12 @@ test('character select: every layout in the Studio’s dropdown can be saved, dr
   for (const layout of offered) assert.equal(checkTheme({ login: { arena: { layout } } }, { unknown: 'keep' }).theme.login.arena.layout, layout);
 });
 
+test('theme contract: settings HallFlix no longer has are dropped from older looks without a complaint', async () => {
+  const { checkTheme } = await import('../src/themespec.js');
+  const r = checkTheme({ login: { arena: { layout: 'hivecard', timer: 20, teams: true, teamA: 'X', costumes: true, randomTile: true, lockedSlot: true, cast: { 2: { name: 'Ada', team: 'X' } } } } }, { unknown: 'keep' });
+  assert.deepEqual([Object.keys(r.theme.login.arena).sort(), r.theme.login.arena.cast[2].team, r.problems], [['cast', 'layout'], undefined, []]);
+});
+
 test('theme contract: docs/theme.schema.json is up to date (regenerate with `node src/main.js theme-schema`)', async () => {
   const { themeFileSchema } = await import('../src/themespec.js');
   const fsm = await import('node:fs');

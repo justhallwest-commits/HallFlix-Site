@@ -39,7 +39,7 @@ const KEYWORDS = {
   lyrics: 'lrc lrclib songs words',
   plugins: 'extensions add-ons zip install',
   look: 'theme colours colors fonts background glow effects motion banner rows tiles',
-  modes: 'mode modes style styles hallflix styles arcade menus stage select stages frames outlines comic panel library frames character select sign in title screen press start insert coin roster lineup carousel honeycomb dossier license magazine jumbotron cabinet eye strip characters costumes teams timer fighting game fighter round fight ko k.o. knockout continue countdown pause vs versus combo health bar hud announcer voice achievements unlocks badges rank level player card attract challenger ladder training shake hits',
+  modes: 'mode modes style styles hallflix styles arcade menus stage select stages frames outlines comic panel library frames character select sign in title screen press start insert coin roster lineup carousel honeycomb dossier license magazine jumbotron cabinet eye strip characters fighting game fighter round fight ko k.o. knockout continue countdown pause vs versus combo health bar hud announcer voice achievements unlocks badges rank level player card attract challenger ladder training shake hits',
   pictures: 'upload uploads images image pictures videos photo logo background wallpaper avatar character art icon intro replace change file',
   apps: 'download app apk install fire tv firestick android phone roku downloader tailscale home address mobile data quality',
   signin: 'login sign in background picture video music logo box profiles picker',
@@ -242,7 +242,7 @@ export function organize(ctx) {
     ['look', 'signin', { login: { layout: 'split', sideEdge: 'fade', music: { enabled: true } } }],
     ['look', 'signin', { login: { layout: 'floating', panel: 'glass' } }],
     ['look', 'signin', { login: { style: 'arena' } }],
-    ['modes', 'arcade/signin', { login: { style: 'arena', start: { enabled: true }, arena: { teams: true } } }],
+    ['modes', 'arcade/signin', { login: { style: 'arena', start: { enabled: true } } }],
   ];
   const VARIANTS = [...['menus', 'signin', 'watching', 'browsing', 'people', 'together', 'moments'].map((k) => ['modes', `arcade/${k}`]), ['look', 'signin'], ['look', 'lib'], ...REVEAL.map(([id, sub, reveal]) => [id, sub, { reveal }]), ...['general', 'rules', 'clips', 'coverage'].map((t) => ['prerolls', t]),
     ...['libraries', 'screensaver', 'folders'].map((t) => ['artwork', t]),

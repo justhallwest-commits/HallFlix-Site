@@ -21,15 +21,6 @@
 .login.arena .ar-meta .ar-line { font-size: clamp(12px, 1.6vh, 17px); color: #ece6fa; text-shadow: 0 1px 3px #000, 0 0 10px rgba(0,0,0,0.6); }
 .login.arena .ar-stage { margin: 6px 0 0; font: italic 800 clamp(12px, 1.5vh, 16px) var(--ar-font); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ar-edge); text-shadow: 2px 2px 0 #000; }
 .login.arena .ar-stage[hidden] { display: none; }
-.login.arena .ar-costume { display: flex; align-items: center; gap: 10px; margin-top: 8px; pointer-events: auto; color: #fff; }
-.login.arena .ar-costume button { width: 36px; height: 30px; border: 0; padding: 0; cursor: pointer; color: #fff; font-size: 13px; background: var(--ar-plate); box-shadow: inset 0 0 0 2px var(--ar-edge); clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%); }
-.login.arena .ar-costume button:hover, .login.arena .ar-costume button:focus-visible { background: var(--ar-own); }
-.login.arena .ar-costume span { display: flex; flex-direction: column; align-items: center; min-width: 140px; text-shadow: 0 1px 3px #000; }
-.login.arena .ar-costume small { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #cfc6ea; }
-.login.arena .ar-costume b { font: italic 900 15px var(--ar-font); text-transform: uppercase; }
-.login.arena[data-costume]:not([data-costume="0"]) :is(.ar-figure img, .ar-portrait-in img, .ar-tile.on .ar-tile-fig img, .ar-tile.on .ar-tile-in img):not(.ar-gl) { filter: var(--ar-costume); }
-.login.arena .ar-call { margin: 0; height: 0; overflow: visible; font: italic 900 clamp(18px, 3vh, 34px) var(--ar-font); text-transform: uppercase; white-space: nowrap; color: var(--ar-gold); text-shadow: 3px 3px 0 color-mix(in srgb, var(--ar-frame) 70%, #000); opacity: 0; pointer-events: none; }
-.login.arena .ar-call.on { animation: arCall 1.8s ease-out both; }
 
 /* Studio: show or hide either picture on the whole screen. */
 .login.arena.ar-noclose .ar-portrait { display: none !important; }
@@ -38,24 +29,8 @@
 /* Arcade's sign-in line (main genre, streak) is left out where the stats line already says it. */
 .login.arena .ar-card:has(.ar-meta:not([hidden])) .fz-signin { display: none; }
 
-/* The select timer, under the title bar. */
-.login.arena > .ar-timer { position: absolute; z-index: 6; top: calc(clamp(8px, 1.6vh, 22px) + clamp(46px, 8.5vh, 86px) + 0.6vh); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.login.arena .ar-timer small { font: italic 900 11px var(--ar-font); letter-spacing: 0.22em; text-transform: uppercase; color: var(--ar-gold); text-shadow: 1px 1px 0 #000; }
-.login.arena .ar-timer b { font: italic 900 clamp(28px, 5vh, 54px)/1 var(--ar-font); color: #fff; text-shadow: 3px 3px 0 #120921, 0 0 16px rgba(0,0,0,0.6); }
-.login.arena .ar-timer.low b { color: #ff3b3b; animation: arBlink 0.6s steps(1) infinite; }
 
-/* The random-select and locked tiles. */
-.login.arena .ar-extra .ar-tile-in { display: grid; place-items: center; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--ar-plate) 92%, transparent) 0 10px, color-mix(in srgb, var(--ar-edge) 20%, var(--ar-plate)) 10px 20px); }
-.login.arena .ar-x { font: italic 900 calc(var(--ar-tile-w) * 0.26)/1 var(--ar-font); color: #fff; text-shadow: 3px 3px 0 #000; }
-.login.arena .ar-extra[data-x="locked"] .ar-x { font-size: calc(var(--ar-tile-w) * 0.17); color: color-mix(in srgb, var(--ar-edge) 60%, #fff); letter-spacing: 0.06em; }
-.login.arena .ar-extra:hover::before, .login.arena .ar-extra:focus-visible::before { background: linear-gradient(135deg, #fff, var(--ar-gold)); }
-.login.arena:is([data-roster="arc"], [data-roster="spotlight"], [data-roster="split"]) .ar-extra { display: none; }
 
-/* Teams: a banner before each team's tiles; the rows lie flat. */
-.login.arena.ar-teams .ar-tile { top: 0 !important; }
-.login.arena .ar-team { flex: 0 0 100%; grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; font: italic 900 clamp(12px, 1.5vh, 16px) var(--ar-font); text-transform: uppercase; letter-spacing: 0.12em; color: #fff; text-shadow: 2px 2px 0 #000; }
-.login.arena .ar-team::before, .login.arena .ar-team::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, transparent, var(--ar-edge)); }
-.login.arena .ar-team::after { background: linear-gradient(270deg, transparent, var(--ar-edge)); }
 
 /* The arcade PIN pad. The password field stays (a keyboard still types into it) but is out of sight. */
 .login.arena .ar-pin.ar-padded .ar-field:not([data-namefield]) { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
@@ -85,8 +60,6 @@
 .login.arena .ar-tile-fig > b { align-self: center; font: italic 900 calc(var(--ar-tile-w) * 0.6)/1 var(--ar-font); color: rgba(255,255,255,0.45); }
 .login.arena.ar-grey .ar-tile:not(.on) .ar-tile-fig img { filter: grayscale(1) brightness(0.5) drop-shadow(0 8px 18px rgba(0,0,0,0.55)); }
 /* The carousel's random and locked tiles sit together in the top corner. */
-.login.arena[data-layout="carousel"] .ar-grid > .ar-extra { position: absolute; right: 0; top: 0 !important; width: min(110px, var(--ar-tile-w)); --ar-tile-w: 110px; margin: 0; z-index: 30; animation-name: arFade; }
-.login.arena[data-layout="carousel"] .ar-extra[data-x="random"] ~ .ar-extra[data-x="locked"] { right: 120px; }
 
 /* ---------- slanted slices: the strips are close-ups, with the name running up each one ---------- */
 .login.arena[data-layout="slices"] .ar-tile-name { display: block; position: absolute; left: 50%; bottom: 3vh; z-index: 2; pointer-events: none; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg);
@@ -138,7 +111,6 @@
   .login.arena[data-layout="slices"] .ar-tile-in { inset: 3px; clip-path: polygon(calc(4vw - 2px) 0, 100% 0, calc(100% - 4vw + 2px) 100%, 0 100%); background: color-mix(in srgb, var(--ar-plate) 70%, transparent); }
   .login.arena[data-layout="slices"] .ar-tile-in img { width: 100%; height: 100%; object-fit: cover; }
   .login.arena[data-layout="slices"] .ar-tile.on .ar-tile-name { font-size: clamp(22px, 4.2vh, 48px); }
-  .login.arena[data-layout="slices"] .ar-grid > .ar-extra { align-self: center; flex: 0 0 auto; margin: 0 0 0 1vw; }
   .login.arena[data-layout="slices"] .ar-pin, .login.arena[data-layout="slices"] .ar-more { grid-column: 2; grid-row: 2 / 4; align-self: center; z-index: 5; }
   .login.arena.ar-pinning[data-layout="slices"] .ar-grid { display: flex !important; opacity: 0.3; pointer-events: none; }
 
@@ -203,7 +175,6 @@
   .login.arena:is([data-layout="slices"], [data-layout="carousel"]) .ar-tile:not(.ar-extra) { position: relative; left: auto; bottom: auto; top: 0 !important; flex: 0 0 30vw; width: auto; height: 30vh; aspect-ratio: auto; margin: 0; transform: none !important; opacity: 1 !important; }
   .login.arena[data-layout="carousel"] .ar-tile:not(.ar-extra) { height: 42vh; flex-basis: 32vw; }
   .login.arena:is([data-layout="slices"], [data-layout="carousel"]) .ar-tile.on { flex-basis: 40vw; }
-  .login.arena:is([data-layout="slices"], [data-layout="carousel"]) .ar-grid > .ar-extra { position: relative; right: auto !important; flex: 0 0 26vw; align-self: center; }
   .login.arena[data-layout="slices"] .ar-tile-in { inset: 3px; clip-path: none; } .login.arena[data-layout="slices"] .ar-tile-in img { width: 100%; height: 100%; object-fit: cover; }
   .login.arena[data-layout="slices"] .ar-tile:not(.ar-extra)::before { clip-path: none; inset: 0; }
   .login.arena[data-layout="carousel"] .ar-figure { display: none; }
@@ -223,10 +194,6 @@
   .login.arena .ar-stamp { position: absolute; right: 10px; top: 10px; bottom: auto; transform: rotate(-12deg); padding: 3px 8px; border: 3px solid var(--ar-frame); font: italic 900 11px var(--ar-font); text-transform: uppercase; color: var(--ar-frame); }
   .login.arena .ar-keys { grid-template-columns: repeat(4, auto); }
   .login.arena .ar-key { width: 50px; height: 50px; }
-  /* The timer sits in the middle of the bottom bar, in place of the emblem. */
-  .login.arena > .ar-timer { top: auto; bottom: calc(clamp(8px, 1.4vh, 18px) + clamp(50px, 9vh, 90px) / 2); transform: translate(-50%, 50%); }
-  .login.arena:has(> .ar-timer) .ar-emblem { visibility: hidden; }
-  .login.arena .ar-timer b { font-size: 26px; }
 }
 
 /* ---------- after signing in: a VS loading screen or a victory pose ---------- */

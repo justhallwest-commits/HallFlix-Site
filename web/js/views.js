@@ -27,7 +27,7 @@ export const splashFor = (S, profileId, name = '') => {
 };
 import { initRows } from './rows.js';
 import * as palace from './palace.js';
-import { appsCard, canGetApps, setClosed } from './getapps.js';
+import { appsCard, appsButton, canGetApps, setClosed } from './getapps.js';
 import { effectsOff, startEffect } from './effects.js';
 
 export const extraRows = []; // rows added by plugins through HallFlix.addHomeRow()
@@ -969,7 +969,7 @@ export function login(boot) {
     if (!preview) $('.who button')?.focus();
   };
   // The logo sits outside the box, so it can go above it, inside its panel, in a corner, or nowhere.
-  app().innerHTML = String(html`<div class="login signin"><div class="side-fade" aria-hidden="true"></div><div class="stack"><img class="brand" src="${logoUrl()}" alt=""><div class="box"></div></div></div>`);
+  app().innerHTML = String(html`<div class="login signin"><div class="side-fade" aria-hidden="true"></div><div class="stack"><img class="brand" src="${logoUrl()}" alt=""><div class="box"></div></div>${appsButton()}</div>`);
   styleLogin();
   if (tiles) picker(); else formFor(null);
   startLoginMusic(themeNow(), { preview });

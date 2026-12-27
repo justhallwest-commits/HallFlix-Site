@@ -1145,13 +1145,6 @@ function arenaCards(theme, people) {
         <p class="muted small">In the roster layout the close-up is not shown: each tile shows the close-up (or the tile picture), so tall pictures fit best. On phones it lays out like Versus.</p>` : ''}</div>
     <div class="card"><h2>Extras</h2>
       <p class="muted small">These work with every layout and draw over the sign-in background without covering it.</p>
-      ${range(theme, 'login.arena.timer', 'Select timer (seconds, 0 = off)', 0, 99, 1, 0)}
-      <p class="muted small">The timer counts down while nobody touches anything, then picks the profile last used on that device and asks for its password.</p>
-      ${check(theme, 'login.arena.teams', 'Teams: group the tiles under team banners (set each character’s team below; Versus, Roster, 16-bit, P1 vs CPU, Dossier, License, and the layouts with a grid along the bottom)')}
-      ${A.teams ? text(theme, 'login.arena.teamA', 'Team for characters without one', 'Free agents') : ''}
-      ${check(theme, 'login.arena.costumes', 'Costumes: ◀ ▶ under the name recolours the chosen fighter (remembered on each device)')}
-      ${check(theme, 'login.arena.randomTile', 'Random select tile: a “?” that spins through the profiles and lands on one')}
-      ${check(theme, 'login.arena.lockedSlot', 'Locked slot: a “???” new-challenger tile')}
       ${check(theme, 'login.arena.homeStage', 'Home stage: show the library each profile watches most under its name')}
       ${choose(theme, 'login.arena.pinPad', 'Typing the PIN', [['keyboard', 'The usual password field'], ['arcade', 'Arcade buttons: round buttons, each digit lands as a hit (typing still works)']])}
       ${choose(theme, 'login.arena.outro', 'After signing in', [['none', 'Go straight in'], ['vs', 'VS loading screen: your fighter against what you’re picking up'], ['victory', 'Victory pose: your fighter, a flash and a win line']])}
@@ -1165,7 +1158,6 @@ function arenaCards(theme, people) {
       <p class="muted small">Each profile’s art. Open one to edit it; the preview jumps to that profile. Anything left empty falls back: the tile uses the close-up, then the profile picture; the close-up uses the full-length art, then the profile picture.</p>
       ${people.length ? people.map((p) => html`<details class="cast" data-cast="${p.id}" ${castOpen.has(String(p.id)) ? raw('open') : ''}><summary><b>${p.name}</b><span class="muted small">${has(p.id) ? `${has(p.id)} of 3 pictures` : 'No art yet'}</span></summary>
         ${text(theme, `${c(p.id)}.name`, 'Name on the plate', p.name)}${color(theme, `${c(p.id)}.accent`, 'Own neon colour (empty = the screen’s)')}
-        ${A.teams ? text(theme, `${c(p.id)}.team`, 'Team', A.teamA || 'Free agents') : ''}
         <h3 class="sub">Full-length art</h3>
         ${image(theme, `${c(p.id)}.full`, 'The whole character, standing (a transparent PNG cut-out looks best)')}
         ${range(theme, `${c(p.id)}.fullSize`, 'Size (%)', 30, 200, 1, 100)}${range(theme, `${c(p.id)}.fullOpacity`, 'Opacity (%), on top of the screen’s', 5, 100, 1, 100)}${range(theme, `${c(p.id)}.fullX`, 'Move left or right', -60, 60, 1, 0)}${range(theme, `${c(p.id)}.fullY`, 'Move up or down', -60, 60, 1, 0)}
@@ -2739,8 +2731,8 @@ pages.apps = async (main) => {
       <div class="row"><div class="grow"><b>Fire TV and Android TV</b><span>Install the Downloader app from the Appstore, open it, and type <code>${link}</code></span></div><button class="btn sm" data-copylink>Copy address</button></div>
       <div class="row"><div class="grow"><b>Android phone or tablet</b><span>Open <code>${link}</code> in the phone’s browser, or download the file here.</span></div><a class="btn sm primary" href="/get/android">Download APK</a></div>
       <div class="row"><div class="grow"><b>Roku</b><span>Download the channel on a computer, then upload it on your Roku's Developer Settings page. The install guide has the steps.</span></div><a class="btn sm" href="/get/roku">Download channel</a></div></div>
-    <div class="card"><h2>On the home page</h2><label class="check"><input type="checkbox" data-homeapps ${H.apps ? 'checked' : ''}> Show “Get the HallFlix app” on Home</label>
-      <p class="muted small">People using the website see how to install the app. It never shows inside the apps or on TVs, and anyone can close it. It stays in their profile menu.</p></div>
+    <div class="card"><h2>On the website</h2><label class="check"><input type="checkbox" data-homeapps ${H.apps ? 'checked' : ''}> Offer the app on the title screen, the sign-in screen and Home</label>
+      <p class="muted small">A small “Get the app” button on the first two, and a card on Home that anyone can close (it stays in their profile menu). None of it shows inside the apps or on TVs.</p></div>
     <div class="card" data-appset><h2>How the apps connect</h2>
       ${choose(s, 'mobileQuality', 'Quality on mobile data (phones and tablets; Wi-Fi is not limited)', [['0', 'No limit'], ['1080', '1080p'], ['720', '720p (saves data)'], ['480', '480p (saves more data)'], ['360', '360p (least data)']])}
       <p class="muted small">Films that are bigger are converted down while a phone is on mobile data. Anyone can still pick a higher quality from the player's quality button.</p>
@@ -2748,7 +2740,7 @@ pages.apps = async (main) => {
       <p class="muted small">When a phone or Fire TV can reach this address, the app uses it instead of ${location.host}: video comes straight from the server, which is much faster. When it can't (Tailscale off, or away without it), the app quietly uses ${location.host}. Leave it empty to turn this off.</p>
     </div>`);
   $('[data-copylink]', main).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Copied'); } catch { toast(link, 5000); } };
-  $('[data-homeapps]', main).onchange = async (e) => { try { await api('PUT', '/api/studio/home/apps', { on: e.target.checked }); toast(e.target.checked ? 'Showing on Home' : 'Hidden from Home'); } catch (err) { fail(err); } };
+  $('[data-homeapps]', main).onchange = async (e) => { try { await api('PUT', '/api/studio/home/apps', { on: e.target.checked }); toast(e.target.checked ? 'Showing on the website' : 'Hidden from the website'); } catch (err) { fail(err); } };
   // Waits for a pause in typing, so a half-typed home address isn't saved.
   let wait;
   bind($('[data-appset]', main), s, () => { clearTimeout(wait); wait = setTimeout(async () => { try { const r = await api('PUT', '/api/studio/settings', { mobileQuality: s.mobileQuality, directUrl: s.directUrl ?? '' }); toast(r.ok === false ? r.error : 'Saved', r.ok === false ? 4000 : 1200); } catch (e) { fail(e); } }, 800); });
