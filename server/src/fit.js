@@ -135,6 +135,7 @@ export function routes(r, open) {
       try { await making.get(key); } catch (e) {
         // Couldn't make a still: send the TV to the original rather than nothing.
         if (e.status === 404) throw e;
+        if (query.still) throw new HttpError(404, 'No picture could be made'); // the Studio: never the whole video instead
         console.warn('[fit]', src, e.message);
         res.writeHead(302, { Location: src, 'Cache-Control': 'no-store' }); res.end(); return undefined;
       }

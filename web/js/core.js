@@ -310,6 +310,7 @@ export function applyLook(look = state.look, libraryId = currentLibrary) {
   if (bg && isTV() && (TV.stills === true || !isMoving(bg))) bg = tvPic(bg, Math.min(1920, (+TV.width || 1600) * 1.2));
   else if (bg && !isMoving(bg)) bg = wide(bg); // a screen-sized copy of an uploaded picture, not the full-size original
   else if (bg && isVideo(bg)) bg = tvSrc(bg); // a background video: the lighter copy on TVs and phones
+  if (bg && isVideo(bg)) bg = quietSrc(bg);
   const dim = signedOut ? (t.login?.dim ?? 0.45) : (lib.dim ?? t.background?.dim ?? 0.6);
   const layer = $('#backdrop');
   layer.classList.toggle('has-image', !!bg);
@@ -377,6 +378,9 @@ export const wantsLite = () => isTV() || !!window.HallFlixNative || /Android|iPh
  * (see server/src/ident.js): WebP pictures that fit the screen, 1080p H.264 videos that start playing straight away,
  * and 160 kbps MP3 songs. Computers keep the originals.
  */
+/** In the Studio's preview, videos are still pictures until its Play videos button is pressed. */
+export const quiet = () => !!state.preview && !state.videosOn;
+export const quietSrc = (u) => (quiet() && isVideo(u) ? `/api/fit?still=1&w=1280&src=${encodeURIComponent(u)}` : u);
 export const tvSrc = (u) => (u && wantsLite() && state.boot?.tvIdents?.[u]) || u;
 /** Start downloading pictures now (decoded and kept by the browser), so a later screen shows them without waiting. */
 export function warmPics(urls) {

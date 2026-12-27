@@ -9,6 +9,7 @@ import { NAV, PAGE_IDS, organize } from './organize.js';
 import { EVENTS, PACK_NAMES, playSound } from '/js/sounds.js';
 import { announce, CALL_NAMES } from '/js/fight.js';
 import { attachEntrance, entranceFor } from '/js/entrance.js';
+import { careForVideos, onWindow, playVideo, sweep } from './pagecare.js';
 
 const root = $('#studio');
 const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
@@ -412,7 +413,7 @@ async function route({ force = false } = {}) {
   const sub = decodeURIComponent(rest.join('/'));
   markNav();
   const old = $('main', root), main = document.createElement('main'); // a fresh element drops the last page's listeners
-  old.replaceWith(main);
+  old.replaceWith(main); sweep();
   cur = { id, sub, main }; opened++;
   try { await pages[id](main, sub); } catch (e) { main.innerHTML = String(html`<div class="card"><h2>That page could not load</h2><p class="muted">${e.message}</p></div>`); }
   org?.queue();
@@ -641,10 +642,12 @@ pages.collections = async (main) => {
 };
 
 // ---------- live preview shared by Look and Seasons ----------
+let pvVideos = false; // the preview shows still pictures until its Play videos button is pressed
 function previewPane(libraries, start = '#/') {
   const sel = (v) => (v === start ? raw('selected') : '');
   return html`<section class="preview"><div class="bar"><h3 style="margin-right:auto">Live preview</h3>
     <select data-pv-go style="width:auto"><option value="#/" ${sel('#/')}>Home</option>${libraries.map((l) => html`<option value="#/library/${l.id}" data-lib="${l.id}" ${sel(`#/library/${l.id}`)}>${l.name}</option>`)}<option value="#/title" ${sel('#/title')}>Title screen</option><option value="#/signin" ${sel('#/signin')}>Sign-in page</option></select>
+    <button class="btn sm" type="button" data-pv-videos aria-pressed="${pvVideos}" title="Background and tile videos in the preview">${pvVideos ? '❚❚ Stop videos' : '▶ Play videos'}</button>
     <div class="tabs" style="margin:0"><button class="on" data-pv-size="tv">TV / computer</button><button data-pv-size="phone">Phone</button></div></div>
     <div class="stage"><iframe src="/?preview=1" title="Preview of HallFlix"></iframe></div></section>`;
 }
@@ -654,14 +657,21 @@ function wirePreview(main, payload, device = () => null) {
     if (!ready || !frame.isConnected) return;
     try { frame.contentWindow.postMessage({ type: 'hallflix-look', look: await api('POST', '/api/studio/look/preview', payload()), library: lib, device: device() || 'none' }, location.origin); } catch { /* preview is best effort */ }
   }, 120);
+  const videosTo = () => frame.contentWindow?.postMessage({ type: 'hallflix-videos', on: pvVideos }, location.origin);
+  $('[data-pv-videos]', main).onclick = (e) => {
+    pvVideos = !pvVideos;
+    e.currentTarget.textContent = pvVideos ? '❚❚ Stop videos' : '▶ Play videos'; e.currentTarget.setAttribute('aria-pressed', pvVideos);
+    videosTo();
+  };
   const onMsg = (e) => {
     if (e.source !== frame.contentWindow || e.data?.type !== 'hallflix-ready') return;
     const first = !ready; ready = true;
+    if (pvVideos) videosTo();
     const start = $('[data-pv-go]', main)?.value; // opened on a tab: show its page, not Home
     if (first && start && start !== '#/') frame.contentWindow.postMessage({ type: 'hallflix-go', hash: start }, location.origin);
     send();
   };
-  addEventListener('message', onMsg);
+  onWindow(main, 'message', onMsg);
   $('[data-pv-go]', main).onchange = (e) => {
     lib = e.target.selectedOptions[0].dataset.lib ? +e.target.selectedOptions[0].dataset.lib : null;
     frame.contentWindow.postMessage({ type: 'hallflix-go', hash: e.target.value }, location.origin); send();
@@ -755,7 +765,7 @@ const identLibRow = (theme, l) => {
       <select data-idl="use" aria-label="Idents in ${l.name}">${[['main', 'Same idents as everywhere'], ['own', 'Its own idents'], ['both', 'Its own plus the main idents'], ['none', 'No ident']].map(([v, t]) => html`<option value="${v}" ${use === v ? 'selected' : ''}>${t}</option>`)}</select>
       ${use === 'none' ? '' : html`<select data-idl="freq" aria-label="How often in ${l.name}"><option value="">As often as everywhere</option>${IDENT_FREQ.map(([v, t]) => html`<option value="${v}" ${freq === v ? 'selected' : ''}>${t}</option>`)}</select>
         ${n ? html`<label class="idlib-n">${n[1]} <input type="number" data-idl="${n[0]}" min="${n[2]}" max="${n[3]}" value="${n[4]}"> ${n[5]}</label>` : ''}`}</div>
-    ${use === 'own' || use === 'both' ? html`<div class="idlib-vids">${vids.map((v, i) => html`<div class="idlib-vid"><video src="${v.url}#t=0.5" muted preload="metadata" playsinline data-idv title="Point at it to watch"></video><input type="text" data-idl-name="${i}" value="${v.name || fileName(v.url)}" aria-label="Ident name"><button class="btn sm danger" data-idl-del="${i}" title="Remove">✕</button></div>`)}
+    ${use === 'own' || use === 'both' ? html`<div class="idlib-vids">${vids.map((v, i) => html`<div class="idlib-vid" data-vbox><video data-lazy="${v.url}" preload="none" playsinline></video><button class="btn sm vplay" type="button" data-vplay aria-label="Play or pause ${v.name || fileName(v.url)}"></button><input type="text" data-idl-name="${i}" value="${v.name || fileName(v.url)}" aria-label="Ident name"><button class="btn sm danger" data-idl-del="${i}" title="Remove">✕</button></div>`)}
       <button class="btn sm" data-idl-add>Upload ${vids.length ? 'more' : 'idents'} for ${l.name}</button>
       ${use === 'own' && !vids.length ? html`<span class="muted small">Until you upload some, the main idents play here.</span>` : ''}</div>` : ''}
     ${use !== 'none' && freq ? html`<p class="muted small">${identFreqNote(freq, c)}, counted separately for this library.</p>` : ''}</div>`;
@@ -765,8 +775,8 @@ const identCard = (theme, libs = []) => {
   id.libraries ||= {};
   const videoLibs = libs.filter((l) => !['music', 'books', 'comics'].includes(l.kind));
   return html`<div class="card" data-idents><h2>Ident before a feature</h2>${check(theme, 'ident.enabled', 'Play an ident before a movie or episode')}
-    <div class="tracks">${list.length ? list.map((v, i) => html`<div class="row track ident-row">
-        <video src="${v.url}#t=0.5" muted preload="metadata" playsinline data-idv="${i}" title="Point at it to watch"></video>
+    <div class="tracks">${list.length ? list.map((v, i) => html`<div class="row track ident-row" data-vbox>
+        <video data-lazy="${v.url}" preload="none" playsinline></video><button class="btn sm vplay" type="button" data-vplay aria-label="Play or pause ${v.name || fileName(v.url)}"></button>
         <input type="text" data-idname="${i}" value="${v.name || fileName(v.url)}" aria-label="Ident name">
         <div class="tools">${id.order === 'order' && i ? html`<button class="btn sm" data-idmove="${i},-1" title="Move up">↑</button>` : ''}${id.order === 'order' && i < list.length - 1 ? html`<button class="btn sm" data-idmove="${i},1" title="Move down">↓</button>` : ''}
           <button class="btn sm danger" data-iddel="${i}" title="Remove">✕</button></div></div>`)
@@ -1207,7 +1217,7 @@ const introCard = (theme, people) => {
           <input type="text" data-path="${key}.video" value="${url}" placeholder="Upload a video, or paste a link">
           <button class="btn sm" data-upload="${key}.video" data-accept="video/mp4,video/webm">Upload</button>
           ${url ? html`<button class="btn sm danger" data-clear="${key}.video" title="Remove">✕</button>` : ''}</div></div>
-        ${url ? html`<div class="pintro-p" data-intro="${p.id}" data-name="${p.name}"><video class="pintro-v" src="${url}" preload="auto" playsinline></video></div>
+        ${url ? html`<div class="pintro-p" data-intro="${p.id}" data-name="${p.name}"><video class="pintro-v" data-lazy="${url}" preload="none" playsinline></video></div>
           <div class="tools"><button class="btn sm" type="button" data-intro-play>Play it</button><button class="btn sm" type="button" data-intro-end>Play the last seconds</button></div>
           <label class="check"><input type="checkbox" data-path="${key}.showTitle" ${titled ? 'checked' : ''}> Flash a name and tagline across the last 3 seconds</label>
           ${titled ? html`<label class="f"><span>Name</span><input type="text" data-path="${key}.title" value="${own.title || ''}" maxlength="40" placeholder="${p.name} has entered!"></label>
@@ -1475,8 +1485,7 @@ pages.look = async (main, sub = '', opts = {}) => {
     markOwn();
     for (const pv of $$('[data-intro]', box)) {
       const v = $('video', pv);
-      pv.entrance = attachEntrance(v, pv, entranceFor(theme.splash?.profiles?.[pv.dataset.intro], pv.dataset.name), { cap: 30 });
-      v.addEventListener('loadedmetadata', () => { if (v.paused) introRest(v); }, { once: true });
+      pv.entrance = attachEntrance(v, pv, entranceFor(theme.splash?.profiles?.[pv.dataset.intro], pv.dataset.name), { cap: 30, still: true });
     }
     for (const s of $$('[data-sizer]', box)) fitSizer(s);
   };
@@ -1620,25 +1629,23 @@ pages.look = async (main, sub = '', opts = {}) => {
     dirty = true; draw(); send(); showTitlePage();
   });
   const onTitleMove = (e) => {
-    if (!box.isConnected) { removeEventListener('message', onTitleMove); return; }
     const frame = $('.preview iframe', main);
     if (e.origin !== location.origin || e.source !== frame?.contentWindow || e.data?.type !== 'hallflix-title-move') return;
     for (const [k, v] of Object.entries(e.data.set || {})) if (/^(logo|button|line)[XY]$/.test(k) && Number.isFinite(+v)) set(editing(), `login.start.${k}`, Math.max(0, Math.min(100, +v)));
     dirty = true; draw(); send();
   };
-  addEventListener('message', onTitleMove);
+  onWindow(main, 'message', onTitleMove);
   // Arrange on the preview: a piece dragged or resized there is saved here, with the look.
   const pvFrame = () => $('.preview iframe', main);
   const postArrange = () => pvFrame()?.contentWindow?.postMessage({ type: 'hallflix-arrange', on: arrangeOn }, location.origin);
   const onPlace = (e) => {
-    if (!box.isConnected) { removeEventListener('message', onPlace); return; }
     if (e.origin !== location.origin || e.source !== pvFrame()?.contentWindow || e.data?.type !== 'hallflix-arena-place') return;
     const { layout, piece, box: b } = e.data;
     if (!/^[a-z]{3,10}$/.test(layout || '') || !['card', 'art', 'cover', 'poster'].includes(piece) || ![b?.x, b?.y, b?.s].every((v) => Number.isFinite(+v))) return;
     set(editing(), `login.arena.place.${layout}.${piece}`, { x: Math.max(-40, Math.min(100, +b.x)), y: Math.max(-40, Math.min(100, +b.y)), s: Math.max(0.25, Math.min(3, +b.s)) });
     touched();
   };
-  addEventListener('message', onPlace);
+  onWindow(main, 'message', onPlace);
   box.addEventListener('click', (e) => {
     if (e.target.closest('[data-arrange]')) {
       arrangeOn = !arrangeOn;
@@ -1672,15 +1679,14 @@ pages.look = async (main, sub = '', opts = {}) => {
     const b = e.target.closest('[data-intro-play], [data-intro-end], .pintro-v'); if (!b) return;
     const v = $('video', introOf(b));
     if (b === v && !v.paused) { v.pause(); return; }
-    if (b !== v) v.currentTime = 'introEnd' in b.dataset && Number.isFinite(v.duration) ? Math.max(0, Math.min(v.duration, 30) - 4) : 0;
-    v.play().catch(fail);
+    playVideo(v, () => (b === v && v.currentTime ? null : 'introEnd' in b.dataset ? Math.max(0, Math.min(v.duration, 30) - 4) : 0)).catch((err) => { if (err.name !== 'AbortError') fail(err); });
   });
   box.addEventListener('input', (e) => {
     const m = /^splash\.profiles\.(\d+)\.(title|tagline|showTitle)$/.exec(e.target.dataset?.path || ''); if (!m) return;
     if (m[2] === 'showTitle') { draw(); return; }
     const pv = introOf(e.target), v = $('video', pv);
     pv.entrance?.set(entranceFor(view().splash?.profiles?.[m[1]], pv.dataset.name));
-    if (v.paused) introRest(v);
+    if (v.paused && v.getAttribute('src')) introRest(v);
   });
   // Choices that show or hide others on the Whole app tab.
   box.addEventListener('change', (e) => { if (e.target.matches('[data-path="tiles3d.style"], [data-path="login.music.enabled"], [data-path="login.start.enabled"], [data-path="splash.when"], [data-path="rows.panel"], [data-path="tileUse"], [data-path="tilePos"], [data-path="ranked.style"], [data-path="heroMotion"], [data-path="homeTiles.columns"], [data-path="homeTiles.layout"], [data-path="homeTiles.fit"], [data-path="homeTiles.width"], [data-path="homeTiles.height"], [data-path="homeTiles.gap"]')) draw(); });
@@ -1831,8 +1837,6 @@ pages.look = async (main, sub = '', opts = {}) => {
     };
     input.click();
   });
-  box.addEventListener('pointerover', (e) => { const v = e.target.closest?.('[data-idv]'); if (v) { v.currentTime = 0; v.play().catch(() => {}); } });
-  box.addEventListener('pointerout', (e) => { const v = e.target.closest?.('[data-idv]'); if (v) v.pause(); });
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-idadd],[data-iddel],[data-idmove]');
     if (!b) return;
@@ -2779,6 +2783,6 @@ pages.settings = async (main) => {
   org.wireSearch($('.side .search', root));
   window.hfStudio = { search: org.search }; // for the browser tests
   addEventListener('hashchange', async () => { const ok = await route(); pendingNav?.(ok); pendingNav = null; });
+  careForVideos(document.body, fail);
   await route();
-  org.warm();
 })();

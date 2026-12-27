@@ -15,9 +15,10 @@ export function entranceFor(own, name = '') {
 /**
  * Put the title over `video` (which sits in `parent`, a positioned element). It shows itself for the last three seconds,
  * hides again if the video goes back, and cleans up once it leaves the page. `cap`: the video is cut off after this many
- * seconds, so the title counts back from there on a longer one. `onShow(on)` hears it come and go.
+ * seconds, so the title counts back from there on a longer one. `onShow(on)` hears it come and go. `still`: also show it
+ * over the video's picture before the video is loaded (the Studio).
  */
-export function attachEntrance(video, parent, info, { cap = Infinity, onShow } = {}) {
+export function attachEntrance(video, parent, info, { cap = Infinity, onShow, still = false } = {}) {
   const el = document.createElement('div');
   el.className = 'entrance';
   el.setAttribute('aria-hidden', 'true');
@@ -60,7 +61,7 @@ export function attachEntrance(video, parent, info, { cap = Infinity, onShow } =
     if (!el.isConnected) return;
     place();
     const end = Math.min(video.duration, cap);
-    const show = !!info && end > 0 && Number.isFinite(end) && video.readyState > 1 && video.currentTime >= Math.max(0, end - LAST);
+    const show = !!info && still && !video.getAttribute('src') || !!info && end > 0 && Number.isFinite(end) && video.readyState > 1 && video.currentTime >= Math.max(0, end - LAST);
     if (show !== on) { on = show; el.classList.toggle('on', on); onShow?.(on); }
     requestAnimationFrame(tick);
   };

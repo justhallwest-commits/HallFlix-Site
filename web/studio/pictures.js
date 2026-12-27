@@ -52,12 +52,12 @@ export async function picturesPage(main, k) {
   const elsewhere = (s) => (s.avatar || s.lib ? [] : [...[['tv', 'TVs use their own'], ['phone', 'Phones use their own']].filter(([d]) => get(L.theme.devices?.[d], s.path)).map(([, n]) => n),
     ...(get(season()?.look?.theme, s.path) ? [`${L.active} is showing its own`] : [])]);
 
-  const thumb = (u, fit) => (!u ? html`<span class="mp-none">Empty</span>` : isVideo(u) ? html`<video src="${`${u}#t=1`}" muted playsinline preload="metadata"></video><i class="mp-vid">▶ Video</i>`
+  const thumb = (u, fit) => (!u ? html`<span class="mp-none">Empty</span>` : isVideo(u) ? html`<video data-lazy="${u}" muted playsinline preload="none"></video><i class="mp-vid" data-vplay title="Play or pause"></i>`
     : html`<img src="${small(u)}" alt="" loading="lazy" class="${fit ? 'fit' : ''}">`);
   const card = (s) => {
     const u = now(s), n = sizeOf(u), heavy = n > (isVideo(u) ? 12e6 : 3e6);
     return html`<div class="mp-card ${staged.has(s.key) ? 'changed' : ''}" data-spot="${s.key}">
-      <button class="mp-pic" data-choose aria-label="Change ${s.name}">${thumb(u, s.fit)}</button>
+      <button class="mp-pic" data-vbox data-choose aria-label="Change ${s.name}">${thumb(u, s.fit)}</button>
       <div class="mp-t"><b>${s.name}</b><small>${s.where}</small>
         ${staged.has(s.key) ? html`<span class="pill live">Not saved yet</span>` : ''}${heavy ? html`<span class="pill warn" title="Big files make the page slow to open, most of all on a Fire TV">${mb(n)}: large, may load slowly</span>` : ''}
         ${elsewhere(s).map((x) => html`<span class="pill">${x}</span>`)}</div>
@@ -71,7 +71,7 @@ export async function picturesPage(main, k) {
   const upCard = () => html`<div class="card" id="mp-uploads"><h2>My uploads <span class="pill">${ups.length}</span></h2>
     <p class="muted small">Everything uploaded in the Studio. Add several at once, then click one to choose where it goes.</p>
     <label class="drop"><input type="file" accept="image/*,video/mp4,video/webm" multiple hidden data-many><b>Drop pictures and videos here, or click to choose</b><span class="muted small">They’re kept here until you put them somewhere.</span></label>
-    <div class="mp-ups">${ups.slice(0, shown).map((u) => html`<button class="mp-up" data-up-use="${u.url}" title="${mb(u.size)}">${thumb(u.url, true)}<small>${mb(u.size)}${u.used ? ' · In use' : ''}</small></button>`)}</div>
+    <div class="mp-ups">${ups.slice(0, shown).map((u) => html`<button class="mp-up" data-vbox data-up-use="${u.url}" title="${mb(u.size)}">${thumb(u.url, true)}<small>${mb(u.size)}${u.used ? ' · In use' : ''}</small></button>`)}</div>
     ${ups.length > shown ? html`<button class="btn sm" data-more>Show ${Math.min(48, ups.length - shown)} more</button>` : ''}</div>`;
   const draw = () => {
     main.innerHTML = String(html`${k.head('Pictures and videos', 'Every picture and video on HallFlix. Click one to replace it, or drop a file on it. Nothing goes live until you save.')}
@@ -113,7 +113,7 @@ export async function picturesPage(main, k) {
     const accept = { image: 'image/*', video: 'video/mp4,video/webm', both: 'image/*,video/mp4,video/webm' }[s.kind];
     const d = k.dialog(`${s.group}: ${s.name}`, html`<label class="drop"><input type="file" accept="${accept}" hidden data-one><b>Upload ${wants(s)}</b><span class="muted small">Drop it here, or click to choose</span></label>
       <div class="imgrow" style="margin:12px 0">${s.kind === 'video' ? '' : html`<button class="btn sm" data-nas>From NAS</button>`}<input type="text" data-link placeholder="or paste a link: https://…" autocomplete="off"><button class="btn sm" data-uselink>Use link</button></div>
-      <h3 class="sub">Uploaded before</h3>${list.length ? html`<div class="mp-ups pickable">${list.slice(0, 120).map((u) => html`<button class="mp-up ${u.url === now(s) ? 'on' : ''}" data-old="${u.url}">${thumb(u.url, true)}<small>${mb(u.size)}</small></button>`)}</div>` : html`<p class="muted small">Nothing yet.</p>`}`, { ok: '', wide: true });
+      <h3 class="sub">Uploaded before</h3>${list.length ? html`<div class="mp-ups pickable">${list.slice(0, 120).map((u) => html`<button class="mp-up ${u.url === now(s) ? 'on' : ''}" data-vbox data-old="${u.url}">${thumb(u.url, true)}<small>${mb(u.size)}</small></button>`)}</div>` : html`<p class="muted small">Nothing yet.</p>`}`, { ok: '', wide: true });
     const zone = $('.drop', d.el), take = async (f) => { try { d.close(); await sendTo(s, f); } catch (e) { k.fail(e); } };
     $('[data-one]', d.el).onchange = (e) => take(e.target.files[0]);
     zone.ondragover = (e) => { e.preventDefault(); zone.classList.add('over'); }; zone.ondragleave = () => zone.classList.remove('over');
@@ -128,7 +128,7 @@ export async function picturesPage(main, k) {
   /** Start from an upload instead: which spot should show it? */
   function place(url) {
     const list = all().filter((s) => fits(s, url)), byGroup = [...new Set(list.map((s) => s.group))];
-    k.dialog('Use this for…', html`<div class="mp-big">${thumb(url, true)}</div><label class="f"><span>Where it goes</span><select data-where>${byGroup.map((g) => html`<optgroup label="${g}">${list.filter((s) => s.group === g).map((s) => html`<option value="${s.key}">${g}: ${s.name}</option>`)}</optgroup>`)}</select></label>`,
+    k.dialog('Use this for…', html`<div class="mp-big" data-vbox>${thumb(url, true)}</div><label class="f"><span>Where it goes</span><select data-where>${byGroup.map((g) => html`<optgroup label="${g}">${list.filter((s) => s.group === g).map((s) => html`<option value="${s.key}">${g}: ${s.name}</option>`)}</optgroup>`)}</select></label>`,
       { ok: 'Use it', onOk: (el) => { stage(list.find((s) => s.key === $('[data-where]', el).value), url); toast('Ready. Press Save to make it live.'); } });
   }
   const save = async () => {

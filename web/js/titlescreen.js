@@ -4,7 +4,7 @@
 // if one was uploaded, then fades into the sign-in page. The sign-in music starts on the title screen and keeps playing
 // through the video and the sign-in page: it is the same song the whole way, never restarted.
 import { appsBox } from './getapps.js';
-import { $, esc, on, state, themeNow, logoUrl, tvSrc, warmPics } from './core.js';
+import { $, esc, on, state, themeNow, logoUrl, tvSrc, warmPics, quiet, quietSrc } from './core.js';
 import { startLoginMusic, setMusicLevel } from './loginmusic.js';
 import { playSideways } from './sideways.js';
 import * as feel from './feel.js';
@@ -22,7 +22,7 @@ function signinPics(t) {
     .filter((u) => typeof u === 'string' && u && !isVideo(u)).map(tvSrc);
 }
 
-const isVideo = (u) => /\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(String(u || ''));
+const isVideo = (u) => !/^\/api\/fit\?/.test(u || '') && /\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(String(u || ''));
 const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.max(lo, Math.min(hi, n)) : d; };
 
 /** This look's title screen settings, with the defaults filled in. */
@@ -58,7 +58,7 @@ export function showTitle({ done = () => {}, hold = false }) {
   const paint = () => {
     S = titleLook();
     const t = themeNow() || {};
-    const bg = tvSrc(S.image || t.login?.image || ''); // TVs get the server's smaller copy
+    const bg = quietSrc(tvSrc(S.image || t.login?.image || '')); // TVs get the server's smaller copy
     const el = $('.titlescreen');
     if (!el) return;
     el.style.setProperty('--ts-dim', String(num(S.dim, 0.25, 0, 0.95)));
@@ -132,7 +132,7 @@ export function showTitle({ done = () => {}, hold = false }) {
   // While the title screen is up, get what comes next: the cinematic starts downloading now, so START doesn't wait on a
   // black screen, and the sign-in page's character art is fetched and decoded, so it appears at once.
   let pre = null;
-  if (!hold && S.video) {
+  if (!hold && S.video && !quiet()) {
     pre = document.createElement('video');
     pre.preload = 'auto'; pre.muted = true; pre.playsInline = true;
     pre.src = tvSrc(S.video);
