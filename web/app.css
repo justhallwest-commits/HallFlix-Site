@@ -2711,3 +2711,13 @@ body.tabbar-on:not(.tv) #toasts { bottom: calc(86px + env(safe-area-inset-bottom
   .bulbs::before, .bulbs::after, .hero.marquee .mq-bulbs::before, .hero.marquee .mq-bulbs::after, body.hall-marquee .lib-title::before, body.hall-marquee .lib-title::after, .now-showing i, body.hall-crt .lib-title h1 { animation: none; }
   .door-leaf, .door, .vhs, .rs-tile { transition: none; }
 }
+
+/* "Get the app" on Home (getapps.js) */
+.getapps { margin: 0 var(--pad) 22px; padding: 16px 18px 18px; border: 1px solid rgba(var(--accent-rgb), 0.35); border-radius: var(--radius, 14px); background: linear-gradient(100deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent2-rgb), 0.1)), var(--surface); }
+.ga-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ga-h h2 { margin: 0; font-size: 20px; }
+.ga-x { width: 40px; height: 40px; border: 0; background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.ga-x:hover, .ga-x:focus-visible { color: var(--text); }
+.ga-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 26px; }
+.ga b { display: block; font-size: 15.5px; } .ga p { margin: 4px 0 9px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.ga code { display: inline-block; padding: 7px 11px; border-radius: 8px; background: rgba(0,0,0,0.42); color: var(--text); font-size: 14.5px; user-select: all; overflow-wrap: anywhere; }

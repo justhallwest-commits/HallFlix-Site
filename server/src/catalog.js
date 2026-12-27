@@ -206,6 +206,7 @@ export function routes(r) {
     const have = new Set(moods.map((m) => m.g));
     const ann = home.announcement?.text ? { text: home.announcement.text, link: home.announcement.link || '' } : null;
     return {
+      apps: home.apps !== false, // the "Get the app" card on the website's Home
       spotlight: spot.map((x) => ({ ...card(x), backdrop: img(x.backdrop || x.poster, 'w1280'), tagline: x.tagline, trailer: x.trailer })),
       libraries: layout.tilesAt < 0 ? [] : tiles, rows, layout,
       collections: layout.collectionsAt < 0 ? [] : await collectionCards(),

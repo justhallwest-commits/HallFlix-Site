@@ -715,6 +715,24 @@ test('menu access: an admin turns libraries and menu features off for a profile,
   await hf.api('DELETE', `/api/studio/profiles/${kid.id}`);
 });
 
+test('pictures and apps: uploads are listed with what the site uses, and the Get the app card can be turned off', async () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const { url } = await hf.api('POST', '/api/studio/upload?name=dot.png', png);
+  const find = async () => (await hf.api('GET', '/api/studio/uploads')).files.find((x) => x.url === url);
+  assert.deepEqual([(await find()).used, (await find()).size, (await find()).video], [false, png.length, false]);
+  const { theme } = await hf.api('GET', '/api/studio/look');
+  await hf.api('PUT', '/api/studio/theme', { theme: { ...theme, background: { ...theme.background, image: url } } });
+  assert.equal((await find()).used, true);
+  await hf.api('PUT', '/api/studio/theme', { theme });
+  assert.ok((await hf.api('GET', '/api/studio/uploads')).files.every((x) => !/\.(tv|lite)\./.test(x.url))); // not HallFlix's own copies
+  assert.equal((await hf.api('GET', '/api/home')).apps, true);
+  await hf.api('PUT', '/api/studio/home/apps', { on: false });
+  const H = await hf.api('GET', '/api/studio/home');
+  await hf.api('PUT', '/api/studio/home', { ...H, spotlight: [] }); // saving the rest of the Home page keeps the switch
+  assert.equal((await hf.api('GET', '/api/home')).apps, false);
+  await hf.api('PUT', '/api/studio/home/apps', { on: true });
+});
+
 test('access hours: a blocked profile is turned away everywhere, playback is told to stop, and it is back in afterwards', async () => {
   const admin = hf.getCookie();
   const me = (await hf.api('GET', '/api/boot')).profile;

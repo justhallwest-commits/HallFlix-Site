@@ -4,19 +4,24 @@ import { $, $$, toast } from '/js/core.js';
 
 // The menu, grouped by what you're trying to do. Each entry is [hash, name] or [hash, name, { card }] to open a page
 // and scroll to one card on it. A hash can name a tab: "look/signin".
+// An entry with { kids } is a family of related pages: it opens the first one, and lists them all while one is open.
 export const NAV = [
-  ['', [['overview', 'Dashboard']]],
-  ['Media', [['libraries', 'Libraries'], ['metadata', 'Metadata'], ['artwork', 'Artwork'], ['collections', 'Collections']]],
-  ['Playback', [['prerolls', 'Pre-rolls'], ['look', 'Idents', { card: 'Ident before a feature' }], ['subtitles', 'Subtitles']]],
-  ['Appearance', [['look', 'Look and feel'], ['modes', 'HallFlix Modes'], ['look/signin', 'Sign-in page'], ['home', 'Home screen'], ['seasons', 'Seasons and holidays'], ['gallery', 'Theme gallery'], ['tvapp', 'Fire TV app']]],
-  ['People', [['profiles', 'Profiles'], ['guard', 'Parental controls'], ['devices', 'Devices']]],
-  ['Services', [['ratings', 'Ratings'], ['lyrics', 'Lyrics'], ['plugins', 'Plugins']]],
-  ['System', [['health', 'Health and scans'], ['settings', 'Settings and apps']]],
+  ['', [['overview', 'Dashboard'], ['pictures', 'Pictures and videos'], ['apps', 'Get the apps']]],
+  ['Library', [['libraries', 'Libraries'],
+    ['metadata', 'Titles and artwork', { kids: [['metadata', 'Metadata'], ['artwork', 'Artwork'], ['collections', 'Collections']] }],
+    ['prerolls', 'Pre-rolls and idents', { kids: [['prerolls', 'Pre-rolls'], ['look', 'Idents', { card: 'Ident before a feature' }]] }],
+    ['ratings', 'Online extras', { kids: [['ratings', 'Ratings'], ['subtitles', 'Subtitles'], ['lyrics', 'Lyrics']] }]]],
+  ['Design', [['look', 'Look and feel', { kids: [['look', 'Theme'], ['seasons', 'Seasons and holidays'], ['gallery', 'Theme gallery']] }],
+    ['signin', 'Sign-in and title screen'], ['modes', 'HallFlix Modes'], ['home', 'Home screen'], ['tvapp', 'Fire TV app']]],
+  ['People', [['profiles', 'Profiles', { kids: [['profiles', 'Profiles'], ['devices', 'Signed-in devices']] }], ['guard', 'Parental controls']]],
+  ['System', [['health', 'Health and scans'], ['settings', 'Settings', { kids: [['settings', 'Settings'], ['plugins', 'Plugins']] }]]],
 ];
-export const PAGE_IDS = [...new Set(NAV.flatMap(([, items]) => items.map(([h]) => h.split('/')[0])))];
+/** Every page in the menu, one by one: [hash, name, options, group]. */
+const FLAT = NAV.flatMap(([group, items]) => items.flatMap(([h, name, opt]) => (opt?.kids || [[h, name, opt]]).map(([a, b, c]) => [a, b, c, group])));
+export const PAGE_IDS = [...new Set(FLAT.map(([h]) => h.split('/')[0]))];
 /** The menu name and group of a page. */
 export function placeOf(id) {
-  for (const [group, items] of NAV) for (const [h, name, opt] of items) if (h === id && !opt) return { group, name };
+  for (const [h, name, opt, group] of FLAT) if (h === id && !opt?.card) return { group, name };
   return { group: '', name: id };
 }
 
@@ -35,12 +40,14 @@ const KEYWORDS = {
   plugins: 'extensions add-ons zip install',
   look: 'theme colours colors fonts background glow effects motion banner rows tiles',
   modes: 'mode modes style styles hallflix styles arcade menus stage select stages frames outlines comic panel library frames character select sign in title screen press start insert coin roster lineup carousel honeycomb dossier license magazine jumbotron cabinet eye strip characters costumes teams timer fighting game fighter round fight ko k.o. knockout continue countdown pause vs versus combo health bar hud announcer voice achievements unlocks badges rank level player card attract challenger ladder training shake hits',
-  'look/signin': 'login sign in background picture video music logo box profiles picker',
+  pictures: 'upload uploads images image pictures videos photo logo background wallpaper avatar character art icon intro replace change file',
+  apps: 'download app apk install fire tv firestick android phone roku downloader tailscale home address mobile data quality',
+  signin: 'login sign in background picture video music logo box profiles picker',
   seasons: 'holidays christmas halloween thanksgiving easter calendar dates',
   gallery: 'themes looks catalog download',
   tvapp: 'fire tv android tv remote layout',
   health: 'disk space scan skipped files transcoder converter status',
-  settings: 'tmdb key apps apk roku tailscale mobile data quality',
+  settings: 'tmdb key profile picker',
   home: 'home screen sections spotlight announcement order',
   collections: 'franchise marathon director boxset',
 };
@@ -117,7 +124,7 @@ export function organize(ctx) {
   }
 
   // ---------- Jump-to bar ----------
-  const NO_TOC = new Set(['collections', 'profiles', 'plugins', 'overview', 'devices']);
+  const NO_TOC = new Set(['collections', 'profiles', 'plugins', 'overview', 'devices', 'pictures']);
   function buildToc(scope, id) {
     const old = $(':scope > .toc, :scope .toc', scope);
     const cards = $$('.card', scope).filter((c) => $(':scope > h2', c) && !c.closest('.toc') && c.offsetParent !== null && !c.parentElement.closest('.card'));
@@ -240,7 +247,7 @@ export function organize(ctx) {
   const VARIANTS = [...['menus', 'signin', 'watching', 'browsing', 'people', 'together', 'moments'].map((k) => ['modes', `arcade/${k}`]), ['look', 'signin'], ['look', 'lib'], ...REVEAL.map(([id, sub, reveal]) => [id, sub, { reveal }]), ...['general', 'rules', 'clips', 'coverage'].map((t) => ['prerolls', t]),
     ...['libraries', 'screensaver', 'folders'].map((t) => ['artwork', t]),
     ...['values', 'sheet', 'history'].map((t) => ['metadata', t])];
-  const SKIP = new Set(['overview', 'devices', 'health']); // live status, not settings
+  const SKIP = new Set(['overview', 'devices', 'health', 'signin', 'pictures']); // live status, or settings already found on another page
   function collect(m, id, sub) {
     const tabs = $$('.tabs', m).filter((t) => !t.closest('.devsw, .preview'));
     const tab = sub ? norm($('button.on', tabs[tabs.length - 1] || m)?.textContent || '') : ''; // the innermost tabs (Arcade's sections)
@@ -266,7 +273,7 @@ export function organize(ctx) {
   }
   async function buildIndex() {
     const list = [];
-    for (const [group, items] of NAV) for (const [h, name, opt] of items) {
+    for (const [h, name, opt, group] of FLAT) {
       const [id, sub = ''] = h.split('/');
       list.push({ id, sub, tab: '', card: opt?.card || '', text: name, kind: opt ? 'card' : 'page', group, keys: KEYWORDS[h] || '' });
     }
@@ -363,7 +370,9 @@ export function organize(ctx) {
   });
 
   return {
-    queue, reveal, jumpTo, isDirty, clean, setAdvanced, wireSearch,
+    queue, reveal, jumpTo, isDirty, clean,
+    /** For a page whose changes come from a window rather than a field: there is something to save now. */
+    touch: () => { touched = true; queue(); }, setAdvanced, wireSearch,
     /** Build the search index in the background once the Studio is quiet. */
     warm: () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => ready()), 2500),
     search: async (qs) => { await ready(); return search(qs); },
