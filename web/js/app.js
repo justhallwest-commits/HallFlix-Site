@@ -14,6 +14,7 @@ import { openReader, closeReader, readerOpen } from './reader.js';
 import { initMusic, lyricsProviders } from './music.js';
 import { initMore } from './more.js';
 import { resetTitle, showTitle } from './titlescreen.js';
+import { holdSideways, freeSideways } from './sideways.js';
 
 // What plugins can use. See docs/PLUGINS.md.
 window.HallFlix = {
@@ -236,12 +237,14 @@ async function boot() {
     });
     parent?.postMessage({ type: 'hallflix-ready' }, location.origin);
   }
+  if (!b.setup && !b.hours && !b.profile) { holdSideways(); return views.login(b); } // phones: sideways until signed in
+  if (!b.profile) freeSideways();
   if (b.setup) return views.setup();
   if (b.hours) return views.offHours(b);
-  if (!b.profile) return views.login(b);
   // Tell the Android app the home address (Studio → Settings → Apps) so it can try it first next time.
   if (typeof b.directUrl === 'string') { try { window.HallFlixNative?.setDirect?.(b.directUrl); } catch { /* older app */ } }
   await welcome();
+  freeSideways();
   if (!views.splashFor(themeNow()?.splash, b.profile.id).video && themeNow()?.splash?.when !== 'never') signature.welcome();
   loadPlugins(b.plugins);
   views.shell();

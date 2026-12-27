@@ -908,6 +908,10 @@
               ],
               "default": "classic"
             },
+            "sideways": {
+              "type": "boolean",
+              "default": true
+            },
             "arena": {
               "type": "object",
               "additionalProperties": false,

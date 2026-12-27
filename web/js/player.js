@@ -1,6 +1,7 @@
 // The player. Plays a queue (pre-rolls, then the title), keeping the next item loaded on a second
 // video element so the switch from a pre-roll to the feature is instant.
 import { $, $$, api, html, raw, esc, icons, fmtTime, emit, toast, state, themeNow, logoUrl, isTV, isIOS, isHomeApp } from './core.js';
+import { isPhone, turn } from './sideways.js';
 import { identSound } from './feel.js';
 import { pauseEffects } from './effects.js';
 import * as fight from './fight.js';
@@ -713,7 +714,8 @@ export async function openPlayer(itemId, opts = {}) {
     full: () => {
       if (document.fullscreenElement) { document.exitFullscreen(); return; }
       const go = root.requestFullscreen || root.webkitRequestFullscreen;
-      if (go) go.call(root)?.catch?.(() => {});
+      if (go && isPhone()) turn(root); // sideways too, on a phone that can
+      else if (go) go.call(root)?.catch?.(() => {});
       else if (!isHomeApp) { try { activeVideo().webkitEnterFullscreen?.(); } catch { /* not loaded yet */ } } // an iPhone only fills the screen with its own player
     },
     airplay: () => activeVideo().webkitShowPlaybackTargetPicker?.(),

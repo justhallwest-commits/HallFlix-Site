@@ -157,8 +157,22 @@ export function arcadeGate(t) {
  * screen and the device fits it to the glass, so 80 shows a quarter more of everything, each piece smaller, and 120
  * makes everything bigger. Desktop browsers keep their own zoom (Ctrl +/−).
  */
-let sizeNow = 0, sizeKind = null;
+let sizeNow = 0, sizeKind = null, sizeWas = 100;
+let wideNow = false; // a phone on the title screen or the sign-in page (sideways.js)
+const WIDE_H = 680; // how tall the page is laid out there: enough for every character select layout
+/** Phones held sideways for signing in: lay the page out like a computer's screen and shrink it to fit, rather than squash it. */
+export function wideSignin(on) { if (wideNow === on) return; wideNow = on; const p = sizeNow || 100; sizeNow = 0; screenSize(p, sizeKind); }
 function screenSize(pct, kind) {
+  const side = wideNow && window === top && matchMedia('(orientation: landscape)').matches;
+  document.body.classList.toggle('phone-wide', side);
+  if (side) {
+    sizeKind = kind; if (sizeNow === -1) return; // already laid out; the keyboard opening must not change it
+    sizeNow = -1; sizeWas = Math.max(60, Math.min(150, Math.round(pct)));
+    const w = Math.round(WIDE_H * innerWidth / innerHeight), s = (Math.max(screen.width, screen.height) / w).toFixed(4);
+    document.querySelector('meta[name=viewport]')?.setAttribute('content', `width=${w}, initial-scale=${s}, minimum-scale=${s}, maximum-scale=${s}, viewport-fit=cover`);
+    return;
+  }
+  if (pct < 0) pct = sizeWas;
   pct = Math.max(60, Math.min(150, Math.round(pct)));
   const meta = document.querySelector('meta[name=viewport]');
   if (!meta) return;
@@ -173,7 +187,9 @@ function screenSize(pct, kind) {
   const w = Math.round((land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)) * 100 / pct);
   meta.content = `width=${w}, initial-scale=${(pct / 100).toFixed(3)}, viewport-fit=cover`;
 }
-addEventListener('orientationchange', () => setTimeout(() => { const p = sizeNow; sizeNow = 0; screenSize(p, sizeKind); }, 250));
+const again = () => setTimeout(() => { const p = sizeNow; sizeNow = 0; screenSize(p, sizeKind); }, 250);
+addEventListener('orientationchange', again);
+document.addEventListener('fullscreenchange', () => { if (wideNow) again(); });
 
 /** Apply the look. `libraryId` adds that library's own background, accent and logo on top. */
 export function applyLook(look = state.look, libraryId = currentLibrary) {
