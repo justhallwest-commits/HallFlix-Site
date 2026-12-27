@@ -18,8 +18,10 @@ import android.os.Bundle
 import android.util.Rational
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -264,6 +266,28 @@ class PlayerActivity : Activity() {
         findViewById<View>(R.id.title).visibility = if (on) View.GONE else findViewById<View>(R.id.title).visibility
     }
 
+    /** Who made this pre-roll, in the corner chosen in the Studio, for the whole clip or its first few seconds. */
+    private val creditOff = Runnable { findViewById<View>(R.id.credit).visibility = View.GONE }
+    private fun showCredit(c: JSONObject?) {
+        ui.removeCallbacks(creditOff)
+        val box = findViewById<TextView>(R.id.credit)
+        val text = c?.optString("text").orEmpty()
+        if (c == null || text.isEmpty()) { box.visibility = View.GONE; return }
+        box.text = text
+        val place = c.optString("place", "br")
+        val left = place.endsWith("l")
+        box.textSize = when (c.optString("size")) { "s" -> 12f; "l" -> 20f; else -> 15f }
+        box.gravity = if (left) Gravity.START else Gravity.END
+        // At the top left, below the "Coming up" badge.
+        box.layoutParams = (box.layoutParams as FrameLayout.LayoutParams).apply {
+            gravity = (if (place.startsWith("t")) Gravity.TOP else Gravity.BOTTOM) or (if (left) Gravity.START else Gravity.END)
+            topMargin = dp(if (place == "tl") 68 else 28)
+        }
+        box.visibility = View.VISIBLE
+        val seconds = c.optInt("seconds", 0)
+        if (seconds > 0) ui.postDelayed(creditOff, seconds * 1000L)
+    }
+
     private fun onEntryChanged() {
         val e = current() ?: return
         updatePip()
@@ -271,6 +295,7 @@ class PlayerActivity : Activity() {
         exo.volume = e.gain
         val title = findViewById<TextView>(R.id.title)
         findViewById<View>(R.id.badge).visibility = if (e.main || e.json.optString("kind") == "ident") View.GONE else View.VISIBLE
+        showCredit(e.json.optJSONObject("credit"))
         title.text = if (e.main) listOf(e.json.optString("title"), e.json.optString("subtitle")).filter { it.isNotEmpty() }.joinToString("  ·  ") else ""
         // A file that plays as-is resumes by seeking; a converted stream already starts at the resume point.
         if (e.main && !resumed) {
@@ -527,6 +552,7 @@ class PlayerActivity : Activity() {
             gestures?.hide()
             findViewById<View>(R.id.title).visibility = View.GONE
             findViewById<View>(R.id.badge).visibility = View.GONE
+            showCredit(null)
         } else onEntryChanged()
     }
 

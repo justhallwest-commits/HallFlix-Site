@@ -1,5 +1,6 @@
 // Studio tools: Artwork, Metadata, Parental controls and Pre-rolls. Each page gets the Studio's shared helpers as `k`.
 import { $, $$, api, html, raw, toast } from '/js/core.js';
+import { showCredit } from '/js/credit.js';
 
 const enc = (u) => String(u || '').replace(/"/g, '%22');
 const bg = (u) => (u ? `background-image:url("${enc(u)}")` : '');
@@ -773,17 +774,21 @@ export async function prerolls(main, k, sub = '') {
   };
   // Watch clips right here, one after another, at the volume they'd play at.
   const preview = (clips, title, after = '') => {
-    const d = k.dialog(title, html`<div class="pv"><video controls autoplay playsinline></video><p class="small" data-pvnow></p></div>`, { ok: '', wide: true });
+    const d = k.dialog(title, html`<div class="pv"><div class="pv-stage"><video controls autoplay playsinline></video><div class="credit" hidden></div></div><p class="small" data-pvnow></p></div>`, { ok: '', wide: true });
     const v = $('video', d.el), now = $('[data-pvnow]', d.el);
     v.tabIndex = 0; v.focus(); // so Escape closes it
     let i = 0, cur = null;
     const next = () => {
-      if (i >= clips.length) { v.removeAttribute('src'); v.load(); v.hidden = !!after; now.textContent = after || 'That’s the end.'; return; }
+      if (i >= clips.length) { v.removeAttribute('src'); v.load(); v.hidden = !!after; credit.hidden = true; now.textContent = after || 'That’s the end.'; return; }
       cur = clips[i++];
       v.src = `/api/file/${cur.id}`; v.volume = cur.volume ?? 1;
+      const cr = P.clips.find((c) => c.id === cur.id)?.credit;
+      showCredit(credit, cr && { text: cr, place: P.settings.creditPlace, size: P.settings.creditSize });
       now.textContent = `${clips.length > 1 ? `${i} of ${clips.length}: ` : ''}${cur.title}${cur.volume != null ? ` · at ${Math.round(cur.volume * 100)}% volume` : ''}`;
       v.play().catch(() => {});
     };
+    const credit = $('.credit', d.el);
+    v.ontimeupdate = () => credit.classList.toggle('gone', P.settings.creditSeconds > 0 && v.currentTime >= P.settings.creditSeconds);
     v.onended = next;
     v.onerror = () => { if (!v.getAttribute('src')) return; now.textContent = `“${cur.title}” can’t play in this browser. It still plays in HallFlix, which converts it on the fly.`; setTimeout(next, 3000); };
     next();
@@ -856,6 +861,11 @@ export async function prerolls(main, k, sub = '') {
       <div data-tm ${s.tagMatch !== false ? '' : 'hidden'}>
         <label class="check"><input type="checkbox" data-s="tagMatchOnly" ${s.tagMatchOnly !== false ? 'checked' : ''}> When a clip matches, play only matching clips (skip the other rules)</label>
         <div class="f"><span>Matching clips to play</span><select data-s="tagMatchCount">${[1, 2, 3].map((n) => html`<option value="${n}" ${+(s.tagMatchCount || 1) === n ? 'selected' : ''}>${n}</option>`)}</select></div></div>
+      <h3 style="margin:16px 0 4px">Credits</h3>
+      <p class="muted small">Give a clip a credit on the Clips tab, and it shows in a corner while the clip plays, on every device.</p>
+      <div class="f"><span>Where</span><select data-s="creditPlace">${[['br', 'Bottom right'], ['bl', 'Bottom left'], ['tr', 'Top right'], ['tl', 'Top left']].map(([v, n]) => html`<option value="${v}" ${(s.creditPlace || 'br') === v ? 'selected' : ''}>${n}</option>`)}</select></div>
+      <div class="f"><span>For how long</span><select data-s="creditSeconds">${[[0, 'The whole clip'], [5, 'The first 5 seconds'], [10, 'The first 10 seconds']].map(([v, n]) => html`<option value="${v}" ${+(s.creditSeconds || 0) === v ? 'selected' : ''}>${n}</option>`)}</select></div>
+      <div class="f"><span>Text size</span><select data-s="creditSize">${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map(([v, n]) => html`<option value="${v}" ${(s.creditSize || 'm') === v ? 'selected' : ''}>${n}</option>`)}</select></div>
       <h3 style="margin:16px 0 4px">Everything else</h3>
       <div class="f"><span>Most clips per title</span><span class="rangewrap"><input type="range" min="0" max="6" step="1" data-s="max" value="${s.max}"><output>${s.max}</output></span></div>
       <label class="check"><input type="checkbox" data-s="onResume" ${s.onResume ? 'checked' : ''}> Also play them when resuming part-way through</label>
@@ -870,7 +880,7 @@ export async function prerolls(main, k, sub = '') {
       <div class="f"><span>Time zone for schedules</span><select data-s="tz"><option value="">The NAS clock</option>${zones.map((z) => html`<option ${s.tz === z ? 'selected' : ''}>${z}</option>`)}</select></div></div>`));
     const save = k.debounce(async () => {
       const el = $('[data-settings]', main);
-      const b = { enabled: $('[data-s=enabled]', el).checked, max: +$('[data-s=max]', el).value, onResume: $('[data-s=onResume]', el).checked, order: $('[data-s=order]', el).value,
+      const b = { enabled: $('[data-s=enabled]', el).checked, max: +$('[data-s=max]', el).value, onResume: $('[data-s=onResume]', el).checked, order: $('[data-s=order]', el).value, creditPlace: $('[data-s=creditPlace]', el).value, creditSeconds: +$('[data-s=creditSeconds]', el).value, creditSize: $('[data-s=creditSize]', el).value,
         everyMinutes: +$('[data-s=everyMinutes]', el).value, maxSeconds: +$('[data-s=maxSeconds]', el).value, tz: $('[data-s=tz]', el).value, tagMatch: $('[data-s=tagMatch]', el).checked, tagMatchOnly: $('[data-s=tagMatchOnly]', el).checked, tagMatchCount: +$('[data-s=tagMatchCount]', el).value, evenVolume: $('[data-s=evenVolume]', el).checked, volumeOffset: +$('[data-s=volumeOffset]', el).value, skipProfiles: $$('[data-skip]:checked', el).map((x) => +x.dataset.skip) };
       try { const r = await api('PUT', '/api/studio/prerolls/settings', b); P.settings = r.settings; toast('Saved', 1000); } catch (e) { k.fail(e); }
     }, 350);
@@ -968,11 +978,11 @@ export async function prerolls(main, k, sub = '') {
     const tags = allTags();
     const count = (t) => P.clips.filter((c) => c.tags.includes(t)).length;
     const isFolder = (t) => P.clips.some((c) => c.folderTags.includes(t) || c.metaTags?.includes(t)) && !P.clips.some((c) => c.ownTags.includes(t));
-    const everyday = P.clips.filter((c) => !c.tags.length).length;
-    const shown = P.clips.filter((c) => (clipFilter === '' ? true : clipFilter === '-' ? !c.tags.length : c.tags.includes(clipFilter)));
+    const everyday = P.clips.filter((c) => !c.tags.length).length, nocredit = P.clips.filter((c) => !c.credit).length;
+    const shown = P.clips.filter((c) => (clipFilter === '' ? true : clipFilter === '-' ? !c.tags.length : clipFilter === '!' ? !c.credit : c.tags.includes(clipFilter)));
     const suggest = [...new Set([...tags, ...P.genres.map((g) => g.toLowerCase()), 'logo', 'feature', ...Object.values(P.presets).map((x) => x.tag)])];
-    const group = clipFilter && clipFilter !== '-' ? R?.groups.find((g) => g.tag === clipFilter) : null;
-    const groupCard = clipFilter && clipFilter !== '-' && R ? html`<div class="card"><h2>Where “${clipFilter}” clips play</h2>
+    const group = clipFilter && clipFilter !== '-' && clipFilter !== '!' ? R?.groups.find((g) => g.tag === clipFilter) : null;
+    const groupCard = clipFilter && clipFilter !== '-' && clipFilter !== '!' && R ? html`<div class="card"><h2>Where “${clipFilter}” clips play</h2>
       ${group ? html`<p class="muted small">They can play before <b style="color:var(--text)">${plural(group.count, 'title')}</b> of ${R.total}, through ${list(group.rules.map((x) => `“${x}”`), 'and')}${group.when.length ? html`, only ${list(group.when.map(([f, t]) => `${k.niceDate(f)} to ${k.niceDate(t)}`))}` : ''}.</p>
         ${posters(group.titles)}${group.count > group.titles.length ? html`<div class="tools" style="margin-top:10px"><button class="btn sm" data-reach="tag:${clipFilter}" data-reachname="Titles “${clipFilter}” clips play before">See all ${group.count}</button></div>` : ''}`
       : html`<p class="muted">No rule plays “${clipFilter}” clips yet, so they only play from rules that use all clips.</p><div class="tools" style="margin-top:10px"><button class="btn sm primary" data-newfor="${clipFilter}">Make a rule for “${clipFilter}”</button></div>`}</div>` : '';
@@ -984,19 +994,22 @@ export async function prerolls(main, k, sub = '') {
       <div class="tagbar">
         <button class="tagpill ${clipFilter === '' ? 'on' : ''}" data-tf="">All clips <b>${P.clips.length}</b></button>
         <button class="tagpill ${clipFilter === '-' ? 'on' : ''}" data-tf="-">Not tagged (everyday) <b>${everyday}</b></button>
+        ${nocredit ? html`<button class="tagpill ${clipFilter === '!' ? 'on' : ''}" data-tf="!">No credit <b>${nocredit}</b></button>` : ''}
         ${tags.map((t) => html`<span class="tagpill-wrap"><button class="tagpill ${clipFilter === t ? 'on' : ''}" data-tf="${t}">${isFolder(t) ? (P.clips.some((c) => c.folderTags.includes(t)) ? '📁 ' : '🏷 ') : ''}${t} <b>${count(t)}</b></button>${isFolder(t) ? '' : html`<button class="tagx" data-tren="${t}" title="Rename “${t}”">✎</button><button class="tagx" data-tdel="${t}" title="Delete “${t}”">×</button>`}</span>`)}
       </div></div>${groupCard}
-      <div class="card"><div class="clips-head"><h2>Clips ${clipFilter ? html`<span class="muted">· ${clipFilter === '-' ? 'not tagged' : clipFilter}</span>` : ''} (${shown.length})</h2>
+      <div class="card"><div class="clips-head"><h2>Clips ${clipFilter ? html`<span class="muted">· ${clipFilter === '-' ? 'not tagged' : clipFilter === '!' ? 'no credit' : clipFilter}</span>` : ''} (${shown.length})</h2>
         <input type="search" data-cq placeholder="Find a clip" style="width:200px;margin-left:auto">
         <label class="check"><input type="checkbox" data-selall ${shown.length && shown.every((c) => clipSel.has(c.id)) ? 'checked' : ''}> Select all</label></div>
       <div class="bulkbar" ${clipSel.size ? '' : 'hidden'}><b data-selcount>${plural(clipSel.size, 'clip')} selected</b>
         <input type="text" data-btag placeholder="Tag" list="ptags" style="width:180px"><datalist id="ptags">${suggest.map((t) => html`<option value="${t}">`)}</datalist>
-        <button class="btn sm primary" data-badd>Add tag</button><button class="btn sm" data-brem>Remove tag</button><button class="btn sm" data-bnone>Clear selection</button></div>
+        <button class="btn sm primary" data-badd>Add tag</button><button class="btn sm" data-brem>Remove tag</button>
+        <input type="text" data-bcredit placeholder="Credit, e.g. Video by Jane Doe" maxlength="160" style="width:230px"><button class="btn sm primary" data-bcset>Set credit</button><button class="btn sm" data-bnone>Clear selection</button></div>
       <div class="clips">${shown.map((c) => html`<div class="clip ${c.off ? 'off' : ''} ${clipSel.has(c.id) ? 'sel' : ''}" data-clip="${c.id}">
         <div class="clip-media"><label class="clip-pick"><input type="checkbox" data-pick ${clipSel.has(c.id) ? 'checked' : ''} aria-label="Select ${c.title}"><img src="/api/studio/prerolls/clips/${c.id}/still.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></label><button class="clip-play" data-preview="${c.id}" title="Preview ${c.title}" aria-label="Preview ${c.title}">▶</button></div>
         <div class="grow"><b>${c.title}</b><span class="muted small">${R && c.tags.length ? html`${R.clips[c.id] ? html`<button class="linkbtn" data-reach="clip:${c.id}" data-reachname="Titles “${c.title}” can play before">plays before ${plural(R.clips[c.id], 'title')}</button>` : 'matches no title yet'} · ` : ''}${k.mins(c.runtime_s)}${P.settings.evenVolume && c.lufs != null ? ` · ${Math.round(c.lufs)} LUFS` : ''} · ${c.plays ? `played ${plural(c.plays, 'time')}, last ${ago(c.last_played)}` : 'not played yet'}</span>
           <div class="cliptags">${c.folderTags.map((t) => html`<span class="chip fixed" title="From its folder">📁 ${t}</span>`)}${(c.metaTags || []).filter((t) => !c.folderTags.includes(t)).map((t) => html`<span class="chip fixed" title="From Metadata">🏷 ${t}</span>`)}${chipsIn(`c${c.id}`, c.ownTags, suggest, c.tags.length ? 'Add a tag' : 'Everyday clip · add a tag')}</div>
-          ${suggestFor(c, suggest).length ? html`<div class="suggest"><span class="muted small">Suggested:</span>${suggestFor(c, suggest).map((t) => html`<button class="suggbtn" data-sugg="${t}">+ ${t}</button>`)}</div>` : ''}</div>
+          ${suggestFor(c, suggest).length ? html`<div class="suggest"><span class="muted small">Suggested:</span>${suggestFor(c, suggest).map((t) => html`<button class="suggbtn" data-sugg="${t}">+ ${t}</button>`)}</div>` : ''}
+          <label class="clip-credit"><span class="muted small">Credit</span><textarea rows="2" data-credit maxlength="160" placeholder="Who made it, up to two lines, e.g.&#10;Video by Jane Doe">${c.credit}</textarea></label></div>
         <label class="check"><input type="checkbox" data-on ${c.off ? '' : 'checked'}> On</label></div>`)}
       <p class="muted" data-cnone hidden>No clip by that name.</p>
       ${!P.clips.length ? html`<p class="muted">No clips found. <a href="#libraries">Add a pre-roll library</a>.</p>` : !shown.length ? html`<p class="muted">No clips here.</p>` : ''}</div></div>`));
@@ -1011,6 +1024,11 @@ export async function prerolls(main, k, sub = '') {
     main.onchange = async (e) => {
       if (e.target.matches('[data-pick]')) { const el = e.target.closest('[data-clip]'), id = +el.dataset.clip; if (e.target.checked) clipSel.add(id); else clipSel.delete(id); el.classList.toggle('sel', e.target.checked); return bulk(); }
       if (e.target.matches('[data-selall]')) { for (const c of shown) if (e.target.checked) clipSel.add(c.id); else clipSel.delete(c.id); return drawClips(); }
+      if (e.target.matches('[data-credit]')) {
+        const id = +e.target.closest('[data-clip]').dataset.clip;
+        try { const r = await api('PUT', `/api/studio/prerolls/clips/${id}`, { credit: e.target.value }); P.clips.find((c) => c.id === id).credit = r.credit; e.target.value = r.credit; toast(r.credit ? 'Credit saved' : 'Credit removed', 1000); } catch (err) { k.fail(err); }
+        return;
+      }
       if (!e.target.matches('[data-on]')) return;
       const el = e.target.closest('[data-clip]'); el.classList.toggle('off', !e.target.checked);
       try { await api('PUT', `/api/studio/prerolls/clips/${el.dataset.clip}`, { off: !e.target.checked }); toast(e.target.checked ? 'Clip on' : 'Clip off', 1000); } catch (err) { k.fail(err); }
@@ -1025,6 +1043,11 @@ export async function prerolls(main, k, sub = '') {
     }
     if (b.matches('[data-newfor]')) return ruleForm(null, { name: '', enabled: true, count: 1, clips: { mode: 'tag', tag: b.dataset.newfor }, match: {} });
     if (b.matches('[data-bnone]')) { clipSel = new Set(); return drawClips(); }
+    if (b.matches('[data-bcset]')) {
+      const credit = $('[data-bcredit]', main).value.trim();
+      await api('POST', '/api/studio/prerolls/credits', { clips: [...clipSel], credit });
+      toast(credit ? `Credited ${plural(clipSel.size, 'clip')}` : `Credit taken off ${plural(clipSel.size, 'clip')}`); return refresh();
+    }
     if (b.matches('[data-badd], [data-brem]')) {
       const tag = $('[data-btag]', main).value.trim().toLowerCase();
       if (!tag) return toast('Type a tag first');

@@ -46,6 +46,9 @@ sub init()
     m.video.observeField("contentIndex", "onVideoIndex")
     m.video.observeField("position", "onVideoPosition")
     m.badge = m.top.findNode("badge")
+    m.credit = m.top.findNode("credit")
+    m.creditOff = m.top.findNode("creditOff")
+    m.creditOff.observeField("fire", "hideCredit")
     m.ping = m.top.findNode("ping")
     m.ping.observeField("fire", "onPing")
 
@@ -590,6 +593,7 @@ sub onPlay(r as object)
     if not r.ok then
         m.video.visible = false
         m.badge.visible = false
+        hideCredit()
         show(m.playFrom)
         d = CreateObject("roSGNode", "Dialog")
         d.title = "Can't play this right now"
@@ -635,11 +639,53 @@ sub onVideoIndex()
     i = m.video.contentIndex
     isMain = i = m.mainIndex
     m.badge.visible = m.queue[i] <> invalid and m.queue[i].entry.kind = "preroll"
+    if m.badge.visible then showCredit(m.queue[i].entry.credit) else hideCredit()
     m.video.enableTrickPlay = isMain
     if isMain and not m.resumed then
         m.resumed = true
         if m.queue[i].format <> "hls" and m.resumeAt > 1 then m.video.seek = m.resumeAt
     end if
+end sub
+
+' Who made this pre-roll, in the corner chosen in the Studio.
+sub showCredit(c as dynamic)
+    hideCredit()
+    if c = invalid or c.text = invalid or c.text = "" then return
+    label = m.top.findNode("creditText")
+    plate = m.top.findNode("creditBox")
+    label.font = "font:SmallSystemFont"
+    if c.size = "s" then label.font = "font:SmallestSystemFont"
+    if c.size = "l" then label.font = "font:MediumSystemFont"
+    label.width = 0
+    label.wrap = false
+    label.text = c.text
+    size = label.boundingRect()
+    if size.width > 900 then
+        label.width = 900
+        label.wrap = true
+        size = label.boundingRect()
+    end if
+    w = size.width + 40
+    h = size.height + 24
+    plate.width = w
+    plate.height = h
+    label.translation = [20, 12]
+    x = 1920 - 64 - w
+    y = 1080 - 60 - h
+    if Right(c.place, 1) = "l" then x = 64
+    if Left(c.place, 1) = "t" then y = 56
+    if c.place = "tl" then y = 116 ' below "Coming up"
+    m.credit.translation = [x, y]
+    m.credit.visible = true
+    if num(c.seconds) > 0 then
+        m.creditOff.duration = num(c.seconds)
+        m.creditOff.control = "start"
+    end if
+end sub
+
+sub hideCredit()
+    m.creditOff.control = "stop"
+    m.credit.visible = false
 end sub
 
 sub onVideoPosition()
@@ -708,6 +754,7 @@ sub closePlayer(failed as boolean)
     m.video.control = "stop"
     m.video.visible = false
     m.badge.visible = false
+    hideCredit()
     stopSessions()
     m.queue = invalid
     ' Come back to fresh progress and Continue Watching.

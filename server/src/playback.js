@@ -207,7 +207,7 @@ export function routes(r) {
     const queue = [];
     if (item.kind !== 'clip' && body.prerolls !== false) {
       for (const clip of await prerolls.forPlay(profile, item, resumeAt)) {
-        try { const e = await entryFor(clip, body.caps, {}, 'preroll'); if (clip._gain != null) e.gain = clip._gain; queue.push(e); } catch { /* unplayable clip: skip it */ }
+        try { const e = await entryFor(clip, body.caps, {}, 'preroll'); if (clip._gain != null) e.gain = clip._gain; if (clip._credit) e.credit = clip._credit; queue.push(e); } catch { /* unplayable clip: skip it */ }
       }
     }
     // The HallFlix ident (a logo card) opens the line-up, before any pre-rolls, or (if set) plays last, right before the

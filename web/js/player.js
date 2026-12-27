@@ -1,6 +1,7 @@
 // The player. Plays a queue (pre-rolls, then the title), keeping the next item loaded on a second
 // video element so the switch from a pre-roll to the feature is instant.
 import { $, $$, api, html, raw, esc, icons, fmtTime, emit, toast, state, themeNow, logoUrl, isTV, isIOS, isHomeApp } from './core.js';
+import { showCredit } from './credit.js';
 import { identSound } from './feel.js';
 import { pauseEffects } from './effects.js';
 import * as fight from './fight.js';
@@ -151,6 +152,7 @@ async function startEntry(p, idx) {
   }
   if (p.closed) return;
   p.root.classList.toggle('preroll', entry.kind === 'preroll');
+  showCredit($('.credit', p.root), entry.credit);
   p.root.classList.toggle('identing', entry.kind === 'ident');
   $('.title', p.root).textContent = entry.kind === 'main' ? entry.title : '';
   $('.sub', p.root).textContent = entry.kind === 'main' ? entry.subtitle || '' : '';
@@ -452,6 +454,7 @@ function updateBar(p) {
   }
   $('.time', p.root).textContent = dur ? `${fmtTime(t)} / ${fmtTime(dur)}` : fmtTime(t);
   $('.pre .left', p.root).textContent = slot.entry?.kind === 'preroll' && dur ? `Your title starts in ${Math.max(0, Math.ceil(remainingPrerolls(p)))}s` : '';
+  const cr = slot.entry?.credit; if (cr?.seconds) $('.credit', p.root).classList.toggle('gone', t >= cr.seconds);
   checkMarks(p, now(p));
   if (p.arcadeHud) fight.hudUpdate(p.root, t, dur, slot.entry);
   if (p.cues.length) {
@@ -668,6 +671,7 @@ export async function openPlayer(itemId, opts = {}) {
       </div>
     </div>
     <div class="pre"><span class="badge">PRE-ROLL</span><span class="left"></span></div>
+    <div class="credit" hidden></div>
     <button class="btn skip" data-act="skip">Skip ${icons.next}</button>
     <button class="btn skipintro" data-act="skipintro" hidden>Skip intro ${icons.next}</button>
     <div class="party" hidden></div>`);
