@@ -14,7 +14,11 @@ import { setField } from './meta.js';
 const exec = promisify(execFile);
 const admin = { admin: true };
 export const DEFAULTS = { enabled: true, max: 2, onResume: false, order: 'shuffle', everyMinutes: 0, skipProfiles: [], maxSeconds: 0, tz: '', evenVolume: false, volumeOffset: 0,
-  tagMatch: true, tagMatchOnly: true, tagMatchCount: 1 };
+  tagMatch: true, tagMatchOnly: true, tagMatchCount: 1, creditPlace: 'br', creditSeconds: 0, creditSize: 'm' };
+/** Who made a clip, shown in a corner while it plays: up to two short lines, or '' for none. */
+export const cleanCredit = (t) => String(t ?? '').split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 2).join('\n').slice(0, 160);
+/** A clip's credit as the players get it: { text, place, seconds (0 = the whole clip), size }. */
+export const creditFor = (clip, s) => (clip.extra?.credit ? { text: clip.extra.credit, place: s.creditPlace || 'br', seconds: +s.creditSeconds || 0, size: s.creditSize || 'm' } : undefined);
 /** The built-in "shared tags" rule: before a title, play a clip that shares one of its tags. It runs first, and by default
  *  replaces the other rules whenever a clip matches. Not stored with the rules; switched on and off in General. */
 export const SHARED = 'tags';
@@ -234,6 +238,7 @@ export async function forPlay(profile, item, resumeAt, { record = true, at = new
   }
   const deck = (await getSetting('prerollDecks', {})) || {};
   const picked = pickPrerolls(rules, clips, target, s, wallClock(at, s.tz), Math.random, record ? deck : structuredClone(deck), log);
+  for (const c of picked) c._credit = creditFor(c, s);
   if (s.evenVolume && picked.length) {
     const f = await loudness.featureLevel(item);
     log?.push({ note: `Even volume: ${item.kind === 'episode' ? 'the episode' : 'the movie'} is ${f.measured ? `about ${f.lufs} LUFS${f.from === 'show' ? ' (from other episodes of the show)' : ''}` : `not measured yet, so the usual level for films (${f.lufs} LUFS) is used`}` });
@@ -292,7 +297,7 @@ async function overview() {
     library_id: c.library_id, extra: c.extra, path: c.path, plays: plays.get(c.id)?.plays || 0, last_played: plays.get(c.id)?.last_played || null }));
   const deck = (await getSetting('prerollDecks', {})) || {};
   const levels = new Map((await q('select l.path, l.lufs from loudness l join items i on i.path = l.path and i.mtime = l.mtime where i.kind = \'clip\'')).map((x) => [x.path, x.lufs]));
-  return { settings: s, rules, clips: clips.map((c) => ({ ...c, lufs: levels.get(c.path) ?? null, off: !!c.extra?.off, extra: undefined, path: undefined, folder: c.path ? path.basename(path.dirname(c.path)) : '' })), deck, presets: PRESETS };
+  return { settings: s, rules, clips: clips.map((c) => ({ ...c, lufs: levels.get(c.path) ?? null, off: !!c.extra?.off, credit: c.extra?.credit || '', extra: undefined, path: undefined, folder: c.path ? path.basename(path.dirname(c.path)) : '' })), deck, presets: PRESETS };
 }
 
 export async function health() {
@@ -331,6 +336,8 @@ export async function health() {
   const long = clips.filter((c) => (c.runtime_s || 0) > Math.max(180, s.maxSeconds || 0));
   if (long.length) add('warn', `${long.length} clip${long.length > 1 ? 's are' : ' is'} over ${Math.max(3, Math.round((s.maxSeconds || 180) / 60))} minutes: ${long.slice(0, 3).map((c) => c.title).join(', ')}${long.length > 3 ? '…' : ''}.`);
   const off = clips.filter((c) => c.off).length;
+  const uncredited = clips.filter((c) => !c.off && !c.credit).length;
+  if (uncredited && uncredited < clips.length) add('info', `${plural2(uncredited, 'clip')} ${uncredited > 1 ? 'have' : 'has'} no credit. If someone else made ${uncredited > 1 ? 'them' : 'it'}, add a name on the Clips tab.`);
   if (off) add('info', `${off} clip${off > 1 ? 's are' : ' is'} switched off.`);
   if (s.evenVolume && clips.length) {
     const left = clips.filter((c) => c.lufs == null).length;
@@ -341,6 +348,12 @@ export async function health() {
   if (s.skipProfiles?.length) add('info', `${s.skipProfiles.length} profile${s.skipProfiles.length > 1 ? 's skip' : ' skips'} pre-rolls.`);
   if (!out.some((x) => x.level !== 'info')) add('ok', 'Everything looks right.');
   return out;
+}
+
+async function setCredit(ids, text) {
+  const credit = cleanCredit(text);
+  await q(`update items set extra = coalesce(extra, '{}'::jsonb) || jsonb_build_object('credit', $2::text) where id = any($1) and kind = 'clip'`, [ids, credit]);
+  return credit;
 }
 
 export function routes(r) {
@@ -372,6 +385,9 @@ export function routes(r) {
     next.evenVolume = !!next.evenVolume;
     next.tagMatch = next.tagMatch !== false; next.tagMatchOnly = next.tagMatchOnly !== false;
     next.tagMatchCount = Math.max(1, Math.min(6, Math.round(+next.tagMatchCount || 1)));
+    if (!['br', 'bl', 'tr', 'tl'].includes(next.creditPlace)) next.creditPlace = 'br';
+    if (!['s', 'm', 'l'].includes(next.creditSize)) next.creditSize = 'm';
+    next.creditSeconds = Math.max(0, Math.min(60, Math.round(+next.creditSeconds || 0)));
     next.volumeOffset = Math.max(-9, Math.min(9, Math.round(+next.volumeOffset || 0)));
     if (next.tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: next.tz }); } catch { throw new HttpError(400, `“${next.tz}” is not a time zone`); } }
     await setSetting('prerolls', next);
@@ -424,8 +440,15 @@ export function routes(r) {
       const extra = { ...(c.extra || {}), off: !!b.off }, edits = { ...(c.edits || {}), 'extra.off': !!b.off };
       await q('update items set extra=$1::jsonb, edits=$2::jsonb where id=$3', [JSON.stringify(extra), JSON.stringify(edits), c.id]);
     }
+    if (b.credit !== undefined) await setCredit([c.id], b.credit);
     const [now] = await loadClips('and i.id = $1', [c.id]);
-    return { ok: true, tags: now.tags, folderTags: now.folderTags, metaTags: now.metaTags, off: !!now.extra?.off };
+    return { ok: true, tags: now.tags, folderTags: now.folderTags, metaTags: now.metaTags, off: !!now.extra?.off, credit: now.extra?.credit || '' };
+  }, admin);
+  // The same credit on several clips at once (an empty one takes it off).
+  r.post('/api/studio/prerolls/credits', async ({ req }) => {
+    const b = await readJson(req), ids = (b.clips || []).map(Number).filter(Boolean);
+    if (!ids.length) throw new HttpError(400, 'Pick some clips first');
+    return { ok: true, credit: await setCredit(ids, b.credit), clips: ids.length };
   }, admin);
   // Tags across clips: add a tag to several clips, take it off them, rename a tag everywhere (rules follow), or delete it.
   r.post('/api/studio/prerolls/tags', async ({ req }) => {
@@ -479,7 +502,7 @@ export function routes(r) {
       title: item.kind === 'episode' ? `${item.show_title} · S${item.season_no} E${item.episode_no} · ${item.title}` : `${item.title}${item.year ? ` (${item.year})` : ''}`,
       facts: { genres: item.genres?.length ? item.genres : item.show_genres || [], studios: item.studios?.length ? item.studios : item.show_studios || [], rating: item.rating || item.show_rating || null, tags: [...new Set([...(item.tags || []), ...(item.show_tags || [])])],
         ownTags: item.tags || [], showTags: item.kind === 'episode' ? item.show_tags || [] : null, showId: item.show_id || null, showTitle: item.show_title || null, kind: item.kind },
-      clips: picked.map((c) => ({ id: c.id, title: c.title, rule: c._rule, seconds: c.runtime_s, lufs: c._lufs ?? null, volume: c._gain ?? null, shares: c._shares || [] })), log,
+      clips: picked.map((c) => ({ id: c.id, title: c.title, rule: c._rule, seconds: c.runtime_s, credit: c._credit?.text || '', lufs: c._lufs ?? null, volume: c._gain ?? null, shares: c._shares || [] })), log,
     };
   }, admin);
   // Take an episode's own tags off (one episode, or every season and episode of its show), so it goes by its show's tags.
@@ -541,8 +564,9 @@ export function routes(r) {
     const profiles = await q('select id, name from profiles');
     // Typed pre-roll tags, by clip file name (folder tags come back on their own from where the files sit).
     const tags = {};
-    for (const c of await loadClips()) if (c.ownTags.length) tags[path.basename(c.path)] = c.ownTags;
-    const body = Buffer.from(JSON.stringify({ hallflix: 'prerolls', version: 2, saved: new Date().toISOString(), settings: { ...s, skipProfiles: (s.skipProfiles || []).map((id) => profiles.find((p) => p.id === id)?.name).filter(Boolean) }, rules, tags }, null, 2));
+    const credits = {};
+    for (const c of await loadClips()) { if (c.ownTags.length) tags[path.basename(c.path)] = c.ownTags; if (c.extra?.credit) credits[path.basename(c.path)] = c.extra.credit; }
+    const body = Buffer.from(JSON.stringify({ hallflix: 'prerolls', version: 2, saved: new Date().toISOString(), settings: { ...s, skipProfiles: (s.skipProfiles || []).map((id) => profiles.find((p) => p.id === id)?.name).filter(Boolean) }, rules, tags, credits }, null, 2));
     res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="hallflix-prerolls-${new Date().toISOString().slice(0, 10)}.json"`, 'Content-Length': body.length });
     res.end(body);
   }, admin);
@@ -568,6 +592,7 @@ export function routes(r) {
         tagged++;
       }
     }
+    if (b.credits && typeof b.credits === 'object') for (const c of await loadClips()) if (typeof b.credits[path.basename(c.path)] === 'string') await setCredit([c.id], b.credits[path.basename(c.path)]);
     return { ok: true, rules: b.rules.length, tagged };
   }, admin);
 }

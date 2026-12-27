@@ -2,6 +2,7 @@
 // Now Playing takes its colours from the album art, and has time-synced lyrics that sweep across each line as it is
 // sung (word by word when the lyrics have word timing), a full-screen lyrics view, a queue you can reorder, song
 // radio, likes, volume and a sleep timer. Files the browser can play go straight from the NAS; the rest arrive as MP3.
+import * as edit from './edit.js';
 import { canDownload, DL_ICON, download } from './downloads.js';
 import { $, $$, api, html, raw, icons, fmtTime, toast } from './core.js';
 import { tint } from './feel.js';
@@ -441,12 +442,14 @@ function popMenu(btn, body, onPick) {
 /** The ⋯ menu for a song anywhere in HallFlix. */
 export async function trackMenu(btn, t, { list, move } = {}) {
   await likedSet();
+  await new Promise((r) => setTimeout(r)); // after this click is done: the page closes open menus on every click
   const liked = isLiked(t.id);
   popMenu(btn, html`<div class="who">${t.title}<small>${[t.author, t.album].filter(Boolean).join(' · ')}</small></div>
     <button data-m="next">${I.next} Play next</button><button data-m="queue">${I.queue} Add to queue</button>
     <button data-m="radio">${I.radio} Start song radio</button><button data-m="like">${liked ? I.heartOn : I.heart} ${liked ? 'Remove from Liked songs' : 'Add to Liked songs'}</button>
     <button data-m="playlist">${icons.plus} Add to a playlist</button>${canDownload() ? html`<button data-m="download">${raw(DL_ICON)} Download</button>` : ''}
     ${t.albumId ? html`<a href="#/title/${t.albumId}" data-m="album">${I.album} Go to the album</a>` : ''}${t.artistId ? html`<a href="#/title/${t.artistId}" data-m="artist">${I.artist} Go to the artist</a>` : ''}
+    ${edit.canEdit() ? html`<button data-m="edit">${raw(edit.PENCIL)} Edit details</button>` : ''}
     ${list?.length > 1 ? html`<button data-m="allnext">${I.next} Play all ${list.length} next</button>` : ''}
     ${move ? html`<div class="tk-moves"><span>Move</span><button data-m="mv:top" title="Move to the top">⤒ Top</button><button data-m="mv:up" title="Move up one">↑ Up</button><button data-m="mv:down" title="Move down one">↓ Down</button><button data-m="mv:bottom" title="Move to the bottom">⤓ Bottom</button></div>` : ''}`, (v) => {
     if (v.startsWith('mv:')) return move(v.slice(3));
@@ -456,6 +459,7 @@ export async function trackMenu(btn, t, { list, move } = {}) {
     else if (v === 'like') toggleLike(t);
     else if (v === 'playlist') pickPlaylist([t.id]);
     else if (v === 'download') download([t.id], { title: t.title });
+    else if (v === 'edit') edit.editDetails(t.id, (n) => { t.title = n.title; t.author = n.author || undefined; paint(); });
     else if (v === 'album') location.hash = `#/title/${t.albumId}`;
     else if (v === 'artist') location.hash = `#/title/${t.artistId}`;
     else if (v === 'allnext') playNext(list);

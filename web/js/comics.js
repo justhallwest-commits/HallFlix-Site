@@ -1,6 +1,7 @@
 // The comics section: a library front page in the style of the big comic apps (a spotlight on what you're reading,
 // Up next, new issues, a row per publisher, then every series with read-status filters), and the series page
 // (how far you've got, issues in either order as a grid or a list, hide what you've read, mark read up to here).
+import * as edit from './edit.js';
 import { canDownload, DL_ICON, download } from './downloads.js';
 import * as backdrop from './backdrop.js';
 import { $, $$, api, html, raw, icons, toast, libTitle } from './core.js';
@@ -199,6 +200,7 @@ function menu(btn, d, redraw) {
     ${x.progress?.watched ? html`<button data-iact="unread" data-id="${id}">Mark as unread</button>` : html`<button data-iact="read" data-id="${id}">Mark as read</button>`}
     ${i > 0 ? html`<button data-iact="upto" data-id="${id}">Mark read up to here</button>` : ''}
     ${i < d.issues.length - 1 ? html`<button data-iact="from" data-id="${id}">Mark unread from here on</button>` : ''}
+    ${edit.canEdit() ? html`<button data-edit="${id}">Edit details</button>` : ''}
     ${canDownload() ? html`<button data-idl="one" data-id="${id}">${raw(DL_ICON)} Download</button>${i < d.issues.length - 1 ? html`<button data-idl="from" data-id="${id}">${raw(DL_ICON)} Download from here on</button>` : ''}` : ''}`);
   btn.closest('.m-sheet').append(box);
   const r = btn.getBoundingClientRect(), host = btn.closest('.m-sheet').getBoundingClientRect();

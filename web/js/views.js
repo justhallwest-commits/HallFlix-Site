@@ -11,6 +11,7 @@ import { canDownload, DL_ICON, download, markSaved, onDownloadClick, openDownloa
 import * as comics from './comics.js';
 import * as profileEdit from './profile.js';
 import * as ratings from './ratings.js';
+import * as edit from './edit.js';
 import * as backdrop from './backdrop.js';
 import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
 import { entranceFor } from './entrance.js';
@@ -37,6 +38,17 @@ let base = null, stale = false, heroTimer = 0;
 export const hasBase = () => !!base && !!view();
 export const markStale = () => { stale = true; };
 export const isStale = () => stale;
+// Something was edited on the page: the open title redraws where it was (same season, tab and place), and the page behind it later.
+on('edited', async () => {
+  markStale();
+  const o = $('#overlay'), s = $('.sheet', o);
+  if (!s) return;
+  const y = o.scrollTop, season = $('[data-season].on', o)?.dataset.season, tab = $('[data-stab].on', o)?.dataset.stab;
+  await title(+s.dataset.id);
+  if (season) $(`[data-season="${season}"]:not(.on)`, o)?.click();
+  if (tab) $(`[data-stab="${tab}"]:not(.on)`, o)?.click();
+  o.scrollTop = y;
+});
 
 // ---------- pieces ----------
 const metaLine = (it, extra = []) => html`<div class="meta">
@@ -58,7 +70,7 @@ function shelfCard(it, read = false) {
   const href = reading && read ? `#/read/${it.id}` : `#/title/${it.id}`; // only Continue reading jumps straight into the book
   return html`<a class="card ${square ? 'square' : 'book'} k-${it.kind}" href="${href}" data-id="${it.id}" title="${it.title}">
     <span class="hf-edge" aria-hidden="true"></span><div class="art"><span class="fz-frame" aria-hidden="true"></span><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${it.title}${it.author && it.kind !== 'album' ? html`<small>${it.author}</small>` : ''}</div>
-      ${it.poster ? html`<img loading="lazy" decoding="async" src="${it.poster}"${pic(it.poster)} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
+      ${it.poster ? html`<img loading="lazy" decoding="async" src="${it.poster}"${pic(it.poster)} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}${edit.canEdit() ? edit.onCard(it) : ''}
       ${it.kind === 'album' ? html`<button class="playdot" data-playalbum="${it.id}" aria-label="Play ${it.title}" tabindex="-1"><span>${icons.play}</span></button>` : ''}
       <div class="label">${it.title}<small>${sub}</small></div>
       ${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${it.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div></a>`;
@@ -79,7 +91,7 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
     <span class="hf-edge" aria-hidden="true"></span><div class="art"><span class="fz-frame" aria-hidden="true"></span><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${title}</div>
       ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
       ${signature.active() && pct ? html`<span class="sig-pct">${Math.floor(pct)}%</span>` : ''}
-      ${!wide && !ep ? html`<span class="sig-open" aria-hidden="true">Details ↗</span>` : ''}
+      ${!wide && !ep ? html`<span class="sig-open" aria-hidden="true">Details ↗</span>` : ''}${edit.canEdit() ? edit.onCard(it) : ''}
       ${wide || ep ? html`<div class="playdot"><span>${icons.play}</span></div>` : ratings.badge(it)}
       ${under ? '' : label}
       ${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${it.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>${under ? label : ''}</a>`;
@@ -675,7 +687,8 @@ export async function title(id) {
         ${canDownload() && d.kind === 'movie' && d.playId ? html`<button class="btn dl" data-dl="${d.playId}">${raw(DL_ICON)}<span>Download</span></button>` : ''}
         ${d.trailer ? html`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${d.trailer}">${icons.trailer} Trailer</a>` : ''}
         ${d.kind === 'movie' && d.playId && !window.HallFlixNative ? html`<a class="btn" href="#/watch/${d.playId}?night=1" title="Dims the room, plays the opening and starts from the beginning">${raw(MOON)} Movie night</a>` : ''}
-        ${state.profile.admin ? html`<span class="manage"><button class="btn round" data-manage aria-label="Remove or delete" title="Remove or delete" aria-haspopup="menu">${raw(TRASH)}</button></span>` : ''}
+        ${state.profile.admin ? html`<span class="adm">${edit.canEdit() ? d.seasons?.length ? html`<span class="manage"><button class="btn round edit-btn" data-editmenu aria-label="Edit details" title="Edit details" aria-haspopup="menu">${raw(edit.PENCIL)}</button></span>` : edit.button(d.id) : ''}
+        <span class="manage"><button class="btn round" data-manage aria-label="Remove or delete" title="Remove or delete" aria-haspopup="menu">${raw(TRASH)}</button></span></span>` : ''}
       </div></div></div>
     <div class="body">
       <div class="ratings-slot" aria-live="polite"></div>
@@ -739,7 +752,7 @@ export async function title(id) {
       const pct = e.progress && !e.progress.watched && e.progress.duration ? (e.progress.position / e.progress.duration) * 100 : 0;
       const next = e.id === d.playId;
       const aired = e.premiered ? new Date(`${e.premiered}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-      return html`<div class="ep-wrap">${state.profile.admin ? html`<button class="ep-manage" data-remove="${e.id}" aria-label="Remove or delete episode ${e.number}" title="Remove or delete this episode">${raw(TRASH)}</button>` : ''}${canDownload() ? html`<button class="ep-dl" data-dl="${e.id}" aria-label="Download episode ${e.number}" title="Download to watch offline">${raw(DL_ICON)}<span hidden>Download</span></button>` : ''}<a class="episode ${e.id === (d.focus || d.playId) ? 'focus' : ''} ${e.progress?.watched ? 'watched' : ''}" href="#/watch/${e.id}"><div class="n">${e.number}</div>
+      return html`<div class="ep-wrap">${state.profile.admin ? html`<button class="ep-manage" data-remove="${e.id}" aria-label="Remove or delete episode ${e.number}" title="Remove or delete this episode">${raw(TRASH)}</button>` : ''}${edit.canEdit() ? html`<button class="ep-manage ep-edit" data-edit="${e.id}" aria-label="Edit episode ${e.number}" title="Edit this episode">${raw(edit.PENCIL)}</button>` : ''}${canDownload() ? html`<button class="ep-dl" data-dl="${e.id}" aria-label="Download episode ${e.number}" title="Download to watch offline">${raw(DL_ICON)}<span hidden>Download</span></button>` : ''}<a class="episode ${e.id === (d.focus || d.playId) ? 'focus' : ''} ${e.progress?.watched ? 'watched' : ''}" href="#/watch/${e.id}"><div class="n">${e.number}</div>
         <div class="still">${e.still ? html`<img loading="lazy" src="${e.still}" alt="">` : ''}<span class="eplay">${icons.play}</span>${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${e.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>
         <div><div class="t"><span><span class="episode-name">${e.title}</span>${next ? html` <em class="upnext-tag">${resuming ? 'Resume' : 'Up next'}</em>` : ''}</span><small>${fmtRuntime(e.runtime)}</small></div>
           <div class="epmeta">${[aired, e.score ? `★ ${e.score.toFixed(1)}` : ''].filter(Boolean).join(' · ')}</div><p>${e.overview || ''}</p></div></a></div>`; })}`);
@@ -766,10 +779,21 @@ export async function title(id) {
       toast(all ? `${cur.title} marked as unwatched` : `${cur.title} marked as watched`); markStale(); title(id);
       return;
     }
+    const em = e.target.closest('[data-editmenu]');
+    if (em) {
+      const wrap = em.parentElement, open = $('.mmenu', wrap);
+      $('.mmenu', o)?.remove();
+      if (open) return;
+      wrap.insertAdjacentHTML('beforeend', String(html`<div class="mmenu" role="menu"><button role="menuitem" data-edit="${d.id}">Edit this show</button>
+        ${cur ? html`<button role="menuitem" data-edit="${cur.id}">Edit ${cur.title}</button>` : ''}</div>`));
+      $('.mmenu button', wrap).focus();
+      return;
+    }
     const mg = e.target.closest('[data-manage]');
     if (mg) {
       const wrap = mg.parentElement, open = $('.mmenu', wrap);
-      if (open) { open.remove(); return; }
+      $('.mmenu', o)?.remove();
+      if (open) return;
       const season = d.seasons && d.seasons.length > 1 ? cur : null;
       wrap.insertAdjacentHTML('beforeend', String(html`<div class="mmenu" role="menu">
         <button role="menuitem" data-remove="${d.id}">${d.kind === 'show' ? 'This whole show' : 'This movie'}</button>

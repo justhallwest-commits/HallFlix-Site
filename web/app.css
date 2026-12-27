@@ -261,6 +261,14 @@ body.wide-cards .row:not(.keep) .card .label { opacity: 1; }
 #player .pre .badge { background: var(--accent2); color: #fff; font-weight: 700; font-size: 12px; letter-spacing: 0.08em; padding: 6px 10px; border-radius: 6px; }
 #player .skip { position: absolute; right: max(clamp(14px, 3vw, 36px), var(--safe-x)); bottom: 110px; display: none; }
 #player.preroll .skip { display: inline-flex; }
+/* Who made the pre-roll: in its corner, stepping out of the way of the buttons while they show. */
+.credit { position: absolute; z-index: 2; max-width: min(46%, 620px); padding: 7px 13px; border-radius: 8px; background: rgba(0,0,0,0.58); color: #fff; font: 500 15px/1.4 var(--font-body, sans-serif); text-shadow: 0 1px 2px rgba(0,0,0,0.8); white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; transition: opacity 0.4s, bottom 0.25s, top 0.25s; }
+.credit[hidden] { display: none; } .credit.gone { opacity: 0; } .credit.size-s { font-size: 12.5px; } .credit.size-l { font-size: 19px; }
+.credit.at-br, .credit.at-tr { right: max(clamp(14px, 3vw, 36px), var(--safe-x, 0px)); text-align: right; } .credit.at-bl, .credit.at-tl { left: max(clamp(14px, 3vw, 36px), var(--safe-x, 0px)); }
+.credit.at-br, .credit.at-bl { bottom: max(28px, env(safe-area-inset-bottom)); } .credit.at-tr, .credit.at-tl { top: max(28px, env(safe-area-inset-top)); }
+#player.show .credit.at-br, #player.show .credit.at-bl { bottom: 168px; } #player.show .credit.at-tr, #player.show .credit.at-tl { top: 84px; }
+body.tv .credit { font-size: 22px; padding: 10px 18px; } body.tv .credit.size-s { font-size: 18px; } body.tv .credit.size-l { font-size: 28px; }
+@media (max-width: 640px) { .credit { max-width: 62%; font-size: 13px; } }
 #player .subs { position: absolute; left: 6%; right: 6%; bottom: 9%; text-align: center; pointer-events: none; font-size: clamp(17px, 2.5vw, 34px); line-height: 1.3; font-weight: 600; text-shadow: 0 0 4px #000, 0 2px 6px #000, 0 0 2px #000; transition: bottom 0.3s; white-space: pre-line; }
 #player.show .subs, #player.paused .subs { bottom: 150px; }
 #player .pmenu { position: absolute; right: max(clamp(14px, 3vw, 36px), var(--safe-x)); bottom: 84px; background: rgba(18,18,22,0.96); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 6px; min-width: 210px; max-height: 60vh; overflow-y: auto; }
@@ -2797,3 +2805,38 @@ body.phone-wide .login.arena .ar-pin:has(input:focus):not(.ar-padded) { position
 /* The app messages on a TV: readable from the sofa. */
 body.tv .ga-dialog { width: min(860px, 80vw); padding: 36px 40px 38px; } body.tv .ga-dialog h2 { font-size: 36px; margin-bottom: 14px; }
 body.tv .ga-dialog p { font-size: 27px; margin-bottom: 28px; } body.tv .ga-dialog .btn { min-height: 64px; padding: 0 34px; font-size: 24px; }
+
+/* ---------- Edit details on the page (admins) ---------- */
+.edit-btn svg { width: 18px; height: 18px; }
+.ep-edit { right: 50px; } .ep-edit:hover { color: var(--accent); border-color: var(--accent); }
+.ep-wrap:has(.ep-edit) .episode .t { padding-right: 82px; }
+.card-edit { position: absolute; z-index: 4; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; display: none; place-items: center; cursor: pointer; border: 1px solid rgba(var(--text-rgb), 0.3); background: rgba(var(--bg-rgb), 0.88); color: var(--text); }
+.card-edit svg { width: 16px; height: 16px; } .card-edit:hover { color: var(--accent); border-color: var(--accent); }
+.art:has(.seen) .card-edit { top: 40px; }
+@media (hover: hover) { .card:hover .card-edit { display: grid; } }
+.editor .panel { width: min(720px, 100%); max-height: min(88vh, 900px); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+@supports (height: 1dvh) { .editor .panel { max-height: min(88dvh, 900px); } }
+.editor h2 { padding: 20px 24px 14px; margin: 0; border-bottom: 1px solid rgba(var(--text-rgb), 0.1); }
+.editor h2 small { display: block; font: 400 13.5px/1.4 var(--font-body); color: var(--muted); letter-spacing: 0; text-transform: none; margin-top: 4px; }
+.editor .ed-body { padding: 18px 24px; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.editor .actions { padding: 14px 24px calc(14px + env(safe-area-inset-bottom)); margin: 0; border-top: 1px solid rgba(var(--text-rgb), 0.1); }
+.ed-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px 14px; }
+.ed-f { grid-column: 1 / -1; position: relative; min-width: 0; } .f-year, .f-rating, .f-score, .f-tmdb_id { grid-column: span 2; } .f-premiered { grid-column: span 4; }
+.ed-l { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; margin-bottom: 5px; } .ed-l label { font-size: 13.5px; font-weight: 600; }
+.ed-lock { border: 0; background: none; font-size: 12px; color: var(--muted); cursor: pointer; padding: 2px 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(var(--text-rgb), 0.3); } .ed-lock.on { color: var(--accent); }
+.editor input, .editor textarea { width: 100%; background: rgba(var(--bg-rgb), 0.7); color: var(--text); border: 1px solid rgba(var(--text-rgb), 0.2); border-radius: 9px; padding: 10px 12px; font: 400 16px/1.45 var(--font-body); color-scheme: dark; box-sizing: border-box; } .editor textarea { resize: vertical; display: block; }
+.editor input:focus, .editor textarea:focus, .ed-chips:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.ed-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 7px 8px; background: rgba(var(--bg-rgb), 0.7); border: 1px solid rgba(var(--text-rgb), 0.2); border-radius: 9px; cursor: text; }
+.ed-vals { display: contents; } .editor .ed-chips input { flex: 1; min-width: 150px; width: auto; border: 0; background: none; padding: 4px; outline: 0; }
+.ed-chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px 0 11px; min-height: 30px; border-radius: 99px; background: rgba(var(--accent-rgb), 0.2); font-size: 14px; } .ed-chip button { border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; width: 26px; height: 28px; cursor: pointer; opacity: 0.75; } .ed-chip button:hover { opacity: 1; }
+.ed-sug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; } .ed-sug[hidden] { display: none; }
+.ed-sug button { border: 1px dashed rgba(var(--text-rgb), 0.35); background: none; border-radius: 99px; padding: 5px 11px; font-size: 13px; color: var(--muted); cursor: pointer; } .ed-sug button:hover, .ed-sug button:focus-visible { color: var(--text); border-color: var(--accent); }
+.ed-f small, .ed-note { display: block; font-size: 12.5px; color: var(--muted); margin-top: 6px; } .editor .ed-note { margin: 18px 0 0; } .ed-note a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.editor details { margin-top: 18px; } .editor summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 8px 0; } .editor details .ed-grid { margin-top: 8px; }
+.editor .ed-err { margin: 0; padding: 10px 24px 0; color: #ff8fa0; }
+.ed-toast { display: flex; align-items: center; justify-content: space-between; gap: 18px; pointer-events: auto; } .ed-toast button { border: 0; background: none; color: var(--accent); font-weight: 700; cursor: pointer; padding: 4px 6px; }
+.tk-menu button > svg { flex: none; }
+@media (max-width: 560px) { .confirm.editor { padding: 0; place-items: end stretch; } .editor .panel { max-height: 94vh; max-height: 94dvh; border-radius: 16px 16px 0 0; } .editor .ed-body, .editor h2 { padding-left: 16px; padding-right: 16px; } .editor .actions { padding-left: 16px; padding-right: 16px; } .editor .actions .btn { flex: 1; justify-content: center; }
+  .f-year, .f-rating, .f-score, .f-tmdb_id { grid-column: span 3; } .f-premiered { grid-column: 1 / -1; } .f-title { order: -1; } }
+.adm { display: inline-flex; gap: 10px; }
+body.tv .credit.at-br, body.tv .credit.at-bl { bottom: 18px; } /* clear of Skip on a TV */

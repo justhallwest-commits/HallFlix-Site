@@ -176,6 +176,14 @@ test('metadata editor: search, preview, apply with locks that survive rescans, v
   assert.match(h2[0].label, /^Undo/); assert.equal(h2[1].undone, true);
   await hf.api('POST', `/api/studio/meta/history/${h2[0].id}/undo`);
   assert.equal((await hf.api('GET', `/api/items/${it['Quiet Orbit'].id}`)).title, 'Quiet Orbit (Remastered)');
+  // Edit details on the page: one title, saved and undone, and only for admins.
+  const nd = it['Night Drive'].id, before = (await hf.api('GET', `/api/studio/meta/item/${nd}`)).values;
+  const one = await hf.api('POST', `/api/studio/meta/item/${nd}`, { values: { title: 'Night Drive: Redux', genres: ['Thriller', 'Neo-noir'], score: '' } });
+  assert.ok(one.saved.id);
+  assert.deepEqual((await hf.api('GET', `/api/items/${nd}`)).genres, ['Thriller', 'Neo-noir']);
+  assert.equal((await hf.api('POST', `/api/studio/meta/item/${nd}`, { values: { title: '  ' } })).$status, 400);
+  await hf.api('POST', `/api/studio/meta/history/${one.saved.id}/undo`);
+  assert.deepEqual((await hf.api('GET', `/api/studio/meta/item/${nd}`)).values, before);
   // Unlocking hands a field back to the scanner.
   await hf.api('POST', '/api/studio/meta/apply', { ids: [it['The Long Signal'].id], ops: [{ op: 'unlock', field: 'all' }] });
   await hf.api('POST', '/api/studio/scan', { libraryId: lib.movies.id, fresh: true }); await hf.scan.idle();

@@ -1,6 +1,7 @@
 // The personal hub, cast pages, previews on focus, the screensaver, signing a TV in from a phone, and the phone remote.
+import * as edit from './edit.js';
 import { castPending } from './cast.js';
-import { $, $$, api, html, raw, icons, state, themeNow, fmtTime, fmtRuntime, toast, avatarStyle, logoUrl, quiet } from './core.js';
+import { $, $$, api, html, raw, icons, state, themeNow, fmtTime, fmtRuntime, toast, avatarStyle, logoUrl, quiet, on } from './core.js';
 import { cardHtml } from './views.js';
 import * as fight from './fight.js';
 import * as fp from './fightplus.js';
@@ -61,7 +62,7 @@ async function openPreview(cardEl) {
   pv.style.cssText = `left:${left}px;width:${w}px;top:${Math.max(70, Math.min(innerHeight - 340, r.top + r.height / 2 - 170)) + scrollY}px;transform-origin:${r.left + r.width / 2 - left}px 50%`;
   pv.innerHTML = String(html`<a class="pp-art" href="#/title/${d.id}" style="background-image:${bgUrl(d.backdrop || d.poster)}" tabindex="-1">${d.logo ? html`<img src="${d.logo}" alt="">` : ''}</a>
     <div class="pp-body"><div class="actions"><a class="btn primary small" href="#/watch/${d.playId || ''}">${icons.play} ${resuming ? 'Resume' : 'Play'}${d.kind === 'show' && d.playLabel ? ` ${d.playLabel}` : ''}</a>
-        <a class="btn small" href="#/title/${d.id}">${icons.info} More</a><button class="btn round small ${d.inList ? 'on' : ''}" data-pp-list aria-label="My List">${d.inList ? icons.check : icons.plus}</button></div>
+        <a class="btn small" href="#/title/${d.id}">${icons.info} More</a><button class="btn round small ${d.inList ? 'on' : ''}" data-pp-list aria-label="My List">${d.inList ? icons.check : icons.plus}</button>${edit.canEdit() ? html`<button class="btn round small" data-edit="${d.id}" aria-label="Edit details" title="Edit details">${raw(edit.PENCIL)}</button>` : ''}</div>
       <b>${d.title}</b><p class="meta">${d.score ? html`<span class="score">★ ${d.score.toFixed(1)}</span>` : ''}${d.year ? html`<span>${d.year}</span>` : ''}${d.rating ? html`<span class="tag">${d.rating}</span>` : ''}
         ${d.kind === 'movie' && d.runtime ? html`<span>${fmtRuntime(d.runtime)}</span>` : d.seasons ? html`<span>${d.seasons.length} season${d.seasons.length === 1 ? '' : 's'}</span>` : ''}</p>
       <p class="pp-over">${d.tagline || d.overview || ''}</p><p class="pp-genres">${(d.genres || []).slice(0, 3).join(' · ')}</p></div>`);
@@ -243,4 +244,4 @@ export async function remote(view) {
 }
 addEventListener('hashchange', () => { if (!/^#\/remote/.test(location.hash)) clearInterval(remoteTimer); });
 
-export function initMore() { initPreviews(); initSaver(); }
+export function initMore() { initPreviews(); initSaver(); edit.initEdit(); on('edited', () => { detail.clear(); closePreview(); }); }
