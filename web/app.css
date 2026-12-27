@@ -2793,3 +2793,7 @@ body.phone-wide .login.arena :is(.ar-pin, .ar-more) { width: min(760px, 100%); }
 /* Typing a password: the keyboard covers half the screen, so the box moves to the top on its own (Go signs in). */
 body.phone-wide .login.arena:has(.ar-pin input:focus) .ar-head, body.phone-wide .login.arena:has(.ar-pin input:focus) > .ga-top { visibility: hidden; }
 body.phone-wide .login.arena .ar-pin:has(input:focus):not(.ar-padded) { position: fixed; z-index: 20; top: 10px; left: 50%; translate: -50% 0; margin: 0; }
+
+/* The app messages on a TV: readable from the sofa. */
+body.tv .ga-dialog { width: min(860px, 80vw); padding: 36px 40px 38px; } body.tv .ga-dialog h2 { font-size: 36px; margin-bottom: 14px; }
+body.tv .ga-dialog p { font-size: 27px; margin-bottom: 28px; } body.tv .ga-dialog .btn { min-height: 64px; padding: 0 34px; font-size: 24px; }
