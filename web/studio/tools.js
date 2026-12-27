@@ -242,7 +242,7 @@ export async function artwork(main, k, sub = '') {
     if (st.tab !== 'libraries') return;
     const video = url => /\.(mp4|webm|m4v|mov)(\?|$)/i.test(url || '');
     const preview = (url, label) => video(url)
-      ? html`<video src="${url}" muted playsinline preload="metadata"></video>`
+      ? html`<video data-lazy="${url}" muted playsinline preload="metadata"></video>`
       : url ? html`<img class="art-photo" src="${url}" loading="lazy" alt="">` : html`<small>${label}</small>`;
     const frames = [['', 'Current theme'], ['gold', 'Arena Gold'], ['glass', 'Midnight Glass']];
     const card = l => {

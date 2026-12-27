@@ -1,6 +1,7 @@
 // The parts of the Studio that work the same on every page: the menu grouped by job, search across every setting,
 // the Basic / Advanced switch, the "jump to a section" bar, and the guard against leaving with changes not saved.
 import { $, $$, toast } from '/js/core.js';
+import { sweep } from './pagecare.js';
 
 // The menu, grouped by what you're trying to do. Each entry is [hash, name] or [hash, name, { card }] to open a page
 // and scroll to one card on it. A hash can name a tab: "look/signin".
@@ -262,13 +263,15 @@ export function organize(ctx) {
     return out;
   }
   async function harvest(id, sub = '', opts = {}) {
-    const m = document.createElement('main');
+    // In a document of its own that is never shown, so nothing on these pages loads: no pictures, videos or previews.
+    const m = document.implementation.createHTMLDocument('').createElement('main');
     const keep = ctx.getTimer(), opened = ctx.routes();
     ctx.setTimer(null);
     try { await Promise.race([ctx.pages[id](m, sub, { ...opts, harvest: true }), sleep(6000)]); } catch { /* a page that can't open has nothing to find */ }
     const mine = ctx.getTimer();
     if (mine !== keep) clearInterval(mine);
     if (ctx.routes() === opened) ctx.setTimer(keep); else clearInterval(keep); // the admin moved on meanwhile
+    sweep();
     return collect(m, id, sub);
   }
   async function buildIndex() {
@@ -373,8 +376,6 @@ export function organize(ctx) {
     queue, reveal, jumpTo, isDirty, clean,
     /** For a page whose changes come from a window rather than a field: there is something to save now. */
     touch: () => { touched = true; queue(); }, setAdvanced, wireSearch,
-    /** Build the search index in the background once the Studio is quiet. */
-    warm: () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => ready()), 2500),
     search: async (qs) => { await ready(); return search(qs); },
   };
 }

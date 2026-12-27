@@ -1,6 +1,7 @@
 // Studio → Fire TV app: design the Android/Fire TV app's native screens (home, library, title page).
 // Settings live in theme.tvApp (checked by the theme contract); each library's tile picture, logo and brightness live in
 // that library's look, the same ones the website's tiles use. The preview mimics the native screens at 960×540.
+import { onWindow } from './pagecare.js';
 
 /** kit: the Studio's building blocks (html, api, toast, fail, merge, clone, bind, check, range, choose, text, image, $). */
 export async function tvApp(main, kit) {
@@ -576,8 +577,8 @@ export async function tvApp(main, kit) {
     touched(true);
   };
   for (const el of [screen, box]) el.addEventListener('pointerdown', onDown);
-  window.addEventListener('pointermove', onMove);
-  window.addEventListener('pointerup', onUp);
+  onWindow(main, 'pointermove', onMove);
+  onWindow(main, 'pointerup', onUp);
   // The per-library TV editors' size and count.
   box.addEventListener('input', (e) => {
     const sz = e.target.closest('[data-tve-size]');
@@ -622,13 +623,12 @@ export async function tvApp(main, kit) {
   box.addEventListener('toggle', (e) => { const d = e.target.closest?.('details[data-lib]'); if (d?.open) openLib = +d.dataset.lib; }, true);
   // Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) undo and redo, unless typing in a box.
   const keys = (e) => {
-    if (!document.body.contains(main)) { removeEventListener('keydown', keys); return; }
     if (!(e.ctrlKey || e.metaKey) || e.target.matches('input[type=text], textarea')) return;
     const k = e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); step(-1); }
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); step(1); }
   };
-  addEventListener('keydown', keys);
+  onWindow(main, 'keydown', keys);
   remember();
   controls();
   preview();

@@ -52,7 +52,7 @@ export async function picturesPage(main, k) {
   const elsewhere = (s) => (s.avatar || s.lib ? [] : [...[['tv', 'TVs use their own'], ['phone', 'Phones use their own']].filter(([d]) => get(L.theme.devices?.[d], s.path)).map(([, n]) => n),
     ...(get(season()?.look?.theme, s.path) ? [`${L.active} is showing its own`] : [])]);
 
-  const thumb = (u, fit) => (!u ? html`<span class="mp-none">Empty</span>` : isVideo(u) ? html`<video src="${`${u}#t=1`}" muted playsinline preload="metadata"></video><i class="mp-vid">▶ Video</i>`
+  const thumb = (u, fit) => (!u ? html`<span class="mp-none">Empty</span>` : isVideo(u) ? html`<video data-lazy="${`${u}#t=1`}" muted playsinline preload="metadata"></video><i class="mp-vid">▶ Video</i>`
     : html`<img src="${small(u)}" alt="" loading="lazy" class="${fit ? 'fit' : ''}">`);
   const card = (s) => {
     const u = now(s), n = sizeOf(u), heavy = n > (isVideo(u) ? 12e6 : 3e6);

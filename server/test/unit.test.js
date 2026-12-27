@@ -423,6 +423,16 @@ test('theme contract: settings HallFlix no longer has are dropped from older loo
   assert.deepEqual([Object.keys(r.theme.login.arena).sort(), r.theme.login.arena.cast[2].team, r.problems], [['cast', 'layout'], undefined, []]);
 });
 
+test('Studio: videos on its pages load only on screen (data-lazy), and page listeners go with the page', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const dir = new URL('../../web/studio/', import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    assert.doesNotMatch(src, /<video[^>]*\ssrc="/, `${f}: use data-lazy on a <video> (web/studio/pagecare.js)`);
+    if (f !== 'pagecare.js') assert.doesNotMatch(src, /(^|[^.\w])(window\.)?addEventListener\('(message|pointermove)', on/m, `${f}: use onWindow (web/studio/pagecare.js)`);
+  }
+});
+
 test('theme contract: docs/theme.schema.json is up to date (regenerate with `node src/main.js theme-schema`)', async () => {
   const { themeFileSchema } = await import('../src/themespec.js');
   const fsm = await import('node:fs');
