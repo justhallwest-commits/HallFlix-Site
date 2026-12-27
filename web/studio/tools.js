@@ -141,7 +141,7 @@ async function nasBrowser(k, body, pick, { ratio = '2/3' } = {}) {
 // =====================================================================================
 export async function artwork(main, k, sub = '') {
   const st = { tab: 'titles', library: '', kind: '', q: '', missing: '', offset: 0, select: false, picked: new Set(), editing: null };
-  { const o = subOf(sub); if (['titles', 'libraries', 'screensaver', 'folders'].includes(o.tab)) st.tab = o.tab; for (const f of ['library', 'kind', 'q', 'missing']) if (o[f]) st[f] = o[f]; }
+  { const o = subOf(sub); if (['titles', 'libraries', 'screensaver', 'folders'].includes(o.tab)) st.tab = o.tab; for (const f of ['library', 'kind', 'q', 'missing']) if (o[f]) st[f] = o[f]; if (+o.item) st.open = +o.item; }
   const libs = (await api('GET', '/api/studio/meta/catalog')).libraries.filter((l) => l.kind !== 'prerolls');
   const KIND = { '': 'Everything', movie: 'Movies', show: 'Shows', episode: 'Episodes', book: 'Books', series: 'Comic series', album: 'Albums', artist: 'Artists' };
   const frame = (inner) => html`${k.head('Artwork', 'Posters, backdrops, logos and thumbs for every title, library backgrounds and tiles, and your screensaver pictures. Add them from your computer, a web link, the NAS or TMDb.')}
@@ -397,7 +397,7 @@ export async function artwork(main, k, sub = '') {
     } catch (err) { k.fail(err); }
   });
   main.addEventListener('change', (e) => { const f = e.target.closest('[data-f]'); if (!f || f.dataset.f === 'q') return; st[f.dataset.f] = f.value; drawTitles(); });
-  await draw();
+  if (st.open) await drawEditor(st.open).catch(() => draw()); else await draw(); // "#artwork/item=12": straight to one title's pictures
 }
 
 // =====================================================================================

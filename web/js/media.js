@@ -2,6 +2,7 @@
 // music library (albums, artists, songs).
 import { canDownload, DL_ICON, download, markSaved, onDownloadClick } from './downloads.js';
 import * as backdrop from './backdrop.js';
+import * as edit from './edit.js';
 import { $, $$, api, html, raw, icons, state, fmtRuntime, fmtTime, toast, libTitle } from './core.js';
 import { cardHtml, syncArrows } from './views.js';
 import { musicHome } from './musichome.js';
@@ -150,7 +151,7 @@ export async function playlist(view, id) {
 /** The title page for a book, comic series, album or artist, drawn into the overlay. */
 export function sheet(o, d, id) {
   const close = html`<button class="btn round close" data-x aria-label="Close">${icons.x}</button>`;
-  const listBtn = html`<button class="btn round ${d.inList ? 'on' : ''}" data-list aria-label="My List" title="My List">${d.inList ? icons.check : icons.plus}</button>`;
+  const listBtn = html`<button class="btn round ${d.inList ? 'on' : ''}" data-list aria-label="My List" title="My List">${d.inList ? icons.check : icons.plus}</button>${edit.button(d.id)}`;
   const facts = (rows) => html`<div class="facts">${rows.filter(([, v]) => v).map(([k, v]) => html`<div><b>${k}:</b> ${v}</div>`)}</div>`;
   let body = '';
   if (d.kind === 'book') {
@@ -182,7 +183,7 @@ export function sheet(o, d, id) {
       <div class="m-cover round">${d.poster ? html`<img src="${d.poster}" alt="">` : html`<span>${d.title[0]}</span>`}</div>
       <div class="m-info"><p class="m-kind">Artist</p><h1>${d.title}</h1>
         <div class="meta"><span>${plural(d.albums.length, 'album')}</span><span>${plural(d.tracks.length, 'song')}</span></div>
-        <div class="actions"><button class="btn primary" data-playall>${icons.play} Play</button><button class="btn" data-shuffle>${icons.shuffle} Shuffle</button><button class="btn" data-radio="artist:${d.id}">${RADIO} ${d.title} radio</button></div></div></div>
+        <div class="actions"><button class="btn primary" data-playall>${icons.play} Play</button><button class="btn" data-shuffle>${icons.shuffle} Shuffle</button><button class="btn" data-radio="artist:${d.id}">${RADIO} ${d.title} radio</button>${edit.button(d.id)}</div></div></div>
       <div class="body"><h3>Albums</h3><div class="similar squares">${d.albums.map((x) => cardHtml(x))}</div>
         <h3>Songs</h3>${trackList(d.tracks.slice(0, 50), { showAlbum: true })}</div>`;
   }

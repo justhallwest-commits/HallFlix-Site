@@ -416,6 +416,7 @@ export function routes(r) {
     const [it] = await load([params.id]);
     if (!it) throw new HttpError(404, 'Not found');
     const ops = Object.entries(b.values || {}).filter(([k]) => FIELDS[k]).map(([field, value]) => ({ op: 'set', field, value: Array.isArray(value) ? value.join('|') : value ?? '' }));
+    if (ops.some((o) => o.field === 'title' && !String(o.value).trim())) throw new HttpError(400, 'It needs a name');
     const planned = plan([it], ops, { lock: b.lock !== false });
     if (planned[0]?.error) throw new HttpError(400, planned[0].error);
     return { saved: await commit(planned, `Edited ${it.title}`, { lock: b.lock !== false }) };
