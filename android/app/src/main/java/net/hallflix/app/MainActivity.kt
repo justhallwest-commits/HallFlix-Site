@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
@@ -72,6 +73,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Signed out last time: start sideways, so the title screen doesn't appear upright first and then turn.
+        turn(getSharedPreferences("hallflix", MODE_PRIVATE).getBoolean("sideways", false))
         setContentView(R.layout.activity_main)
         playFromTvHome(intent)
         web = findViewById(R.id.web)
@@ -171,6 +174,12 @@ class MainActivity : Activity() {
             packageManager.hasSystemFeature("amazon.hardware.fire_tv")
     }
 
+    /** Phones: hold the screen sideways (the title screen and sign-in), or let it turn freely. TVs and tablets are left alone. */
+    private fun turn(on: Boolean) {
+        if (isTv() || resources.configuration.smallestScreenWidthDp >= 600) return
+        requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
     private fun connect() {
         val url = Server.normalise(findViewById<EditText>(R.id.server).text.toString())
         if (url.isEmpty()) return
@@ -266,6 +275,7 @@ class MainActivity : Activity() {
         ui.removeCallbacks(slow)
         web.visibility = View.INVISIBLE
         splash.visibility = View.GONE
+        turn(false) // the address box and Downloads read better upright
         panel.visibility = View.VISIBLE
         findViewById<TextView>(R.id.panel_title).text = title
         findViewById<TextView>(R.id.panel_text).text = text
@@ -520,6 +530,13 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun isTv(): Boolean = this@MainActivity.isTv()
+
+        /** The website asks for a sideways screen on its title and sign-in screens, and gives it back once signed in. */
+        @JavascriptInterface
+        fun sideways(on: Boolean) {
+            getSharedPreferences("hallflix", MODE_PRIVATE).edit().putBoolean("sideways", on).apply()
+            runOnUiThread { turn(on) }
+        }
 
         @JavascriptInterface
         fun version(): String = BuildConfigVersion.name(this@MainActivity)

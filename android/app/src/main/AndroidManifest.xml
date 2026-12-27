@@ -58,7 +58,7 @@
 
         <!-- The native TV screens (home, library, title page); the web app opens them on TVs. -->
         <!-- The welcome ident after signing in, in the app's own player. -->
-        <activity android:name=".IdentActivity" android:exported="false" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+        <activity android:name=".IdentActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|smallestScreenSize" />
         <!-- Shares a downloaded update with the installer. -->
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true">
