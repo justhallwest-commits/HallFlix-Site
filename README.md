@@ -50,12 +50,12 @@ A self-hosted media service with its own server, web app and design Studio. It r
     messages and the ident) can be tested, replaced with an upload, given its own volume or switched off.
   - **Sign-in music:** songs uploaded or picked from the music library play on the sign-in page, fade in, shuffle if you like, show their name on a
     small pause button, and fade out as someone signs in.
-- **Character select sign-in** (Studio → Look and feel → Sign-in page → Style): profiles are picked like fighters in a fighting game: a title bar,
+- **Character select sign-in** (Studio → Sign-in and title screen → Style): profiles are picked like fighters in a fighting game: a title bar,
   the chosen profile's full-length art, a gold-framed close-up with a name plate, a honeycomb of tiles and Back / Confirm. Each profile gets its own
   full-length art, close-up, tile picture, name and neon colour (each picture sized and framed with sliders), and the emblem, bars and frame can be
   swapped for your own graphics. Works with a mouse, touch, keyboard and TV remotes, and the PIN is asked for on the same screen.
   Switching between profiles glitches (colour split and torn slices), slides, or cuts, as chosen.
-- **Title screen** (Studio → Look and feel → Sign-in page → Title screen): a video game-style opening screen before sign-in, with your own
+- **Title screen** (Studio → Sign-in and title screen → Title screen): a video game-style opening screen before sign-in, with your own
   background picture or looping video, the logo or title art, and a blinking START button (click, tap or any remote button). START flashes the
   screen, plays an optional cinematic video (skippable), then fades into the sign-in page. The sign-in music plays from the title screen through
   the video and the sign-in page without restarting.
@@ -76,7 +76,7 @@ A self-hosted media service with its own server, web app and design Studio. It r
 - **Banner clips from the films themselves:** the spotlight plays short clips cut from each title's own file, from a random moment in its
   opening minutes (no YouTube needed), with a speaker button; the banner shuffles to a new mix each visit (or hour, or day), and shows only
   your picked titles when you pick some.
-- **After signing in** (Studio → Look and feel → Sign-in page): the loading screen's picture (your HallFlix logo by default), size, motion and
+- **After signing in** (Studio → Sign-in and title screen): the loading screen's picture (your HallFlix logo by default), size, motion and
   background, and a welcome ident video after signing in or each time HallFlix opens, skippable with any key or tap.
   **Profile intros** give each profile its own video there, in place of the shared one, on the website, Fire TV and phones.
   A name and tagline of your choice (“MEGAN HAS ENTERED!”) flash across its last three seconds, drawn over the video so they can be changed any time
@@ -93,29 +93,31 @@ Install on a UGREEN NAS: [docker/INSTALL.md](docker/INSTALL.md).
 
 ## Studio map
 
-The Studio's menu is grouped by job. Press <kbd>/</kbd> (or Ctrl+K) anywhere in the Studio to search every setting by name:
+The Studio's menu is grouped by job, and related pages share one entry that opens to list them. Press <kbd>/</kbd> (or Ctrl+K) anywhere in the Studio to search every setting by name:
 the result opens the right page and tab and points at the setting. Blur, shade, fine position nudges and custom CSS are tucked
 away until **Show advanced settings** (bottom of the menu) is on; each card says how many it is hiding.
 
 | Group | Page | What it's for | Code |
 | --- | --- | --- | --- |
 | | **Dashboard** | What needs a look (scan problems, titles without details or posters, pre-roll gaps, disk space, a newer build, apps behind, a season coming up), each with a button to where it's fixed; library counts; shortcuts | `pages.overview` in `web/studio/studio.js`, `server/src/attention.js` |
-| Media | **Libraries** | Folders, scans, refreshing details, removed titles | `pages.libraries` |
+| | **Pictures and videos** | Every picture and video spot in one place (site, title and sign-in, each character, each library), plus everything uploaded before; several uploads at once | `web/studio/pictures.js`, `server/src/uploads.js` |
+| | **Get the apps** | Fire TV, Android and Roku downloads, the “Get the app” card on Home, mobile data quality, home address | `pages.apps`, `web/js/getapps.js` |
+| Library | **Libraries** | Folders, scans, refreshing details, removed titles | `pages.libraries` |
 | | **Metadata** | Find titles and change many at once; pre-roll tag column and filter; spreadsheet import/export; undo | `metadata` in `web/studio/tools.js` |
 | | **Artwork** | Posters, backdrops, logos, thumbs, library tiles, screensaver | `artwork` in `tools.js` |
 | | **Collections** | Franchises, marathons and director sets | `pages.collections` |
-| Playback | **Pre-rolls** | Clips, tags, rules and schedules, coverage, test, activity, backup | `prerolls` in `tools.js`, `server/src/prerolls.js` |
+| | **Pre-rolls** | Clips, tags, rules and schedules, coverage, test, activity, backup | `prerolls` in `tools.js`, `server/src/prerolls.js` |
 | | **Idents** | Shortcut to Look and feel › Ident before a feature | |
 | | **Subtitles** | Subtitle services and languages | `pages.subtitles` |
-| Appearance | **Look and feel** | The whole app's look (and per phone/TV), with a tab per library | `pages.look` |
-| | **HallFlix Modes** | Whole-site modes, one pill each with its own on/off switch. **Arcade**: Stage Select looks (list, world map, full-screen stage, thumbnail grid, diagonal slices, ring carousel, hexagon mosaic, comic panels, 16-bit pixel), fighter-profile title pages, VS screen, round intro, health-bar HUD, combo counter, pause screen, K.O./Perfect/Season clear, CONTINUE? countdown, character-select search, player card and unlocks, new-challenger alert, Training mode, collection ladders, attract mode, announcer, hit sounds and shake | `pages.modes`, `web/js/fight.js`, `web/js/stages.js`, `server/src/arcade.js` |
-| | **Sign-in and title screen** | Look and feel's Sign-in page tab: style, character select, title screen, music, after signing in | `signinCards` |
-| | **Home screen** | Sections on Home, spotlight, announcement | `pages.home` |
+| | **Ratings** / **Lyrics** | Online services | `pages.ratings`, `pages.lyrics` |
+| Design | **Look and feel** | The whole app's look (and per phone/TV), with a tab per library | `pages.look` |
 | | **Seasons and holidays** | The year at a glance (looks and dated pre-roll rules), each season's look, backgrounds, sign-in music and the pre-rolls in its dates | `pages.seasons` |
+| | **Sign-in and title screen** | One page for the style, title screen, character select, background, music and what plays after signing in (the classic style's settings are in Look and feel) | `pages.signin` |
+| | **HallFlix Modes** | Whole-site modes, one pill each with its own on/off switch. **Arcade**: Stage Select looks (list, world map, full-screen stage, thumbnail grid, diagonal slices, ring carousel, hexagon mosaic, comic panels, 16-bit pixel), fighter-profile title pages, VS screen, round intro, health-bar HUD, combo counter, pause screen, K.O./Perfect/Season clear, CONTINUE? countdown, character-select search, player card and unlocks, new-challenger alert, Training mode, collection ladders, attract mode, announcer, hit sounds and shake | `pages.modes`, `web/js/fight.js`, `web/js/stages.js`, `server/src/arcade.js` |
+| | **Home screen** | Sections on Home, spotlight, announcement | `pages.home` |
 | | **Theme gallery** / **Fire TV app** | Ready-made looks; the native Fire TV screens | `gallery.js`, `tvapp.js` |
 | People | **Profiles** / **Parental controls** / **Devices** | Who watches, what they can see and when, where they're signed in | `pages.profiles`, `guard` in `tools.js`, `system.js` |
-| Services | **Ratings** / **Lyrics** / **Plugins** | Online services and add-ons | `pages.ratings`, `pages.lyrics`, `pages.plugins` |
-| System | **Health and scans** / **Settings and apps** | Disks, addresses, skipped files; TMDb key, app downloads, home address | `system.js`, `pages.settings` |
+| System | **Health and scans** / **Settings** / **Plugins** | Disks, addresses, skipped files; TMDb key; add-ons | `system.js`, `pages.settings`, `pages.plugins` |
 
 **HallFlix designs** (Studio › Look and feel › Whole app) switch on HallFlix’s own look a piece at a time, each off until
 switched on: the Lobby’s doors (Next Up, New on HallFlix and genre rooms, `#/room/<key>`), the phone tab bar, the marquee

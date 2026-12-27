@@ -27,6 +27,7 @@ export const splashFor = (S, profileId, name = '') => {
 };
 import { initRows } from './rows.js';
 import * as palace from './palace.js';
+import { appsCard, appsTop, canGetApps, setClosed } from './getapps.js';
 import { effectsOff, startEffect } from './effects.js';
 
 export const extraRows = []; // rows added by plugins through HallFlix.addHomeRow()
@@ -349,6 +350,7 @@ async function onClick(e) {
   if (pa) { e.preventDefault(); e.stopPropagation(); media.playAlbum(+pa.dataset.playalbum); return; }
   if (t.closest('[data-surprise]')) { browse.surprise(base?.mood ? { mood: base.mood } : {}); return; }
   if (t.closest('[data-mic]')) { browse.listen($('.search input')); return; }
+  if (t.closest('[data-ga-close]')) { setClosed(true); t.closest('.getapps').remove(); toast('Hidden. “Get the app” is in your profile menu.'); return; }
   if (t.closest('[data-dismiss]')) { const a = t.closest('.announce'); try { sessionStorage.setItem('hf_ann', a.textContent); } catch { /* fine */ } a.remove(); return; }
   const mood = t.closest('[data-mood]');
   if (mood && base?.name === 'home') { base.mood = mood.dataset.mood; for (const b of $$('.mood[data-mood]')) b.classList.toggle('on', b === mood); await drawRows(); return; }
@@ -357,6 +359,7 @@ async function onClick(e) {
   const act = t.closest('[data-do]')?.dataset.do;
   if (act === 'switch' && fight.on('changeChar')) { $('.menu')?.remove(); fp.changeCharacter(); return; }
   if (act === 'signout' || act === 'switch') { await api('POST', '/api/logout'); location.hash = '#/'; location.reload(); }
+  if (act === 'getapps') { $('.menu')?.remove(); setClosed(false); if (base?.name === 'home') await home(); else { markStale(); location.hash = '#/'; } setTimeout(() => $('.getapps')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); return; }
   if (act === 'server') window.HallFlixNative?.changeServer();
   if (act === 'updates') { $('.menu')?.remove(); window.HallFlixNative?.checkUpdates?.(); return; }
   if (act === 'nativetv') { window.HallFlixNative?.setNativeTv?.(true); $('.menu')?.remove(); location.hash = '#/'; dispatchEvent(new Event('hallflix-native-closed')); return; }
@@ -381,7 +384,7 @@ function toggleMenu() {
     ${can('editProfile') ? html`<button data-do="profile">Edit profile</button>` : ''}<button data-do="switch">Switch profile</button>${p.admin ? html`<a href="/studio">Open the Studio</a><a href="/studio#profiles">Manage profiles</a>` : ''}
     ${can('me') ? html`<a href="#/me">My HallFlix</a>` : ''}${can('remote') ? html`<a href="#/remote">Remote for another screen</a>` : ''}${can('wrapped') ? html`<a href="#/wrapped">Your year in review</a>` : ''}
     ${themeNow()?.previews !== false && !document.body.classList.contains('tv') ? html`<button data-do="previews">${more.previewsOn() ? 'Turn previews off' : 'Turn previews on'}</button>` : ''}${themeNow()?.effect && themeNow().effect !== 'none' && !document.body.classList.contains('tv') ? html`<button data-do="fx">${effectsOff() ? 'Turn seasonal effects on' : 'Turn seasonal effects off'}</button>` : ''}${feel.soundsAvailable() ? html`<button data-do="sounds">${feel.soundsOn() ? 'Turn sounds off' : 'Turn sounds on'}</button>` : ''}
-    ${canDownload() ? html`<button data-do="downloads">Downloads</button>` : ''}${window.HallFlixNative ? html`<button data-do="server">Change server</button>` : ''}${window.HallFlixNative?.checkUpdates ? html`<button data-do="updates">Check for updates</button>` : ''}${window.HallFlixNative?.setNativeTv && document.body.classList.contains('tv') && !window.HallFlixNative.nativeTvOn?.() ? html`<button data-do="nativetv">Use the fast TV screens</button>` : ''}<button data-do="signout">Sign out</button></div>`));
+    ${canGetApps() && base?.home?.data?.apps !== false ? html`<button data-do="getapps">Get the app</button>` : ''}${canDownload() ? html`<button data-do="downloads">Downloads</button>` : ''}${window.HallFlixNative ? html`<button data-do="server">Change server</button>` : ''}${window.HallFlixNative?.checkUpdates ? html`<button data-do="updates">Check for updates</button>` : ''}${window.HallFlixNative?.setNativeTv && document.body.classList.contains('tv') && !window.HallFlixNative.nativeTvOn?.() ? html`<button data-do="nativetv">Use the fast TV screens</button>` : ''}<button data-do="signout">Sign out</button></div>`));
   if (fight.on('options')) { $('.menu').classList.add('fz-opt'); $('.menu .who').insertAdjacentHTML('beforebegin', '<div class="fz-opt-h">Options</div>'); }
   $('.menu button').focus();
   for (const a of $$('.menu a')) a.addEventListener('click', () => $('.menu')?.remove());
@@ -471,7 +474,7 @@ async function home() {
   base.home = { data, rows, doors };
   let ann = data.announcement;
   try { if (ann && sessionStorage.getItem('hf_ann')?.startsWith(ann.text)) ann = null; } catch { /* fine */ }
-  view().innerHTML = String(html`${heroHtml(data.spotlight)}<div class="${data.spotlight.length ? 'rows' : 'page'}">${browse.announcement(ann)}${browse.moodBar(data.moods, base.mood)}<div id="homerows"></div></div>`);
+  view().innerHTML = String(html`${heroHtml(data.spotlight)}<div class="${data.spotlight.length ? 'rows' : 'page'}">${browse.announcement(ann)}${appsCard(data.apps)}${browse.moodBar(data.moods, base.mood)}<div id="homerows"></div></div>`);
   startHero(data.spotlight);
   await drawRows();
   fight.challenger();
@@ -966,7 +969,7 @@ export function login(boot) {
     if (!preview) $('.who button')?.focus();
   };
   // The logo sits outside the box, so it can go above it, inside its panel, in a corner, or nowhere.
-  app().innerHTML = String(html`<div class="login signin"><div class="side-fade" aria-hidden="true"></div><div class="stack"><img class="brand" src="${logoUrl()}" alt=""><div class="box"></div></div></div>`);
+  app().innerHTML = String(html`<div class="login signin"><div class="side-fade" aria-hidden="true"></div><div class="stack"><img class="brand" src="${logoUrl()}" alt=""><div class="box"></div></div>${appsTop()}</div>`);
   styleLogin();
   if (tiles) picker(); else formFor(null);
   startLoginMusic(themeNow(), { preview });

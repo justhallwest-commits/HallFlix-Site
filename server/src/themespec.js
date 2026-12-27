@@ -91,10 +91,8 @@ const RULES = {
   'modes.arcade.sceneLayout': { enum: ['full', 'split'] }, 'modes.arcade.sceneOpacity': { min: 0, max: 100 }, 'modes.arcade.sceneShade': { min: 0, max: 100 },
   'modes.arcade.sceneSplit': { min: 30, max: 70 }, 'modes.arcade.titleArt': { enum: ['poster', 'both', 'fighter', 'none'] }, 'modes.arcade.posterAngle': { enum: ['slant', 'flat'] },
   'login.arena.cpuReveal': { enum: ['open', 'all'] }, // P1 vs CPU's poster before sign-in: profiles without a password, or every profile
-  'login.arena.timer': { min: 0, max: 99 }, // select timer in seconds (0 = none); counts down while nobody touches anything
   'login.arena.pinPad': { enum: ['keyboard', 'arcade'] },
   'login.arena.outro': { enum: ['none', 'vs', 'victory'] },
-  'login.arena.teamA': { maxLength: 24 },
   'login.arena.columns': { min: 2, max: 8 },
   'login.arena.badge': { maxLength: 6 },
   'logo.height': { min: 20, max: 120 },
@@ -271,7 +269,6 @@ function cleanCast(cast, problems) {
     if (!/^\d{1,9}$/.test(id) || !c || typeof c !== 'object' || Array.isArray(c)) { fail(problems, `login.arena.cast.${id}`, 'not a profile, ignored'); continue; }
     const o = {};
     if (typeof c.name === 'string') o.name = c.name.slice(0, 40);
-    if (typeof c.team === 'string' && c.team.trim()) o.team = c.team.trim().slice(0, 24); // Teams on the character select
     for (const k of CAST_PICS) {
       if (typeof c[k] !== 'string' || !c[k]) continue;
       if (PIC_URL.test(c[k].trim())) o[k] = c[k].trim(); else fail(problems, `login.arena.cast.${id}.${k}`, 'not a picture link, ignored');
@@ -370,6 +367,9 @@ function checkValue(path, value, def, problems, opts) {
   return { ok: false };
 }
 
+/** Settings HallFlix used to have: dropped from older looks without a word. */
+const RETIRED = new Set(['timer', 'teams', 'teamA', 'costumes', 'randomTile', 'lockedSlot'].map((k) => `login.arena.${k}`));
+
 function walk(obj, defaults, prefix, problems, opts, label = prefix) {
   const out = {};
   for (const [k, v] of Object.entries(obj)) {
@@ -377,6 +377,7 @@ function walk(obj, defaults, prefix, problems, opts, label = prefix) {
     const shown = label + k;
     if (k === '$schema' && !prefix) continue;
     if (!(k in defaults)) {
+      if (RETIRED.has(path)) continue;
       if (opts.unknown === 'keep') { out[k] = v; continue; }
       fail(problems, shown, 'not a theme setting, ignored');
       continue;

@@ -1,8 +1,9 @@
 // The title screen: like a video game's opening screen, shown before the sign-in page (Studio → Look and feel →
 // Sign-in page → Title screen). A background picture (or looping video), the logo and a blinking START button.
-// Pressing START (a click, a tap, or any key on a keyboard or TV remote) flashes the screen, plays the cinematic video
+// Pressing START itself (a click, a tap, or Enter/OK while it is highlighted; nothing else on the screen) flashes the screen, plays the cinematic video
 // if one was uploaded, then fades into the sign-in page. The sign-in music starts on the title screen and keeps playing
 // through the video and the sign-in page: it is the same song the whole way, never restarted.
+import { appsBox } from './getapps.js';
 import { $, esc, on, state, themeNow, logoUrl, tvSrc, warmPics } from './core.js';
 import { startLoginMusic, setMusicLevel } from './loginmusic.js';
 import * as feel from './feel.js';
@@ -103,10 +104,29 @@ export function showTitle({ done = () => {}, hold = false }) {
     <div class="ts-coin-line" aria-hidden="true" hidden>Insert coin</div><div class="ts-credits" aria-hidden="true" hidden>Credits <b>00</b></div>
     ${hold ? `<div class="ts-off" hidden>The title screen is switched off: visitors go straight to the sign-in page.</div>
       <div class="ts-tip">Drag the logo, START or the extra words to move them · click START to try it</div>` : ''}
+    ${appsBox()}
     <div class="ts-flash" aria-hidden="true"></div></div>`;
-  const el = $('.titlescreen'), btn = $('.ts-start', el);
+  const el = $('.titlescreen'), btn = $('.ts-start', el), box = $('.ga-box', el);
   el.classList.toggle('ts-hold', hold);
-  paint();
+  if (hold && box) box.inert = true;
+  /** Make room for the download box: it stands above the extra line, and START (with its coin line) moves up clear of it. */
+  const fit = () => {
+    if (!box || !el.isConnected) return;
+    const H = el.clientHeight, line = $('.ts-line', el), low = line.hidden ? null : line.getBoundingClientRect();
+    box.style.bottom = `${low && low.top > H * 0.75 ? H - low.top + 10 : Math.max(16, H * 0.045)}px`;
+    el.style.setProperty('--ts-lift', '0px'); el.style.setProperty('--ts-logo-lift', '0px');
+    const b = box.getBoundingClientRect(), s = btn.getBoundingClientRect(), coin = $('.ts-coin-line', el);
+    const end = coin.hidden ? s.bottom : coin.getBoundingClientRect().bottom;
+    const gap = H < 480 ? 10 : 18;
+    if (!(s.right > b.left && s.left < b.right && end > b.top - gap)) return;
+    const up = b.top - gap - end, logo = $('.ts-logo', el), l = logo.getBoundingClientRect();
+    el.style.setProperty('--ts-lift', `${up}px`);
+    // Where START has moved up into the logo, the logo moves up too (as far as the top of the screen).
+    const over = l.bottom + 8 - (s.top + up);
+    if (l.width && over > 0 && l.right > s.left && l.left < s.right) el.style.setProperty('--ts-logo-lift', `${-Math.min(over, Math.max(0, l.top - 8))}px`);
+  };
+  paint(); fit();
+  if (box && window.ResizeObserver) { const ro = new ResizeObserver(() => (el.isConnected ? fit() : ro.disconnect())); ro.observe(el); ro.observe(btn); ro.observe($('.ts-logo', el)); }
   startLoginMusic(themeNow(), { preview, auto: !!titleLook(themeNow()).autoMusic });
   // While the title screen is up, get what comes next: the cinematic starts downloading now, so START doesn't wait on a
   // black screen, and the sign-in page's character art is fetched and decoded, so it appears at once.
@@ -125,7 +145,7 @@ export function showTitle({ done = () => {}, hold = false }) {
   unwatch = on('look', () => {
     if (!$('.titlescreen')) { unwatch?.(); unwatch = null; return; }
     if (!hold && !titleLook().enabled) { leave(true); return; }
-    paint();
+    paint(); fit();
   });
 
   const leave = (now = false) => {
@@ -168,18 +188,17 @@ export function showTitle({ done = () => {}, hold = false }) {
     if (started || !$('.titlescreen')) return;
     // Back (Escape / Backspace) is left alone, so a TV's Back button still leaves the app; Tab still moves focus.
     if (['Escape', 'Backspace', 'Tab', 'GoBack', 'BrowserBack'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest?.('.music-btn')) return;
+    if (!['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.closest?.('.music-btn, .ga-dialog')) return;
+    // On one of the buttons, Enter presses it and the arrows move on to the next (nav.js). With nothing chosen, choose START.
+    if (e.target.closest?.('.titlescreen button')) return;
     e.preventDefault(); e.stopPropagation();
-    start();
+    btn.focus({ preventScroll: true });
   };
   addEventListener('keydown', onKey, true);
   let dragged = false;
   el.addEventListener('click', (e) => {
     if (dragged) { dragged = false; return; }
-    if (e.target.closest('.music-btn')) return;
-    // On the preview page only START itself starts it, so clicking around to place things doesn't.
-    if (hold && !e.target.closest('.ts-start')) return;
-    start();
+    if (e.target.closest('.ts-start')) start(); // only START opens HallFlix
   });
 
   // The preview page: drag the logo, START and the extra line. A press that doesn't move is still a click.

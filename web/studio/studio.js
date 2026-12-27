@@ -4,6 +4,7 @@ import * as tools from './tools.js';
 import { tvApp } from './tvapp.js';
 import { devicesPage, healthPage } from './system.js';
 import { galleryPage } from './gallery.js';
+import { picturesPage } from './pictures.js';
 import { NAV, PAGE_IDS, organize } from './organize.js';
 import { EVENTS, PACK_NAMES, playSound } from '/js/sounds.js';
 import { announce, CALL_NAMES } from '/js/fight.js';
@@ -381,18 +382,20 @@ let org = null, cur = { id: '', sub: '', main: null }, opened = 0, lastHash = ''
 function shell(profile) {
   root.innerHTML = String(html`<nav class="side"><div class="brand"><img src="/assets/logo.png" alt="HallFlix"><b>STUDIO</b></div>
     <div class="search"><input type="search" placeholder="Search settings" aria-label="Search every Studio setting" autocomplete="off" spellcheck="false"><kbd title="Press / to search">/</kbd><div class="sr" hidden></div></div>
-    ${NAV.map(([group, items]) => html`<div class="navgroup">${group ? html`<h4>${group}</h4>` : ''}${items.map(([h, name, opt]) => (opt?.card
-    ? html`<a class="nav" href="#${h}" data-page="${h}" data-jumpcard="${opt.card}">${name}</a>`
-    : html`<a class="nav" href="#${h}" data-nav="${h}">${name}</a>`))}</div>`)}
+    ${NAV.map(([group, items]) => html`<div class="navgroup">${group ? html`<h4>${group}</h4>` : ''}${items.map(([h, name, opt]) => (opt?.kids
+    ? html`<div class="navfam"><a class="nav" href="#${h}" data-fam>${name}</a><div class="navkids">${opt.kids.map(navLink)}</div></div>` : navLink([h, name, opt])))}</div>`)}
     <div class="grow"></div>
     <label class="advsw" title="Blur, shade, fine position nudges and custom CSS"><input type="checkbox" data-advsw ${document.body.classList.contains('adv-on') ? 'checked' : ''}><span>Show advanced settings</span></label>
     <a class="nav" href="/">← Back to HallFlix</a><div class="foot">Signed in as ${profile.name}</div></nav><main></main>`);
 }
-/** Light up the menu entry for this page (or this tab of it, when the menu has one). */
+const navLink = ([h, name, opt]) => (opt?.card ? html`<a class="nav" href="#${h}" data-page="${h}" data-jumpcard="${opt.card}">${name}</a>` : html`<a class="nav" href="#${h}" data-nav="${h}">${name}</a>`);
+/** Light up the menu entry for this page (or this tab of it, when the menu has one), and open its family. */
 function markNav() {
-  const h = location.hash.slice(1) || 'overview', id = h.split('/')[0];
-  const links = $$('.side a[data-nav]'), exact = links.find((a) => a.dataset.nav === h);
+  let h = location.hash.slice(1) || 'overview';
+  if (['look/signin', 'modes/arcade/signin'].includes(h)) h = 'signin'; // the same page, whichever way in
+  const id = h.split('/')[0], links = $$('.side a[data-nav]'), exact = links.find((a) => a.dataset.nav === h);
   for (const a of links) a.classList.toggle('on', exact ? a === exact : a.dataset.nav === id);
+  for (const f of $$('.side .navfam')) f.classList.toggle('open', !!$('a.on', f));
 }
 /** Change the hash without opening the page again (a tab inside a page). */
 function noteTab(hash) { history.replaceState(null, '', hash); lastHash = location.hash; markNav(); }
@@ -424,7 +427,8 @@ const head = (title, sub, tools = '') => html`<div class="head"><div><h1>${title
 
 const pages = {};
 // The tool pages live in tools.js and borrow these helpers.
-const kit = { head, dialog, confirmBox, fail, debounce, dates, readDate, niceDate, mins, browse, noteTab };
+const kit = { touch: () => org?.touch(), head, dialog, confirmBox, fail, debounce, dates, readDate, niceDate, mins, browse, noteTab };
+pages.pictures = (main) => picturesPage(main, kit);
 pages.artwork = (main, sub) => tools.artwork(main, kit, sub);
 pages.metadata = (main, sub) => tools.metadata(main, kit, sub);
 pages.guard = (main) => tools.guard(main, kit);
@@ -437,8 +441,8 @@ pages.tvapp = (main) => tvApp(main, { html, raw, api, toast, fail, merge, clone,
 // ---------- dashboard ----------
 // What needs a look first (each with a button to where it's fixed), then the libraries, the server, and shortcuts.
 const ATTN = { bad: ['bad', 'Fix'], warn: ['warn', 'Check'], info: ['', 'FYI'] };
-const SHORTCUTS = [['#libraries', '📁', 'Add or scan a library'], ['#look/signin', '🖼️', 'Change the sign-in page'], ['#modes/arcade', '🎮', 'Arcade mode and character select'], ['#seasons', '🎃', 'Plan a holiday look'],
-  ['#prerolls/clips', '🎬', 'Tag pre-roll clips'], ['#artwork/missing=poster', '🖼️', 'Fill in missing posters'], ['#profiles', '🙂', 'Add or change a profile']];
+const SHORTCUTS = [['#pictures', '🖼️', 'Change a picture or video'], ['#apps', '📺', 'Put HallFlix on a TV or phone'], ['#libraries', '📁', 'Add or scan a library'], ['#signin', '🎮', 'Change the sign-in screen'], ['#seasons', '🎃', 'Plan a holiday look'],
+  ['#prerolls/clips', '🎬', 'Tag pre-roll clips'], ['#artwork/missing=poster', '🎞️', 'Fill in missing posters'], ['#profiles', '🙂', 'Add or change a profile']];
 pages.overview = async (main, sub, opts = {}) => {
   let attn = null, wasRunning = false;
   const check = async () => { try { attn = await api('GET', '/api/studio/attention'); } catch (e) { attn = { items: [], error: e.message }; } };
@@ -897,6 +901,8 @@ const MODES = [['arcade', 'Arcade', 'Fighting-game HallFlix: stage select, fight
 const modeOn = (theme, id) => theme.modes?.[id]?.enabled === true;
 const A_ = (k) => `modes.arcade.${k}`;
 function modesView(theme, id, dev, ctx = {}) {
+  // The sign-in section is its own page in the menu, so it opens without the other sections' tabs in the way.
+  if (id === 'arcade' && ctx.section === 'signin') return html`<div class="tools arc-back"><a class="btn sm" href="#pictures">All pictures and videos</a><a class="btn sm" href="#modes/arcade">Other Arcade settings</a></div>${arcadeMode(theme, dev, ctx)}`;
   return html`<div class="tabs modepills" role="tablist" aria-label="Modes">${MODES.map(([k, name]) => html`<button role="tab" data-tab="mode-${k}" class="${id === k ? 'on' : ''}" aria-selected="${id === k}">${name}<span class="pill ${modeOn(theme, k) ? 'ok' : ''}">${modeOn(theme, k) ? 'On' : 'Off'}</span></button>`)}
       <a class="btn sm" href="#look">Back to Look and feel</a></div>
     <p class="muted small">Each mode restyles the whole site at once. Switch one on or off here, and fine-tune its parts below; your choices are kept while it’s off. More modes will appear here as pills.</p>
@@ -935,10 +941,10 @@ function arcadeMode(theme, dev, ctx = {}) {
       </select></label>`)}</div>` : ''}
     ${!dev ? libraries.map((l) => comicCard(l, libs[l.id] || {}, theme)) : ''}`,
     signin: () => html`<div class="card"><h2>Character select sign-in</h2>
-      <p class="muted small">The fighting-game way to pick a profile. Background, music and logo for the sign-in page stay in Appearance → Sign-in page, so they’re the same whichever style you use.</p>
+      <p class="muted small">The fighting-game way to pick a profile. The background, music, logo and what plays after signing in are further down; the pictures are all in <a href="#pictures">Pictures and videos</a> too.</p>
       ${choose(theme, 'login.style', 'Sign-in style', [['classic', 'Classic: a row of profile pictures'], ['arena', 'Character select: like a fighting game']])}
       ${part('signinStats', 'Main genre and win streak on profile cards', 'Shown under the name on the character select screen (needs Arcade mode on)')}
-      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button><button class="btn sm" data-gpt-preview="#/title">Preview title screen</button><a class="btn sm" href="#look/signin">Background, music and logo</a></div></div>${titleCard(theme)}${introCard(theme, people)}${arena ? arenaCards(theme, people) : html`<div class="card"><h2>Character select screen</h2><p class="muted small">Choose Character select above to set up the layouts, characters and extras.</p></div>`}`,
+      <div class="tools"><button class="btn sm" data-gpt-preview="#/signin">Preview sign-in</button><button class="btn sm" data-gpt-preview="#/title">Preview title screen</button></div></div>${titleCard(theme)}${arena ? html`${arenaCards(theme, people)}${signinBasics(theme, people)}` : html`<div class="card"><h2>Character select screen</h2><p class="muted small">Choose Character select above to set up the layouts, characters and extras. Classic’s own settings are on <a href="#look/signin">its page</a>.</p></div>`}`,
     watching: () => html`<div class="card"><h2>Title pages</h2><div class="gpt-parts">
       ${part('profile', 'Fighter profile', 'Stat bars (rating, how far you’ve got, length), Fight instead of Play, and episodes as a Move list stamped K.O.')}
       ${part('legend', 'Button prompts on TVs', 'OK, Back and Move list along the bottom, like a game’s controls')}</div>
@@ -1017,7 +1023,7 @@ function arcadeMode(theme, dev, ctx = {}) {
       ${part('shake', 'Screen shake', 'A small shake on hits, K.O.s and new challengers. Skipped for anyone who asks their device for less motion.')}</div></div>`,
   };
   return html`<div class="gpt-design mode-arcade ${on ? '' : 'mode-off'}">
-    <div class="tabs arc-secs" role="tablist" aria-label="Arcade sections">${ARCADE_SECTIONS.map(([k, name]) => html`<button role="tab" data-asec="${k}" class="${sec === k ? 'on' : ''}" aria-selected="${sec === k}">${name}</button>`)}</div>
+    ${sec === 'signin' ? '' : html`<div class="tabs arc-secs" role="tablist" aria-label="Arcade sections">${ARCADE_SECTIONS.map(([k, name]) => html`<button role="tab" data-asec="${k}" class="${sec === k ? 'on' : ''}" aria-selected="${sec === k}">${name}</button>`)}</div>`}
     ${sec === 'overview' ? '' : html`<p class="muted small arc-state">Arcade mode is <b>${on ? 'on' : 'off'}</b>.${on ? '' : ' Everything here is kept and comes back when you turn it on (in Overview).'}</p>`}
     ${SECTION[sec]()}
     ${dev ? html`<p class="muted small">You’re editing for ${dev === 'phone' ? 'phones' : 'TVs'}: anything you change here applies there only.</p>` : ''}
@@ -1139,13 +1145,6 @@ function arenaCards(theme, people) {
         <p class="muted small">In the roster layout the close-up is not shown: each tile shows the close-up (or the tile picture), so tall pictures fit best. On phones it lays out like Versus.</p>` : ''}</div>
     <div class="card"><h2>Extras</h2>
       <p class="muted small">These work with every layout and draw over the sign-in background without covering it.</p>
-      ${range(theme, 'login.arena.timer', 'Select timer (seconds, 0 = off)', 0, 99, 1, 0)}
-      <p class="muted small">The timer counts down while nobody touches anything, then picks the profile last used on that device and asks for its password.</p>
-      ${check(theme, 'login.arena.teams', 'Teams: group the tiles under team banners (set each character’s team below; Versus, Roster, 16-bit, P1 vs CPU, Dossier, License, and the layouts with a grid along the bottom)')}
-      ${A.teams ? text(theme, 'login.arena.teamA', 'Team for characters without one', 'Free agents') : ''}
-      ${check(theme, 'login.arena.costumes', 'Costumes: ◀ ▶ under the name recolours the chosen fighter (remembered on each device)')}
-      ${check(theme, 'login.arena.randomTile', 'Random select tile: a “?” that spins through the profiles and lands on one')}
-      ${check(theme, 'login.arena.lockedSlot', 'Locked slot: a “???” new-challenger tile')}
       ${check(theme, 'login.arena.homeStage', 'Home stage: show the library each profile watches most under its name')}
       ${choose(theme, 'login.arena.pinPad', 'Typing the PIN', [['keyboard', 'The usual password field'], ['arcade', 'Arcade buttons: round buttons, each digit lands as a hit (typing still works)']])}
       ${choose(theme, 'login.arena.outro', 'After signing in', [['none', 'Go straight in'], ['vs', 'VS loading screen: your fighter against what you’re picking up'], ['victory', 'Victory pose: your fighter, a flash and a win line']])}
@@ -1159,7 +1158,6 @@ function arenaCards(theme, people) {
       <p class="muted small">Each profile’s art. Open one to edit it; the preview jumps to that profile. Anything left empty falls back: the tile uses the close-up, then the profile picture; the close-up uses the full-length art, then the profile picture.</p>
       ${people.length ? people.map((p) => html`<details class="cast" data-cast="${p.id}" ${castOpen.has(String(p.id)) ? raw('open') : ''}><summary><b>${p.name}</b><span class="muted small">${has(p.id) ? `${has(p.id)} of 3 pictures` : 'No art yet'}</span></summary>
         ${text(theme, `${c(p.id)}.name`, 'Name on the plate', p.name)}${color(theme, `${c(p.id)}.accent`, 'Own neon colour (empty = the screen’s)')}
-        ${A.teams ? text(theme, `${c(p.id)}.team`, 'Team', A.teamA || 'Free agents') : ''}
         <h3 class="sub">Full-length art</h3>
         ${image(theme, `${c(p.id)}.full`, 'The whole character, standing (a transparent PNG cut-out looks best)')}
         ${range(theme, `${c(p.id)}.fullSize`, 'Size (%)', 30, 200, 1, 100)}${range(theme, `${c(p.id)}.fullOpacity`, 'Opacity (%), on top of the screen’s', 5, 100, 1, 100)}${range(theme, `${c(p.id)}.fullX`, 'Move left or right', -60, 60, 1, 0)}${range(theme, `${c(p.id)}.fullY`, 'Move up or down', -60, 60, 1, 0)}
@@ -1249,7 +1247,7 @@ const titleCard = (theme) => {
       ${image(theme, 'login.start.video', 'A short video that plays after START (MP4 or WebM; empty goes straight to sign-in)')}
       ${choose(theme, 'login.start.videoSound', 'Sound during the video', [['music', 'Keep the sign-in music playing (the video is silent)'], ['own', 'The video’s own sound (the music dips, then comes back)']])}
       ${choose(theme, 'login.start.when', 'When it shows', [['visit', 'Once each visit'], ['always', 'Every time the sign-in page opens']])}
-      <p class="muted small">START works with a click, a tap, or any button on a keyboard or TV remote (except Back). The video can be skipped with any button, a tap, or Skip.
+      <p class="muted small">HallFlix opens only when START itself is pressed: a click, a tap, or OK on a TV remote while START is highlighted. The download box is switched on or off under Get the apps. The video can be skipped with any button, a tap, or Skip.
         The sign-in music from the Music card starts here and carries on, without restarting, through the video and the sign-in page.
         A web browser may wait for the first tap before playing sound, so there the music begins when START is pressed; the Fire TV and phone apps play it straight away.
         For Fire TV, an H.264 MP4 at 1080p plays most smoothly.</p>
@@ -1265,14 +1263,18 @@ function signinCards(theme, people = []) {
     <p class="muted small">${arena ? 'The character select screen (layouts, characters, extras) and the PRESS START title screen are set up in HallFlix Modes → Arcade → Sign-in. This page keeps the background, music and logo.' : 'The PRESS START title screen and the character select are set up in HallFlix Modes → Arcade → Sign-in.'}
       ${theme.modes?.arcade?.enabled === true ? '' : ' They only show while Arcade mode is on; with it off, the sign-in page is Classic.'}</p>
     <div class="tools"><a class="btn sm" href="#modes/arcade/signin">Open Arcade → Sign-in</a></div></div>`;
-  if (arena) return html`${styleCard}
-    <div class="card"><h2>Background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
+  if (arena) return html`${styleCard}${signinBasics(theme, people)}`;
+  return classicCards(theme, people, styleCard, { x, y, split, L });
+}
+/** What the character select sign-in shares with every other: background, music, what plays after, intros and logo. */
+const signinBasics = (theme, people) => html`<div class="card"><h2>Sign-in background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
       ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
     ${musicCard(theme)}
     ${afterCard(theme)}
     ${introCard(theme, people)}
     <div class="card"><h2>Logo</h2>${choose(theme, 'login.logoPlace', 'Logo', [['hidden', 'Hidden'], ['corner', 'Top-left corner']])}
       ${range(theme, 'login.logoSize', 'Size (pixels tall)', 40, 340, 5)}${image(theme, 'login.logo', 'A different logo for this page (empty uses the site logo)')}</div>`;
+function classicCards(theme, people, styleCard, { x, y, split, L }) {
   return html`${styleCard}<div class="card"><h2>Layout</h2>${choose(theme, 'login.layout', 'Layout', [['floating', 'A box over the picture'], ['split', 'A side panel, with the picture beside it']])}
       ${split ? html`${choose(theme, 'login.side', 'Panel side', [['left', 'Left'], ['right', 'Right']])}${range(theme, 'login.sideWidth', 'Panel width (% of the screen)', 20, 70, 1, 33)}
         ${choose(theme, 'login.sidePicture', 'Picture', [['beside', 'Beside the panel'], ['behind', 'Full screen, behind the panel']])}
@@ -1314,6 +1316,11 @@ function signinCards(theme, people = []) {
 pages.modes = (main, sub = '', opts = {}) => {
   const [m, section = ''] = sub.split('/'); // "#modes/arcade/signin" opens Arcade's Sign-in section
   return pages.look(main, `mode-${MODES.some(([k]) => k === m) ? m : MODES[0][0]}`, { ...opts, section });
+};
+/** Sign-in and title screen: one way in. The character select has its page in Arcade; the classic one in Look and feel. */
+pages.signin = async (main, sub, opts = {}) => {
+  const { theme, defaults } = await api('GET', '/api/studio/look'), t = merge(clone(defaults), theme);
+  return t.login?.style === 'arena' && t.modes?.arcade?.enabled === true ? pages.modes(main, 'arcade/signin', opts) : pages.look(main, 'signin', opts);
 };
 pages.look = async (main, sub = '', opts = {}) => {
   main.className = 'split';
@@ -1362,12 +1369,22 @@ pages.look = async (main, sub = '', opts = {}) => {
   const DEV_NAMES = { phone: 'phones', tv: 'TVs' };
   // Is every "Fast on TVs" setting in the TV look?
   const fastOn = () => { const tv = theme.devices?.tv || {}; const has = (o, f) => Object.entries(f).every(([k, v]) => (v && typeof v === 'object' ? has(o?.[k] || {}, v) : o?.[k] === v)); return !!L.fastTv && has(tv, L.fastTv); };
+  // Extras that were off when the page opened are folded away at the end. Decided once, so nothing jumps while editing.
+  const unused = {};
+  const off = (k, isOff) => ((unused[k] ??= isOff) ? '1' : '');
+  const foldUnused = () => {
+    const list = $$('[data-unused="1"]', box); if (!list.length) return;
+    const d = document.createElement('details'); d.className = 'unused'; d.open = !!foldUnused.open;
+    d.innerHTML = String(html`<summary>Switched off <small>${list.map((x) => $('h2', x)?.textContent).join(', ')}</small></summary>`);
+    d.addEventListener('toggle', () => { foldUnused.open = d.open; });
+    $('.savebar', box).before(d); d.append(...list);
+  };
   const draw = () => {
     if (dev && tab.startsWith('lib-')) tab = 'theme'; // library looks are shared by every device
     const theme = view(); // what this device sees; edits go to editing()
     const lib = L.libraries.find((l) => `lib-${l.id}` === tab);
     const mode = tab.startsWith('mode-') ? tab.slice(5) : '';
-    box.innerHTML = String(html`${head(mode ? 'HallFlix Modes' : tab === 'signin' ? 'Sign-in page' : 'Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
+    box.innerHTML = String(html`${head(showsSignin() ? 'Sign-in and title screen' : mode ? 'HallFlix Modes' : 'Look and feel', 'Changes show in the preview straight away. Nothing goes live until you save.')}
       <div class="devsw"><span>Editing for</span><div class="tabs"><button data-dev="" class="${dev ? '' : 'on'}">Everywhere</button><button data-dev="phone" class="${dev === 'phone' ? 'on' : ''}">📱 Phones</button><button data-dev="tv" class="${dev === 'tv' ? 'on' : ''}">📺 TVs</button></div></div>
       ${dev ? html`<div class="card devnote"><h2>${dev === 'phone' ? 'Phone look' : 'TV look'}</h2>
         <p class="muted small">${dev === 'phone' ? 'Used by the HallFlix app on Android phones and tablets.' : 'Used by the Fire TV and Android TV apps, Roku and TV web browsers.'}
@@ -1378,7 +1395,7 @@ pages.look = async (main, sub = '', opts = {}) => {
         ${dev === 'tv' && L.fastTv ? html`<div class="fasttv"><button class="btn primary" data-fast-tv>⚡ Fast on TVs</button>
           <span class="muted small">${fastOn() ? 'On. ' : ''}Turns off what slows a Fire TV Stick most: see-through glass panels, blur, glow, the 3D tile movement, atmosphere, banner clips and motion, pop-up previews and moving backgrounds. Each one is marked below and can be put back on its own.</span></div>` : ''}
         <div class="tools"><span class="muted small" data-own-count>No settings set for ${DEV_NAMES[dev]} yet</span><button class="btn sm danger" data-dev-reset>Reset the ${dev === 'phone' ? 'phone' : 'TV'} look</button></div></div>` : ''}
-      ${mode ? modesView(theme, mode, dev, { section, people, libraries: L.libraries, libs }) : html`<div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button><button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>`}
+      ${mode ? modesView(theme, mode, dev, { section, people, libraries: L.libraries, libs }) : html`<div class="tabs"><button data-tab="theme" class="${tab === 'theme' ? 'on' : ''}">Whole app</button>${tab !== 'signin' && theme.login?.style === 'arena' ? '' : html`<button data-tab="signin" class="${tab === 'signin' ? 'on' : ''}">Sign-in page</button>`}${dev ? '' : L.libraries.map((l) => html`<button data-tab="lib-${l.id}" class="${tab === `lib-${l.id}` ? 'on' : ''}">${l.name}</button>`)}</div>`}
       ${mode ? '' : tab === 'signin' ? signinCards(theme, people) : lib ? html`<div class="card" data-form="lib"><h2>${lib.name} only</h2><p class="muted small">Leave anything empty to use the whole-app look.</p>
           ${image(libs[lib.id], 'background', 'Library page background (picture or video). The Home tile has its own setting below.')}${range(libs[lib.id], 'dim', 'Darken background', 0, 0.95, 0.05, theme.background.dim)}
           ${range(libs[lib.id], 'blur', 'Blur background', 0, 30, 1, theme.background.blur || 0)}${choose(libs[lib.id], 'shade', 'Shade', BG_SHADES, 'Same as whole app')}${choose(libs[lib.id], 'position', 'Keep in view', BG_PLACES, 'Same as whole app')}
@@ -1404,16 +1421,14 @@ pages.look = async (main, sub = '', opts = {}) => {
         <div class="card"><h2>Colours</h2>${color(theme, 'colors.bg', 'Background')}${color(theme, 'colors.surface', 'Panels')}${color(theme, 'colors.text', 'Text')}${color(theme, 'colors.muted', 'Quiet text')}${color(theme, 'colors.accent', 'Accent')}${color(theme, 'colors.accent2', 'Second accent')}</div>
         <div class="card"><h2>Type and shape</h2>${select(theme, 'interface', 'Interface style', L.options.interfaces)}${select(theme, 'fonts.display', 'Title font', L.options.fonts)}${select(theme, 'fonts.body', 'Reading font', L.options.fonts)}
           ${range(theme, 'radius', theme.interface === 'classic' ? 'Card corners' : 'Corner cut', 0, 28, 1)}${select(theme, 'cardShape', 'Card shape', L.options.cardShapes)}${range(theme, 'heroHeight', 'Banner height', 40, 100, 5)}</div>
-        <div class="card"><h2>Arcade</h2><p class="muted small">Everything fighting-game (Arcade mode, the fighting-game menus and Stage Select, frames, and the character select sign-in) is in one place: Appearance → HallFlix Modes → Arcade.</p>
-          <div class="tools"><a class="btn sm" href="#modes/arcade">Open Arcade</a><a class="btn sm" href="#modes/arcade/menus">Menus and Stage Select</a><a class="btn sm" href="#modes/arcade/signin">Character select sign-in</a></div></div>
         ${signatureControls(theme)}
         ${designsCard(theme)}
         ${lightCard(theme)}
-        <div class="card"><h2>Texture and effects</h2>${select(theme, 'texture', 'Texture', L.options.textures)}${select(theme, 'effect', 'Moving effect', L.options.effects)}${select(theme, 'effectDensity', 'How many', L.options.densities)}
+        <div class="card" data-unused="${off('effects', (theme.texture || 'none') === 'none' && (theme.effect || 'none') === 'none')}"><h2>Texture and effects</h2>${select(theme, 'texture', 'Texture', L.options.textures)}${select(theme, 'effect', 'Moving effect', L.options.effects)}${select(theme, 'effectDensity', 'How many', L.options.densities)}
           <p class="muted small">Viewers can switch moving effects off on their own device from their profile menu.</p></div>
         ${cssCard(theme, 'css', 'Laid over the whole app, the way Jellyfin themes work. Seasons can add their own on top.')}
         <div class="card"><h2>Backgrounds</h2>${image(theme, 'background.image', 'Home background picture or video')}${range(theme, 'background.dim', 'Darken', 0, 0.95, 0.05)}${range(theme, 'background.blur', 'Blur', 0, 30, 1)}${choose(theme, 'background.shade', 'Shade', BG_SHADES)}${choose(theme, 'background.position', 'Keep in view', BG_PLACES)}
-          <p class="muted small">The sign-in screen has its own background and layout: see the Sign-in page tab.</p></div>
+          <p class="muted small">The sign-in screen has its own background and layout: see <a href="#signin">Sign-in and title screen</a>. Every picture is also in <a href="#pictures">Pictures and videos</a>.</p></div>
         ${tilesCard(theme)}
         ${rowsCard(theme, '')}
         ${rankedCard(theme, L.options.fonts || [])}
@@ -1447,15 +1462,16 @@ pages.look = async (main, sub = '', opts = {}) => {
           ${check(theme, 'tv.tileVideos', 'Videos on library tiles')}
           ${check(theme, 'tv.stills', 'Show background videos and GIFs (sign-in page included) as still pictures (fastest)')}
           <p class="muted small">Banner clips on TVs are under Motion (“Play clips on TVs too”). The TV picks up changes the next time HallFlix opens on it.</p></div>`}
-        ${dev ? '' : html`${soundsCard(theme)}
+        ${dev ? '' : html`<div data-unused="${off('sounds', (theme.sounds || 'off') === 'off')}">${soundsCard(theme)}</div>
         ${identCard(theme, L.libraries)}
-        <div class="card"><h2>Evening look</h2>${check(theme, 'night.enabled', 'Switch to a second look in the evening')}
+        <div class="card" data-unused="${off('night', !theme.night?.enabled)}"><h2>Evening look</h2>${check(theme, 'night.enabled', 'Switch to a second look in the evening')}
           <label class="f"><span>From</span><input type="time" data-path="night.from" value="${theme.night?.from || '20:00'}"></label>
           <label class="f"><span>Until</span><input type="time" data-path="night.to" value="${theme.night?.to || '06:00'}"></label>
           <label class="f"><span>Look</span><select data-path="night.preset"><option value="">Choose a look</option>${L.presets.map((p) => html`<option value="${p.id}" ${theme.night?.preset === p.id ? 'selected' : ''}>${p.name}</option>`)}</select></label>
           <p class="muted small">Each device goes by its own clock. A running season takes priority.</p></div>`}
         <div class="card"><h2>Name and logo</h2>${text(theme, 'siteName', 'Site name')}${image(theme, 'logo.image', 'Logo (empty uses the HallFlix neon logo)')}${range(theme, 'logo.height', 'Logo size', 20, 120, 2)}${image(theme, 'logo.favicon', 'Browser tab icon (a small square picture; empty uses the HallFlix crown)')}</div></div>`}
       <div class="savebar"><button class="btn primary" data-save ${dirty ? '' : 'disabled'}>Save and go live</button><button class="btn" data-undo ${dirty ? '' : 'disabled'}>Undo changes</button></div>`);
+    foldUnused();
     markOwn();
     for (const pv of $$('[data-intro]', box)) {
       const v = $('video', pv);
@@ -2706,6 +2722,30 @@ pages.plugins = async (main) => {
   await draw();
 };
 
+// ---------- get the apps ----------
+pages.apps = async (main) => {
+  const [s, H, v] = await Promise.all([api('GET', '/api/studio/settings'), api('GET', '/api/studio/home'), api('GET', '/api/app/latest').catch(() => null)]);
+  const link = `${location.host}/get/android`;
+  main.innerHTML = String(html`${head('Get the apps', 'Put HallFlix on a Fire TV, a phone or a Roku.')}
+    <div class="card"><h2>Download ${v?.versionName ? html`<span class="pill">Newest: ${v.versionName}</span>` : ''}</h2>
+      <div class="row"><div class="grow"><b>Fire TV and Android TV</b><span>Install the Downloader app from the Appstore, open it, and type <code>${link}</code></span></div><button class="btn sm" data-copylink>Copy address</button></div>
+      <div class="row"><div class="grow"><b>Android phone or tablet</b><span>Open <code>${link}</code> in the phone’s browser, or download the file here.</span></div><a class="btn sm primary" href="/get/android">Download APK</a></div>
+      <div class="row"><div class="grow"><b>Roku</b><span>Download the channel on a computer, then upload it on your Roku's Developer Settings page. The install guide has the steps.</span></div><a class="btn sm" href="/get/roku">Download channel</a></div></div>
+    <div class="card"><h2>On the website</h2>${[['title', 'appsTitle', 'Download box on the title screen'], ['signin', 'appsSignin', 'Download buttons on the sign-in screen'], ['home', 'apps', 'Download card on Home']].map(([w, k, t]) => html`<label class="check"><input type="checkbox" data-homeapps="${w}" ${H[k] ? 'checked' : ''}> ${t}</label>`)}
+      <p class="muted small">Fire TV, Android and Roku buttons. None of them show inside the apps. The card on Home also stays off TVs, and anyone can close it (it stays in their profile menu).</p></div>
+    <div class="card" data-appset><h2>How the apps connect</h2>
+      ${choose(s, 'mobileQuality', 'Quality on mobile data (phones and tablets; Wi-Fi is not limited)', [['0', 'No limit'], ['1080', '1080p'], ['720', '720p (saves data)'], ['480', '480p (saves more data)'], ['360', '360p (least data)']])}
+      <p class="muted small">Films that are bigger are converted down while a phone is on mobile data. Anyone can still pick a higher quality from the player's quality button.</p>
+      ${text(s, 'directUrl', 'Home address (Tailscale)', 'http://100.117.23.98:8780')}
+      <p class="muted small">When a phone or Fire TV can reach this address, the app uses it instead of ${location.host}: video comes straight from the server, which is much faster. When it can't (Tailscale off, or away without it), the app quietly uses ${location.host}. Leave it empty to turn this off.</p>
+    </div>`);
+  $('[data-copylink]', main).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Copied'); } catch { toast(link, 5000); } };
+  for (const box of $$('[data-homeapps]', main)) box.onchange = async () => { try { await api('PUT', '/api/studio/home/apps', { where: box.dataset.homeapps, on: box.checked }); toast(box.checked ? 'Showing on the website' : 'Hidden from the website'); } catch (err) { box.checked = !box.checked; fail(err); } };
+  // Waits for a pause in typing, so a half-typed home address isn't saved.
+  let wait;
+  bind($('[data-appset]', main), s, () => { clearTimeout(wait); wait = setTimeout(async () => { try { const r = await api('PUT', '/api/studio/settings', { mobileQuality: s.mobileQuality, directUrl: s.directUrl ?? '' }); toast(r.ok === false ? r.error : 'Saved', r.ok === false ? 4000 : 1200); } catch (e) { fail(e); } }, 800); });
+};
+
 // ---------- settings ----------
 pages.settings = async (main) => {
   const s = await api('GET', '/api/studio/settings');
@@ -2713,13 +2753,6 @@ pages.settings = async (main) => {
     <div class="card"><h2>TMDb key</h2><p class="muted">HallFlix uses TMDb for posters, backdrops, cast and descriptions. The key is stored only in your HallFlix database.</p>
       <div class="f" style="margin-top:12px"><span>Key or read token</span><span class="imgrow"><input type="password" data-key value="${s.tmdbKey}" autocomplete="off" placeholder="Paste your TMDb API key"><button class="btn primary" data-savekey>Save and test</button></span></div>
       <p class="small" data-keymsg>${s.hasTmdb ? raw('<span class="pill ok">Connected</span>') : raw('<span class="pill bad">No key yet</span>')}</p></div>
-    <div class="card"><h2>Apps</h2><p class="muted">The HallFlix apps use this server, its look and its pre-rolls. New builds appear here after every update.</p>
-      <div class="row"><div class="grow"><b>Fire TV, Android TV and Android phones</b><span>On a Fire TV, type <code>${location.origin}/get/android</code> into the Downloader app. On a phone, open that address in the browser.</span></div><a class="btn sm" href="/get/android">Download APK</a></div>
-      ${choose(s, 'mobileQuality', 'Quality on mobile data (phones and tablets; Wi-Fi is not limited)', [['0', 'No limit'], ['1080', '1080p'], ['720', '720p (saves data)'], ['480', '480p (saves more data)'], ['360', '360p (least data)']])}
-      <p class="muted small">Films that are bigger are converted down while a phone is on mobile data. Anyone can still pick a higher quality from the player's quality button.</p>
-      ${text(s, 'directUrl', 'Home address (Tailscale)', 'http://100.117.23.98:8780')}
-      <p class="muted small">When a phone or Fire TV can reach this address, the app uses it instead of ${location.host}: video comes straight from the server, which is much faster. When it can't (Tailscale off, or away without it), the app quietly uses ${location.host}. Leave it empty to turn this off.</p>
-      <div class="row"><div class="grow"><b>Roku</b><span>Download the channel on a computer, then upload it on your Roku's Developer Settings page. The install guide has the steps.</span></div><a class="btn sm" href="/get/roku">Download channel</a></div></div>
     <div class="card"><h2>Sign-in screen</h2>${check(s, 'showProfilesOnLogin', 'Show the “Who’s watching?” profile picker (off asks for a name instead)')}</div>`);
   $('[data-key]', main).onfocus = (e) => { if (e.target.value.includes('…')) e.target.value = ''; };
   $('[data-savekey]', main).onclick = async () => {
@@ -2729,10 +2762,9 @@ pages.settings = async (main) => {
       msg.innerHTML = r.ok ? '<span class="pill ok">Connected</span> Scanning your libraries for details now.' : `<span class="pill bad">Not accepted</span> ${String(r.error || '').replace(/[<>&]/g, '')}`;
     } catch (e) { fail(e); }
   };
-  // Waits for a pause in typing, so a half-typed home address isn't saved.
   let wait;
   bind(main, s, () => { clearTimeout(wait); wait = setTimeout(save, 800); });
-  const save = async () => { try { const r = await api('PUT', '/api/studio/settings', { showProfilesOnLogin: s.showProfilesOnLogin, mobileQuality: s.mobileQuality, directUrl: s.directUrl ?? '' }); toast(r.ok === false ? r.error : 'Saved', r.ok === false ? 4000 : 1200); } catch (e) { fail(e); } };
+  const save = async () => { try { const r = await api('PUT', '/api/studio/settings', { showProfilesOnLogin: s.showProfilesOnLogin }); toast(r.ok === false ? r.error : 'Saved', r.ok === false ? 4000 : 1200); } catch (e) { fail(e); } };
 };
 
 // ---------- start ----------

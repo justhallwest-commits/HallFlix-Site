@@ -25,6 +25,7 @@ import * as tmdb from './tmdb.js';
 import * as guard from './guard.js';
 import * as access from './access.js';
 import * as hours from './hours.js';
+import * as uploads from './uploads.js';
 import * as meta from './meta.js';
 import * as art from './art.js';
 import * as prerollsMod from './prerolls.js';
@@ -75,6 +76,8 @@ r.get('/api/boot', async (ctx) => {
     const tok = auth.tokenFrom(ctx);
     if (tok && (await q1('update sessions set welcome = false where token = $1 and welcome returning 1', [tok]))) out.welcome = 'signin';
   }
+  const offer = await getSetting('home', {});
+  out.apps = { title: offer.appsTitle !== false, signin: offer.appsSignin !== false }; // the download buttons on those screens
   out.tvIdents = ident.tvCopies(lk); // TV-safe copies of the welcome ident (see ident.js)
   // The HallFlix Mode that is on, described for the TV app's own movie and TV screens (null: the standard look).
   if (profile) out.tvStyle = tvStyle(lk.devices?.tv?.theme || lk.theme, { profileId: profile.id });
@@ -155,6 +158,7 @@ meta.routes(r);
 guard.routes(r);
 access.routes(r);
 hours.routes(r);
+uploads.routes(r);
 art.routes(r);
 prerollsMod.routes(r);
 profilesMod.routes(r);

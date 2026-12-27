@@ -779,3 +779,38 @@ a.stat { color: inherit; }
 .hf-letter { display: inline-grid; place-items: center; min-width: 1.7em; padding: 0 .35em; font: italic 900 24px/1.3 system-ui, sans-serif; color: #120921; background: #9a90bd; transform: skewX(-10deg); border-radius: 4px; }
 .hf-letter.t-S { background: linear-gradient(135deg,#ffe14d,#ff9a3d); box-shadow: 0 0 10px #ffc85799; } .hf-letter.t-A { background: #ff2bd6; color: #fff; }
 .hf-letter.t-B { background: #22d3ee; } .hf-letter.t-C { background: #3ee27a; } .hf-letter.t-D { background: #6d6390; color: #fff; } .hf-letter.t-F { background: #4a1020; color: #ff8a8a; box-shadow: inset 0 0 0 1px #ff5a5a88; }
+
+/* The menu's sub-pages: shown under their entry while one of them is open. */
+.navkids { display: none; flex-direction: column; gap: 1px; margin: 1px 0 4px 18px; padding-left: 6px; border-left: 1px solid var(--line); }
+.navfam.open .navkids { display: flex; }
+.navfam.open > a.nav { color: var(--text); }
+.side .navkids a.nav { padding: 6px 10px; font-size: 13.5px; }
+
+/* Pictures and videos */
+.mp-tabs { flex-wrap: wrap; }
+.mp-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mp-h h2 { margin: 0; } .mp-h + .muted { margin-top: 4px; }
+.mp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 12px; margin-top: 12px; }
+.mp-card { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
+.mp-card.changed { border-color: var(--cyan); }
+.mp-pic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/10; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; color: var(--muted);
+  background: repeating-conic-gradient(#1b1930 0 25%, #141226 0 50%) 0 0 / 18px 18px; }
+.mp-pic:focus-visible, .mp-up:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.mp-pic img, .mp-pic video, .mp-up img, .mp-up video, .mp-big img, .mp-big video { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.mp-pic img.fit, .mp-up img, .mp-big img, .mp-big video { object-fit: contain; }
+.mp-none { font-size: 13px; }
+.mp-vid { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,0.72); color: #fff; font: 600 11px/1.4 'Inter', system-ui, sans-serif; }
+.mp-t { display: grid; gap: 3px; justify-items: start; flex: 1; align-content: start; } .mp-t small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.mp-t .pill { white-space: normal; }
+.mp-b { display: flex; gap: 6px; } .mp-b .btn:first-child { flex: 1; }
+.mp-ups { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin: 12px 0; }
+.mp-ups.pickable { max-height: 42vh; overflow-y: auto; padding: 3px; }
+.mp-up { position: relative; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; cursor: pointer; font: inherit; }
+.mp-up img, .mp-up video { height: 76px; border-radius: 6px; } .mp-up small { display: block; margin-top: 4px; color: var(--muted); font-size: 11.5px; } .mp-up .mp-vid { bottom: 28px; left: 9px; }
+.mp-up:hover, .mp-up.on { border-color: var(--cyan); }
+.mp-big { height: 190px; margin-bottom: 14px; position: relative; }
+#mp-signin details summary { margin-top: 14px; cursor: pointer; color: var(--muted); }
+/* Look and feel: extras that are switched off, folded away at the end. */
+.unused > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; } .unused > summary small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+@media (max-width: 560px) { .mp-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .mp-card { padding: 6px; } }
+.arc-back { margin-bottom: 14px; }

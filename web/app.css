@@ -2711,3 +2711,46 @@ body.tabbar-on:not(.tv) #toasts { bottom: calc(86px + env(safe-area-inset-bottom
   .bulbs::before, .bulbs::after, .hero.marquee .mq-bulbs::before, .hero.marquee .mq-bulbs::after, body.hall-marquee .lib-title::before, body.hall-marquee .lib-title::after, .now-showing i, body.hall-crt .lib-title h1 { animation: none; }
   .door-leaf, .door, .vhs, .rs-tile { transition: none; }
 }
+
+/* "Get the app" on Home (getapps.js) */
+.getapps { margin: 0 var(--pad) 22px; padding: 16px 18px 18px; border: 1px solid rgba(var(--accent-rgb), 0.35); border-radius: var(--radius, 14px); background: linear-gradient(100deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent2-rgb), 0.1)), var(--surface); }
+.ga-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ga-h h2 { margin: 0; font-size: 20px; }
+.ga-x { width: 40px; height: 40px; border: 0; background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.ga-x:hover, .ga-x:focus-visible { color: var(--text); }
+.ga-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.ga-get { display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin: 0; white-space: nowrap; }
+.ga-get svg { width: 20px; height: 20px; flex: none; }
+.ga-get:focus-visible { background: var(--accent); color: var(--on-accent, #06121a); outline: none; }
+
+/* The title screen: START as a button of its own, and the download box under it. */
+.titlescreen { cursor: default; }
+.titlescreen .ts-start, .titlescreen .ts-start:hover, .titlescreen .ts-start:focus, .titlescreen .ts-start:focus-visible { margin-top: var(--ts-lift, 0px); padding: 0.42em 1.05em; border: 2px solid color-mix(in srgb, var(--ts-color, var(--accent)) 50%, transparent); border-radius: 12px; background: rgba(0,0,0,0.42); }
+.titlescreen .ts-start:hover, .titlescreen .ts-start:focus { border-color: var(--ts-color, var(--accent)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ts-color, var(--accent)) 30%, transparent), 0 0 34px color-mix(in srgb, var(--ts-color, var(--accent)) 45%, transparent); }
+.titlescreen .ts-start::before, .titlescreen .ts-start::after { display: none; }
+.ts-coin-line { margin-top: calc(var(--ts-lift, 0px) + 1.4vh); }
+.ga-box { position: absolute; left: 50%; translate: -50% 0; bottom: 4.5vh; z-index: 2; box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); padding: 13px 18px 17px; border: 1px solid rgba(var(--accent-rgb), 0.35); border-radius: 14px; background: rgba(10,8,24,0.82); color: #fff; text-align: center; }
+.ga-box p { margin: 0 0 10px; font-size: 15px; opacity: 0.85; }
+.ga-box .ga-row { flex-wrap: nowrap; }
+.ga-box .ga-get { min-width: 136px; min-height: 48px; font-size: 16px; }
+.titlescreen.ts-pressed .ga-box { pointer-events: none; }
+.titlescreen .ts-start span { text-indent: 0; }
+.titlescreen .ts-logo { margin-top: var(--ts-logo-lift, 0px); }
+body.tv .ga-box p { font-size: 20px; } body.tv .ga-box .ga-get { min-width: 180px; min-height: 60px; font-size: 21px; }
+body.tv .ga-top .ga-get { font-size: 16px; }
+@media (max-height: 480px) { .ga-box { padding: 8px; } .ga-box p { display: none; } .ga-box .ga-get { min-height: 42px; } }
+@media (max-width: 560px) { .ga-box { width: calc(100vw - 48px); } .ga-box .ga-row { flex-direction: column; gap: 9px; } .ga-box .ga-get { width: 100%; } }
+
+/* The sign-in screens: the same buttons at the top left; on character select, inside the title bar or in a strip above it. */
+.ga-top { position: absolute; z-index: 8; top: max(16px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); display: flex; gap: 7px; }
+.ga-top .ga-get { min-height: 36px; padding: 6px 13px; font-size: 14px; }
+.ga-top .ga-get svg { width: 16px; height: 16px; }
+@media (max-width: 760px) { .login.signin:has(> .ga-top) { padding-top: 76px; } }
+.login.arena > .ga-top { position: absolute; left: calc(3.2vw + 26px); top: calc(clamp(8px, 1.6vh, 22px) + clamp(46px, 8.5vh, 86px) / 2); translate: 0 -50%; }
+.login.arena.ga-strip { padding-top: 62px; }
+.login.arena.ga-strip > .ga-top { left: 14px; top: 12px; translate: none; }
+.login.arena.ga-strip ~ .music-btn .mt, body:has(.login.arena.ga-strip) .music-btn .mt { display: none; }
+body.ar-outro-on .ga-top { visibility: hidden; }
+.ga-dialog { width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; margin: auto; padding: 22px 24px 24px; border: 1px solid var(--accent); border-radius: var(--radius, 14px); background: var(--surface); color: var(--text); }
+.ga-dialog h2 { margin: 0 0 8px; font-size: 21px; } .ga-dialog p { margin: 0 0 18px; font-size: 16.5px; line-height: 1.5; }
+.ga-dialog::backdrop { background: rgba(0,0,0,0.72); }

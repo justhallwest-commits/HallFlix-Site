@@ -11,9 +11,8 @@
 // turns over), pixel (16-bit grid and a flight to the home stage), eyes, jumbo, intro, hud, cabinet and reveal.
 // New: tag (a team with assists), tower (a storey each), bracket (a tournament), cabs (a row of arcade cabinets), holo
 // (hologram pods), bounty (wanted posters) and hivecard (Honeycomb license: the full art, the license, and hex tiles under it).
-// Extras: select timer, teams, costumes, a random-select tile, a locked "new challenger" slot, the home stage,
-// an arcade PIN pad, and a moment after signing in (a VS loading screen or a victory pose).
-import { $, $$, html, raw, api, toast } from './core.js';
+// Extras: the home stage, an arcade PIN pad, and a moment after signing in (a VS loading screen or a victory pose).
+import { $, $$, html, raw, api } from './core.js';
 import { announce } from './fight.js';
 import * as feel from './feel.js';
 
@@ -42,9 +41,7 @@ export const licOf = (A) => ({ ...LIC_DEFAULT, ...(A.lic && typeof A.lic === 'ob
 export const cardLooks = (A) => raw(`data-file="${encodeURIComponent(fileOf(A).look)}" data-lic="${encodeURIComponent(licOf(A).look)}" data-lic-photo="${licOf(A).photoSide === 'right' ? 'right' : 'left'}"`);
 /** Layouts built around a set piece (a comic or magazine cover) with a place for the full art. */
 export const SETS = new Set(['comic', 'magazine', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet']);
-/** Layouts where the tiles are a plain grid or row, so teams can group them. */
-const TEAMS = new Set(['versus', 'roster', 'cpu', 'dossier', 'license', 'comic', 'magazine', 'pixel', 'eyes', 'jumbo', 'intro', 'hud', 'cabinet', 'reveal']);
-export const teamsOn = (A, layout, roster) => A.teams === true && TEAMS.has(layout) && !(layout === 'versus' && roster);
+
 
 // A fighting style from the main genre: "Thriller assassin", "Comedy trickster".
 const STYLE = { Action: 'grappler', Adventure: 'explorer', Animation: 'rushdown', Comedy: 'trickster', Crime: 'enforcer', Documentary: 'tactician',
@@ -75,18 +72,11 @@ export function tileFigure(p, a, layout, i = 0, count = 1) {
       <em>Press again to play</em></span>` : ''}`;
 }
 
-/** The random-select and locked tiles, after the profiles. */
-export function extraTiles(A) {
-  const one = (x, label, aria) => html`<button class="ar-tile ar-extra" type="button" data-x="${x}" aria-label="${aria}"><span class="ar-tile-in"><b class="ar-x">${label}</b></span><span class="hf-edge" aria-hidden="true"></span></button>`;
-  return html`${A.randomTile ? one('random', '?', 'Random select') : ''}${A.lockedSlot ? one('locked', '???', 'New challenger') : ''}`;
-}
-
-/** Extra pieces inside the name card: the stats line or file, the license, the home stage, the costume switch, the stamp. */
+/** Extra pieces inside the name card: the stats line or file, the license, the home stage, the stamp. */
 export function cardExtras(A, layout) {
   const F = fileOf(A);
   return html`<div class="ar-meta" hidden></div>${LICENSES.has(layout) ? html`<div class="ar-lic-wrap">${license(licOf(A))}</div>` : ''}<p class="ar-stage" hidden></p>
-    ${A.costumes ? html`<div class="ar-costume"><button type="button" data-costume="-1" aria-label="Previous costume">◀</button><span><small>Costume</small><b></b></span><button type="button" data-costume="1" aria-label="Next costume">▶</button></div>` : ''}
-    ${FILES.has(layout) && F.stamp && F.stampText ? html`<span class="ar-stamp" aria-hidden="true">${F.stampText}</span>` : ''}<p class="ar-call" aria-live="polite"></p>`;
+    ${FILES.has(layout) && F.stamp && F.stampText ? html`<span class="ar-stamp" aria-hidden="true">${F.stampText}</span>` : ''}`;
 }
 
 // ---------- set pieces ----------
@@ -154,10 +144,9 @@ export function revealFx(el) {
 }
 
 
-/** Extra pieces on the screen: the set piece, the timer, and P1 vs CPU's health bars and opponent. */
+/** Extra pieces on the screen: the set piece, and P1 vs CPU's health bars and opponent. */
 export function shellExtras(A, layout) {
   return html`${SETS.has(layout) ? html`<div class="ar-set ar-set-${layout}">${SET_HTML[layout]()}</div>` : ''}${layout === 'reveal' ? html`<i class="ar-flash" aria-hidden="true"></i>` : ''}${layout === 'bracket' ? raw('<div class="ar-bracket" aria-hidden="true"><b>Grand final</b></div>') : ''}
-    ${A.timer > 0 ? html`<div class="ar-timer" role="timer" aria-label="Select timer"><small>Time</small><b>${String(A.timer).padStart(2, '0')}</b></div>` : ''}
     ${layout === 'cpu' ? html`<div class="ar-hp" aria-hidden="true"><b>P1</b><i class="l"><i></i></i><span>99</span><i class="r"><i></i></i><b>CPU</b></div>
       <div class="ar-vs" aria-hidden="true">VS</div><section class="ar-cpu" aria-live="polite"><div class="ar-cpu-art"></div><small></small><b></b></section>` : ''}
     ${layout === 'hive' ? html`<div class="ar-p2" aria-hidden="true">${FIGURE_SVG}<small>P2</small><b>Press start<br>to join</b></div>` : ''}
@@ -308,73 +297,7 @@ export function fillInfo(el, p, A, layout) {
   }
 }
 
-// ---------- costumes ----------
-export const COSTUMES = [['Default', ''], ['Ice', 'hue-rotate(170deg) saturate(1.15)'], ['Gold', 'sepia(.55) saturate(1.8) hue-rotate(-12deg)'],
-  ['Rage', 'hue-rotate(-70deg) saturate(1.5)'], ['Shadow', 'grayscale(1) brightness(.78) contrast(1.25)']];
-const COSTUME_COLOUR = ['', '#22d3ee', '#ffc857', '#ff3b3b', '#9ca3af'];
-const COSTUME_KEY = 'hf_costume';
-const costumes = () => { try { return JSON.parse(localStorage.getItem(COSTUME_KEY) || '{}') || {}; } catch { return {}; } };
-export const costumeOf = (pid) => Math.abs(+costumes()[pid] || 0) % COSTUMES.length;
-export function stepCostume(pid, by) {
-  const all = costumes(); all[pid] = (costumeOf(pid) + by + COSTUMES.length) % COSTUMES.length;
-  try { localStorage.setItem(COSTUME_KEY, JSON.stringify(all)); } catch { /* private mode */ }
-}
-/** Colour the chosen profile's art and frame in its costume (remembered on this device). */
-export function applyCostume(el, pid, A) {
-  if (!A.costumes) { delete el.dataset.costume; return; }
-  const n = costumeOf(pid);
-  el.dataset.costume = String(n);
-  el.style.setProperty('--ar-costume', COSTUMES[n][1] || 'none');
-  if (COSTUME_COLOUR[n]) el.style.setProperty('--ar-own', COSTUME_COLOUR[n]);
-  const b = $('.ar-costume b', el); if (b) b.textContent = `${n + 1} / ${COSTUMES.length} · ${COSTUMES[n][0]}`;
-}
-
-/** Flash a short call in the name card ("Random select!"). */
-export function call(el, text) {
-  const c = $('.ar-call', el); if (!c) return;
-  c.textContent = text; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
-  clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('on'), 1800);
-}
-
 // ---------- extras ----------
-/** The select timer: counts down while nobody touches anything; at zero it picks the profile last used here. */
-export function selectTimer(el, secs, { alive, zero }) {
-  const box = $('.ar-timer', el); if (!box) return null;
-  let left = secs;
-  const paint = () => { $('b', box).textContent = String(left).padStart(2, '0'); box.classList.toggle('low', left <= 5); };
-  const reset = () => { left = secs; paint(); };
-  const evs = ['keydown', 'pointerdown', 'wheel', 'touchstart'];
-  const stop = () => { clearInterval(t); for (const e of evs) removeEventListener(e, reset, true); };
-  const t = setInterval(() => {
-    if (!alive()) { stop(); return; }
-    if (left > 0) { left -= 1; paint(); if (!left) zero(); }
-  }, 1000);
-  for (const e of evs) addEventListener(e, reset, true);
-  paint();
-  return { reset, stop };
-}
-
-/** Random select: run along the profiles, slowing down, and land on one. */
-export function spin(count, from, select, done) {
-  if (!count) return;
-  const steps = Math.max(8, count * 2) + Math.floor(Math.random() * count); // about a second and a half in all
-  let i = from, n = 0;
-  const go = () => {
-    i = (i + 1) % count; n += 1;
-    select(i);
-    if (n < steps) setTimeout(go, 40 + n * n * 0.6);
-    else { feel.sound('select'); announce('random'); done(i); }
-  };
-  go();
-}
-
-/** The locked slot: a new challenger, not here yet. */
-export function lockedSlot(el) {
-  call(el, 'Here comes a new challenger!');
-  toast('Here comes a new challenger! An admin can add a profile in Studio → Profiles.');
-  feel.sound('back');
-}
-
 /** The arcade PIN pad: round buttons that type into the password field, with each digit landing as a hit. */
 export function padHtml() {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
