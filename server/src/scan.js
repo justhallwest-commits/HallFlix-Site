@@ -336,7 +336,20 @@ async function scanClips(lib) {
   const files = await ownedElsewhere(lib, await walk(lib.path, [], lib));
   const existing = new Map((await q(`select id, path, size, mtime from items where library_id=$1 and kind='clip'`, [lib.id])).map((r) => [r.path, r]));
   const present = new Set(files.map((f) => f.path));
-  const gone = [...existing.values()].filter((r) => !present.has(r.path)).map((r) => r.id);
+  // A clip moved to another folder (that's how folder tags are given) or renamed is still the same clip: it keeps its
+  // tags, its credit, the rules that picked it and its history.
+  const lost = [...existing.values()].filter((r) => !present.has(r.path));
+  for (const f of files) {
+    if (existing.has(f.path)) continue;
+    const same = lost.filter((r) => +r.size === +f.size && (path.basename(r.path) === path.basename(f.path) || +r.mtime === +f.mtime));
+    if (same.length !== 1) continue; // none, or can't tell which
+    const title = names.clipTitle(f.path);
+    const renamed = path.basename(same[0].path) !== path.basename(f.path);
+    if (!(await q1(`update items set path=$1 ${renamed ? ', title=$3, sort_title=$4' : ''} where id=$2 and not exists (select 1 from items x where x.path=$1) returning id`, renamed ? [f.path, same[0].id, title, names.sortTitle(title)] : [f.path, same[0].id]))) continue;
+    lost.splice(lost.indexOf(same[0]), 1);
+    existing.set(f.path, { ...same[0], path: f.path });
+  }
+  const gone = lost.map((r) => r.id);
   if (gone.length && (files.length || !(await rootMissing(lib.path)))) await q('delete from items where id = any($1)', [gone]);
   const todo = files.filter((f) => { const e = existing.get(f.path); return !e || e.size !== f.size || e.mtime !== f.mtime; });
   Object.assign(status, { phase: 'Adding pre-roll clips', total: todo.length, done: 0 });

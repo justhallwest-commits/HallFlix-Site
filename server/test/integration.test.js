@@ -565,6 +565,33 @@ test('even volume: pre-rolls come turned down to the level of the title after th
   assert.equal((await hf.api('GET', '/api/studio/prerolls')).settings.evenVolume, false);
 });
 
+test('pre-roll credits: shown by the players, set on several clips, backed up, and kept when the file moves folder', async () => {
+  let pr = await hf.api('GET', '/api/studio/prerolls');
+  const spooky = pr.clips.find((c) => c.title === 'spooky bump'), ident = pr.clips.find((c) => c.title === 'hallflix ident');
+  assert.equal((await hf.api('PUT', `/api/studio/prerolls/clips/${spooky.id}`, { credit: '  Video by   Jane Doe \n youtube.com/@jane \n third line ' })).credit, 'Video by Jane Doe\nyoutube.com/@jane');
+  await hf.api('PUT', `/api/studio/prerolls/clips/${spooky.id}`, { tags: ['halloween', 'jane'] });
+  await hf.api('PUT', '/api/studio/prerolls/settings', { enabled: true, max: 2, creditPlace: 'nowhere', creditSeconds: 5 });
+  const rule = await hf.api('POST', '/api/studio/prerolls/rules', { name: 'Jane', clips: { mode: 'pick', ids: [spooky.id] }, match: {}, position: 0 });
+  const play = async () => (await hf.api('POST', '/api/play', { itemId: items['Night Drive'].id, caps: browser, start: 0 })).queue.filter((e) => e.kind === 'preroll').find((e) => e.itemId === spooky.id);
+  assert.deepEqual((await play()).credit, { text: 'Video by Jane Doe\nyoutube.com/@jane', place: 'br', seconds: 5, size: 'm' });
+  const saved = await hf.api('GET', '/api/studio/prerolls/backup');
+  assert.deepEqual(Object.values(saved.credits), ['Video by Jane Doe\nyoutube.com/@jane']);
+  await hf.api('POST', '/api/studio/prerolls/credits', { clips: [spooky.id, ident.id], credit: '' });
+  assert.equal((await play()).credit, undefined);
+  await hf.api('POST', '/api/studio/prerolls/credits', { clips: [spooky.id], credit: 'Jane' });
+  // Moved into another folder: the same clip, with its new folder's tag.
+  const { q1 } = await import('../src/db.js');
+  const from = (await q1('select path from items where id=$1', [spooky.id])).path, to = path.join(path.dirname(path.dirname(from)), 'moved', path.basename(from));
+  const rescan = async () => { await hf.api('POST', '/api/studio/scan', {}); for (let i = 0; i < 80; i++) { await new Promise((r) => setTimeout(r, 250)); if (!(await hf.api('GET', '/api/studio/overview')).scan.running) return; } };
+  fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(from, to); await rescan();
+  pr = await hf.api('GET', '/api/studio/prerolls');
+  const now = pr.clips.find((c) => c.title === 'spooky bump');
+  assert.deepEqual([now.id, now.credit, now.tags], [spooky.id, 'Jane', ['moved', 'jane']]);
+  fs.renameSync(to, from); await rescan();
+  await hf.api('DELETE', `/api/studio/prerolls/rules/${rule.id}`);
+  await hf.api('PUT', `/api/studio/prerolls/clips/${spooky.id}`, { tags: ['halloween'], credit: '' });
+});
+
 test('pre-roll reach: tag groups list the titles they play before, and coverage', async () => {
   const pr = await hf.api('GET', '/api/studio/prerolls');
   const spooky = pr.clips.find((c) => c.tags.includes('halloween'));

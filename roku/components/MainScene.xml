@@ -53,6 +53,12 @@
         <Rectangle id="badge" translation="[64,56]" width="180" height="44" color="0xB344D6FF" visible="false">
             <Label width="180" height="44" horizAlign="center" vertAlign="center" text="Coming up" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
         </Rectangle>
+        <!-- Who made the pre-roll that is playing; its corner and size come from the server. -->
+        <Group id="credit" visible="false">
+            <Rectangle id="creditBox" color="0x000000A8" />
+            <Label id="creditText" color="0xFFFFFFFF" font="font:SmallSystemFont" />
+        </Group>
+        <Timer id="creditOff" duration="5" />
         <Timer id="ping" repeat="true" duration="30" />
         <!-- Checks in with the server for the phone remote and Play on TV (see onListen). -->
         <Timer id="listen" repeat="true" duration="3" />
