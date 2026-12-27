@@ -6,6 +6,7 @@
 import { appsBox } from './getapps.js';
 import { $, esc, on, state, themeNow, logoUrl, tvSrc, warmPics } from './core.js';
 import { startLoginMusic, setMusicLevel } from './loginmusic.js';
+import { playSideways } from './sideways.js';
 import * as feel from './feel.js';
 
 const SEEN = 'hf_title_seen';
@@ -248,6 +249,7 @@ export function showTitle({ done = () => {}, hold = false }) {
       pre.muted = !own;
       blank.replaceWith(pre);
     }
+    playSideways(box, $('video', box));
     const v = $('video', box);
     let over = false, stall = 0;
     const end = () => {

@@ -2774,16 +2774,12 @@ body.ar-outro-on .ga-top { visibility: hidden; }
 /* iPhone and iPad: a box with small type makes Safari zoom the whole page in when it is tapped. */
 @supports (-webkit-touch-callout: none) { input:not([type=range], [type=checkbox], [type=radio]), select, textarea { font-size: max(16px, 1em) !important; } }
 
-/* Phones: "Turn your phone sideways", over the title screen and the sign-in page while the phone is upright. */
-.turnphone { position: fixed; inset: 0; z-index: 400; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 32px max(28px, var(--safe-x)); background: var(--bg, #0a0814); color: var(--text, #fff); text-align: center; }
-.turnphone[hidden] { display: none; }
-.turnphone svg { width: 132px; height: 132px; color: var(--accent); }
-.turnphone .tp-phone { transform-origin: 60px 60px; animation: tp-turn 2.6s ease-in-out infinite; }
-.turnphone h2 { margin: 8px 0 0; font-size: 26px; } .turnphone p { margin: 0; max-width: 32ch; font-size: 17px; line-height: 1.45; }
-.turnphone .btn { margin-top: 8px; min-height: 50px; padding: 0 26px; font-size: 17px; } .turnphone .tp-help { margin-top: 12px; color: var(--muted); font-size: 15px; }
-.turnphone .linkbtn { min-height: 44px; font-size: 15px; }
-@keyframes tp-turn { 0%, 22% { transform: none; } 55%, 85% { transform: rotate(90deg); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .turnphone .tp-phone { animation: none; transform: rotate(90deg); } }
+/* Phones and tablets held upright: the two opening videos play sideways, filling the screen (sideways.js). */
+@media (orientation: portrait) {
+  .ts-cine.lie, .welcome.lie { inset: auto; left: 50%; top: 50%; width: 100vh; width: 100dvh; height: 100vw; translate: -50% -50%; rotate: 90deg; }
+  .ts-cine.lie .skip, .welcome.lie .skip { right: max(24px, calc(env(safe-area-inset-bottom) + 8px)); bottom: 24px; }
+  .welcome.lie .welcome-logo { width: min(36vh, 420px); max-height: 40vw; }
+}
 
 /* Phones held sideways for signing in: the page is a computer's, shrunk to fit (core.js), so what a finger presses is bigger. */
 body.phone-wide .ga-box { padding: 12px 18px; } body.phone-wide .ga-box p { display: none; }

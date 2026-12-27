@@ -1267,9 +1267,7 @@ function signinCards(theme, people = []) {
   return classicCards(theme, people, styleCard, { x, y, split, L });
 }
 /** What the character select sign-in shares with every other: background, music, what plays after, intros and logo. */
-const signinBasics = (theme, people) => html`<div class="card"><h2>Phones</h2>${check(theme, 'login.sideways', 'Hold phones sideways for the title screen and sign-in')}
-      <p class="muted small">The Android app turns the screen by itself. In a phone’s browser, and on iPhones, people are asked to turn the phone. Once signed in, HallFlix works either way.</p></div>
-    <div class="card"><h2>Sign-in background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
+const signinBasics = (theme, people) => html`<div class="card"><h2>Sign-in background</h2>${image(theme, 'login.image', 'Sign-in background picture or video')}
       ${range(theme, 'login.dim', 'Darken the whole screen', 0, 0.95, 0.05)}${range(theme, 'login.blur', 'Blur the whole picture', 0, 30, 1)}</div>
     ${musicCard(theme)}
     ${afterCard(theme)}
