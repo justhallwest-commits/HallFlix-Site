@@ -2718,23 +2718,39 @@ body.tabbar-on:not(.tv) #toasts { bottom: calc(86px + env(safe-area-inset-bottom
 .ga-h h2 { margin: 0; font-size: 20px; }
 .ga-x { width: 40px; height: 40px; border: 0; background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
 .ga-x:hover, .ga-x:focus-visible { color: var(--text); }
-.ga-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 26px; }
-.ga b { display: block; font-size: 15.5px; } .ga p { margin: 4px 0 9px; color: var(--muted); font-size: 14px; line-height: 1.45; }
-.ga code { display: inline-block; padding: 7px 11px; border-radius: 8px; background: rgba(0,0,0,0.42); color: var(--text); font-size: 14.5px; user-select: all; overflow-wrap: anywhere; }
+.ga-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.ga-get { display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin: 0; white-space: nowrap; }
+.ga-get svg { width: 20px; height: 20px; flex: none; }
+.ga-get:focus-visible { background: var(--accent); color: var(--on-accent, #06121a); outline: none; }
 
-.ga-btn { position: fixed; z-index: 7; top: max(16px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 16px 9px 12px;
-  border: 1px solid rgba(255,255,255,0.3); border-radius: 99px; background: rgba(var(--bg-rgb), 0.72); color: #fff; font: 600 14.5px/1.2 var(--font-body); cursor: pointer; }
-.ga-btn svg { width: 19px; height: 19px; flex: none; }
-.ga-btn:hover, .ga-btn:focus-visible { border-color: var(--accent); background: rgba(var(--bg-rgb), 0.92); outline: none; box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.3); }
-/* Character select: inside the bottom bar's plate, right of the star. On phones, just above the bar. */
-.login.arena > .ga-btn { position: absolute; top: auto; right: auto; left: 64%; bottom: calc(clamp(8px, 1.4vh, 18px) + clamp(50px, 9vh, 90px) / 2); transform: translate(-50%, 50%); min-height: 38px; border-color: color-mix(in srgb, var(--ar-edge) 60%, transparent); background: color-mix(in srgb, var(--ar-plate) 88%, transparent); font-size: clamp(13px, 1.7vh, 17px); }
-.login.arena:has(> .ar-bar[hidden]) > .ga-btn { left: auto; right: 18px; bottom: 18px; transform: none; }
-.titlescreen.ts-pressed .ga-btn, body.ar-outro-on .ga-btn { visibility: hidden; }
-/* Upright screens: the button takes the emblem's place, between Back and Confirm. */
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .login.arena:has(> .ar-bar:not([hidden])) > .ga-btn { left: 50%; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
-  .login.arena:has(> .ar-bar:not([hidden])) > .ga-btn svg { display: none; }
-  .login.arena:has(> .ga-btn) .ar-emblem { visibility: hidden; }
-}
-.ga-dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; margin: auto; padding: 20px 22px 24px; border: 1px solid rgba(var(--accent-rgb), 0.45); border-radius: var(--radius, 14px); background: var(--surface); color: var(--text); }
+/* The title screen: START as a button of its own, and the download box under it. */
+.titlescreen { cursor: default; }
+.titlescreen .ts-start, .titlescreen .ts-start:hover, .titlescreen .ts-start:focus, .titlescreen .ts-start:focus-visible { margin-top: var(--ts-lift, 0px); padding: 0.42em 1.05em; border: 2px solid color-mix(in srgb, var(--ts-color, var(--accent)) 50%, transparent); border-radius: 12px; background: rgba(0,0,0,0.42); }
+.titlescreen .ts-start:hover, .titlescreen .ts-start:focus { border-color: var(--ts-color, var(--accent)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ts-color, var(--accent)) 30%, transparent), 0 0 34px color-mix(in srgb, var(--ts-color, var(--accent)) 45%, transparent); }
+.titlescreen .ts-start::before, .titlescreen .ts-start::after { display: none; }
+.ts-coin-line { margin-top: calc(var(--ts-lift, 0px) + 1.4vh); }
+.ga-box { position: absolute; left: 50%; translate: -50% 0; bottom: 4.5vh; z-index: 2; box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); padding: 13px 18px 17px; border: 1px solid rgba(var(--accent-rgb), 0.35); border-radius: 14px; background: rgba(10,8,24,0.82); color: #fff; text-align: center; }
+.ga-box p { margin: 0 0 10px; font-size: 15px; opacity: 0.85; }
+.ga-box .ga-row { flex-wrap: nowrap; }
+.ga-box .ga-get { min-width: 136px; min-height: 48px; font-size: 16px; }
+.titlescreen.ts-pressed .ga-box { pointer-events: none; }
+.titlescreen .ts-start span { text-indent: 0; }
+.titlescreen .ts-logo { margin-top: var(--ts-logo-lift, 0px); }
+body.tv .ga-box p { font-size: 20px; } body.tv .ga-box .ga-get { min-width: 180px; min-height: 60px; font-size: 21px; }
+body.tv .ga-top .ga-get { font-size: 16px; }
+@media (max-height: 480px) { .ga-box { padding: 8px; } .ga-box p { display: none; } .ga-box .ga-get { min-height: 42px; } }
+@media (max-width: 560px) { .ga-box { width: calc(100vw - 48px); } .ga-box .ga-row { flex-direction: column; gap: 9px; } .ga-box .ga-get { width: 100%; } }
+
+/* The sign-in screens: the same buttons at the top left; on character select, inside the title bar or in a strip above it. */
+.ga-top { position: absolute; z-index: 8; top: max(16px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); display: flex; gap: 7px; }
+.ga-top .ga-get { min-height: 36px; padding: 6px 13px; font-size: 14px; }
+.ga-top .ga-get svg { width: 16px; height: 16px; }
+@media (max-width: 760px) { .login.signin:has(> .ga-top) { padding-top: 76px; } }
+.login.arena > .ga-top { position: absolute; left: calc(3.2vw + 26px); top: calc(clamp(8px, 1.6vh, 22px) + clamp(46px, 8.5vh, 86px) / 2); translate: 0 -50%; }
+.login.arena.ga-strip { padding-top: 62px; }
+.login.arena.ga-strip > .ga-top { left: 14px; top: 12px; translate: none; }
+.login.arena.ga-strip ~ .music-btn .mt, body:has(.login.arena.ga-strip) .music-btn .mt { display: none; }
+body.ar-outro-on .ga-top { visibility: hidden; }
+.ga-dialog { width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; margin: auto; padding: 22px 24px 24px; border: 1px solid var(--accent); border-radius: var(--radius, 14px); background: var(--surface); color: var(--text); }
+.ga-dialog h2 { margin: 0 0 8px; font-size: 21px; } .ga-dialog p { margin: 0 0 18px; font-size: 16.5px; line-height: 1.5; }
 .ga-dialog::backdrop { background: rgba(0,0,0,0.72); }

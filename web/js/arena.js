@@ -12,7 +12,7 @@
 import { $, $$, html, raw, themeNow, logoUrl, toast, avatarStyle, tvSrc } from './core.js';
 import { signinLine } from './fight.js';
 import * as feel from './feel.js';
-import { appsButton, appsOpen } from './getapps.js';
+import { appsTop, appsOpen, placeTop } from './getapps.js';
 import * as looks from './arenalooks.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -181,9 +181,14 @@ export function mountArena({ profiles, preview, signIn, others }) {
       <footer class="ar-bar" ${A.bar === false ? raw('hidden') : ''}>${A.barImage ? html`<img class="ar-skin" src="${tvSrc(A.barImage)}" alt="">` : html`<i class="ar-plate"></i>`}
         <button class="ar-btn back" data-back><i>«</i><span></span></button><span class="ar-emblem">${emblem(A)}</span>
         <button class="ar-btn go" data-go><span></span><i>»</i></button></footer>
-      ${appsButton()}
+      ${appsTop()}
     </div>`);
     paintChrome();
+    const arenaEl = $('.login.arena'), topRow = () => { if (arenaEl.isConnected) placeTop(arenaEl); };
+    topRow();
+    document.fonts?.ready.then(topRow);
+    for (const im of $$('.ar-head img', arenaEl)) im.addEventListener('load', topRow);
+    addEventListener('resize', function again() { if (arenaEl.isConnected) topRow(); else removeEventListener('resize', again); });
     const plate = $('.ar-name', app);
     if (window.ResizeObserver) {
       plateObserver = new ResizeObserver(() => fitName(plate));
@@ -439,6 +444,10 @@ export function mountArena({ profiles, preview, signIn, others }) {
   const onKey = (e) => {
     if (appsOpen()) return; // Escape closes the app window first
     if (gone()) { removeEventListener('keydown', onKey, true); return; }
+    if (e.key === 'ArrowDown' && e.target.closest?.('.ga-top')) { // from the download buttons, down to the characters (or the password box)
+      const to = $(mode === 'pick' ? '.login.arena .ar-tile.on' : '.login.arena :is(.ar-pin, .ar-more):not([hidden]) :is(input, button)');
+      if (to?.offsetParent) { e.preventDefault(); e.stopImmediatePropagation(); to.focus(); return; }
+    }
     if ((e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') && mode !== 'pick' && mode !== 'flying') { e.preventDefault(); e.stopImmediatePropagation(); feel.sound('back'); backToGrid(); }
   };
   addEventListener('keydown', onKey, true);

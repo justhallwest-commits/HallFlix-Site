@@ -1247,7 +1247,7 @@ const titleCard = (theme) => {
       ${image(theme, 'login.start.video', 'A short video that plays after START (MP4 or WebM; empty goes straight to sign-in)')}
       ${choose(theme, 'login.start.videoSound', 'Sound during the video', [['music', 'Keep the sign-in music playing (the video is silent)'], ['own', 'The video’s own sound (the music dips, then comes back)']])}
       ${choose(theme, 'login.start.when', 'When it shows', [['visit', 'Once each visit'], ['always', 'Every time the sign-in page opens']])}
-      <p class="muted small">START works with a click, a tap, or any button on a keyboard or TV remote (except Back). The video can be skipped with any button, a tap, or Skip.
+      <p class="muted small">HallFlix opens only when START itself is pressed: a click, a tap, or OK on a TV remote while START is highlighted. The download box is switched on or off under Get the apps. The video can be skipped with any button, a tap, or Skip.
         The sign-in music from the Music card starts here and carries on, without restarting, through the video and the sign-in page.
         A web browser may wait for the first tap before playing sound, so there the music begins when START is pressed; the Fire TV and phone apps play it straight away.
         For Fire TV, an H.264 MP4 at 1080p plays most smoothly.</p>
@@ -2731,8 +2731,8 @@ pages.apps = async (main) => {
       <div class="row"><div class="grow"><b>Fire TV and Android TV</b><span>Install the Downloader app from the Appstore, open it, and type <code>${link}</code></span></div><button class="btn sm" data-copylink>Copy address</button></div>
       <div class="row"><div class="grow"><b>Android phone or tablet</b><span>Open <code>${link}</code> in the phone’s browser, or download the file here.</span></div><a class="btn sm primary" href="/get/android">Download APK</a></div>
       <div class="row"><div class="grow"><b>Roku</b><span>Download the channel on a computer, then upload it on your Roku's Developer Settings page. The install guide has the steps.</span></div><a class="btn sm" href="/get/roku">Download channel</a></div></div>
-    <div class="card"><h2>On the website</h2><label class="check"><input type="checkbox" data-homeapps ${H.apps ? 'checked' : ''}> Offer the app on the title screen, the sign-in screen and Home</label>
-      <p class="muted small">A small “Get the app” button on the first two, and a card on Home that anyone can close (it stays in their profile menu). None of it shows inside the apps or on TVs.</p></div>
+    <div class="card"><h2>On the website</h2>${[['title', 'appsTitle', 'Download box on the title screen'], ['signin', 'appsSignin', 'Download buttons on the sign-in screen'], ['home', 'apps', 'Download card on Home']].map(([w, k, t]) => html`<label class="check"><input type="checkbox" data-homeapps="${w}" ${H[k] ? 'checked' : ''}> ${t}</label>`)}
+      <p class="muted small">Fire TV, Android and Roku buttons. None of them show inside the apps. The card on Home also stays off TVs, and anyone can close it (it stays in their profile menu).</p></div>
     <div class="card" data-appset><h2>How the apps connect</h2>
       ${choose(s, 'mobileQuality', 'Quality on mobile data (phones and tablets; Wi-Fi is not limited)', [['0', 'No limit'], ['1080', '1080p'], ['720', '720p (saves data)'], ['480', '480p (saves more data)'], ['360', '360p (least data)']])}
       <p class="muted small">Films that are bigger are converted down while a phone is on mobile data. Anyone can still pick a higher quality from the player's quality button.</p>
@@ -2740,7 +2740,7 @@ pages.apps = async (main) => {
       <p class="muted small">When a phone or Fire TV can reach this address, the app uses it instead of ${location.host}: video comes straight from the server, which is much faster. When it can't (Tailscale off, or away without it), the app quietly uses ${location.host}. Leave it empty to turn this off.</p>
     </div>`);
   $('[data-copylink]', main).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Copied'); } catch { toast(link, 5000); } };
-  $('[data-homeapps]', main).onchange = async (e) => { try { await api('PUT', '/api/studio/home/apps', { on: e.target.checked }); toast(e.target.checked ? 'Showing on the website' : 'Hidden from the website'); } catch (err) { fail(err); } };
+  for (const box of $$('[data-homeapps]', main)) box.onchange = async () => { try { await api('PUT', '/api/studio/home/apps', { where: box.dataset.homeapps, on: box.checked }); toast(box.checked ? 'Showing on the website' : 'Hidden from the website'); } catch (err) { box.checked = !box.checked; fail(err); } };
   // Waits for a pause in typing, so a half-typed home address isn't saved.
   let wait;
   bind($('[data-appset]', main), s, () => { clearTimeout(wait); wait = setTimeout(async () => { try { const r = await api('PUT', '/api/studio/settings', { mobileQuality: s.mobileQuality, directUrl: s.directUrl ?? '' }); toast(r.ok === false ? r.error : 'Saved', r.ok === false ? 4000 : 1200); } catch (e) { fail(e); } }, 800); });

@@ -14,7 +14,7 @@ const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDow
 const tv = () => document.body.classList.contains('tv');
 
 function scope() {
-  const top = document.querySelector('.confirm, .surprise, .welcome, .menu:not([hidden]), #nowplaying:not([hidden]), #reader:not([hidden])'); // layers above everything else
+  const top = document.querySelector('dialog.ga-dialog[open], .confirm, .surprise, .welcome, .menu:not([hidden]), #nowplaying:not([hidden]), #reader:not([hidden])'); // layers above everything else
   if (top) return top;
   const player = document.getElementById('player');
   if (player && !player.hidden) return player;
@@ -162,7 +162,7 @@ export function move(key) {
     // Left at the start of a row (or with nothing to the left) opens the sidebar.
     if (dx < 0 && root.id === 'app' && (!best || (fromRow && rowOf(best) !== fromRow && !rowOf(best)?.contains(from)) || best.getBoundingClientRect().top > a.bottom || best.getBoundingClientRect().bottom < a.top)) {
       lastContent = from;
-      return focusEl(document.querySelector('body.tv .nav .links a.on') || candidates(rail())[0]?.[0]);
+      return focusEl(document.querySelector('body.tv .nav .links a.on') || (rail() ? candidates(rail()) : [])[0]?.[0]);
     }
     // Right at the end of a line stays put rather than jumping to another row (TV apps never wrap sideways).
     if (dx > 0 && best) { const b = best.getBoundingClientRect(); if (b.top >= a.bottom - 2 || b.bottom <= a.top + 2) return true; }

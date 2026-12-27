@@ -76,7 +76,8 @@ r.get('/api/boot', async (ctx) => {
     const tok = auth.tokenFrom(ctx);
     if (tok && (await q1('update sessions set welcome = false where token = $1 and welcome returning 1', [tok]))) out.welcome = 'signin';
   }
-  out.apps = (await getSetting('home', {})).apps !== false; // offer the app on the title and sign-in screens
+  const offer = await getSetting('home', {});
+  out.apps = { title: offer.appsTitle !== false, signin: offer.appsSignin !== false }; // the download buttons on those screens
   out.tvIdents = ident.tvCopies(lk); // TV-safe copies of the welcome ident (see ident.js)
   // The HallFlix Mode that is on, described for the TV app's own movie and TV screens (null: the standard look).
   if (profile) out.tvStyle = tvStyle(lk.devices?.tv?.theme || lk.theme, { profileId: profile.id });

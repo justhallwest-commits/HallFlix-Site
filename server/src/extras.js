@@ -232,7 +232,7 @@ export function routes(r) {
     const home = await getSetting('home', {});
     const spot = home.spotlight?.length ? await q(`select id, title, year, kind, poster from items where id = any($1)`, [home.spotlight]) : [];
     return {
-      order: home.order || [], hidden: home.hidden || [], apps: home.apps !== false, announcement: home.announcement || { text: '', link: '' },
+      order: home.order || [], hidden: home.hidden || [], apps: home.apps !== false, appsTitle: home.appsTitle !== false, appsSignin: home.appsSignin !== false, announcement: home.announcement || { text: '', link: '' },
       banner: { shuffle: 'visit', pickedOnly: true, favourNew: true, count: 8, ...(home.banner || {}) },
       spotlight: (home.spotlight || []).map((id) => spot.find((x) => x.id === id)).filter(Boolean).map((x) => ({ id: x.id, title: x.title, year: x.year, kind: x.kind, poster: img(x.poster, 'w185') })),
       sections: [['libraries', 'Library tiles'], ['continue', `Continue watching`], ['reading', 'Continue reading'], ['mylist', 'My List'], ['top10', 'Most watched this month'], ['foryou', 'Because you watched and Hidden gems'], ['recent', 'New in each library'], ['top', 'Top rated'], ['collections', 'Collections'], ['genres', 'Genre rows']].map(([id, name]) => ({ id, name })),
@@ -243,7 +243,7 @@ export function routes(r) {
     const b = await readJson(req);
     const old = await getSetting('home', {});
     await setSetting('home', {
-      apps: old.apps !== false, // the "Get the app" card has its own switch, below
+      apps: old.apps !== false, appsTitle: old.appsTitle !== false, appsSignin: old.appsSignin !== false, // their own switches, below
       order: (b.order || []).map(String).slice(0, 20), hidden: (b.hidden || []).map(String).slice(0, 20),
       spotlight: (b.spotlight || []).map(Number).filter(Boolean).slice(0, 8),
       announcement: { text: String(b.announcement?.text || '').slice(0, 200), link: String(b.announcement?.link || '').slice(0, 300) },
@@ -257,8 +257,10 @@ export function routes(r) {
   }, admin);
 
   r.put('/api/studio/home/apps', async ({ req }) => {
-    const { on } = await readJson(req);
-    await setSetting('home', { ...(await getSetting('home', {})), apps: on !== false });
+    const { on, where = 'home' } = await readJson(req);
+    const key = { home: 'apps', title: 'appsTitle', signin: 'appsSignin' }[where];
+    if (!key) throw new HttpError(400, 'Choose the title screen, the sign-in screen or Home');
+    await setSetting('home', { ...(await getSetting('home', {})), [key]: on !== false });
     return { ok: true };
   }, admin);
 

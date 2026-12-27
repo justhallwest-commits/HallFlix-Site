@@ -727,13 +727,15 @@ test('pictures and apps: uploads are listed with what the site uses, and the Get
   assert.ok((await hf.api('GET', '/api/studio/uploads')).files.every((x) => !/\.(tv|lite)\./.test(x.url))); // not HallFlix's own copies
   assert.equal((await hf.api('GET', '/api/home')).apps, true);
   const visitor = async () => (await (await fetch(`${hf.base}/api/boot`)).json()).apps; // the title and sign-in screens
-  assert.equal(await visitor(), true);
+  assert.deepEqual(await visitor(), { title: true, signin: true });
+  await hf.api('PUT', '/api/studio/home/apps', { where: 'title', on: false }); // each screen has its own switch
   await hf.api('PUT', '/api/studio/home/apps', { on: false });
   const H = await hf.api('GET', '/api/studio/home');
   await hf.api('PUT', '/api/studio/home', { ...H, spotlight: [] }); // saving the rest of the Home page keeps the switch
   assert.equal((await hf.api('GET', '/api/home')).apps, false);
-  assert.equal(await visitor(), false);
+  assert.deepEqual(await visitor(), { title: false, signin: true });
   await hf.api('PUT', '/api/studio/home/apps', { on: true });
+  await hf.api('PUT', '/api/studio/home/apps', { where: 'title', on: true });
 });
 
 test('access hours: a blocked profile is turned away everywhere, playback is told to stop, and it is back in afterwards', async () => {
