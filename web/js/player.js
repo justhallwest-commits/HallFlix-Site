@@ -1,11 +1,12 @@
 // The player. Plays a queue (pre-rolls, then the title), keeping the next item loaded on a second
 // video element so the switch from a pre-roll to the feature is instant.
-import { $, $$, api, html, raw, esc, icons, fmtTime, emit, toast, state, themeNow, logoUrl, isTV } from './core.js';
+import { $, $$, api, html, raw, esc, icons, fmtTime, emit, toast, state, themeNow, logoUrl, isTV, isIOS, isHomeApp } from './core.js';
 import { identSound } from './feel.js';
 import { pauseEffects } from './effects.js';
 import * as fight from './fight.js';
 import * as fp from './fightplus.js';
 
+const AIRPLAY = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17H4.5A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.500v9a1.500 1.500 0 0 1-1.500 1.500H18"/><path d="M12 14.500 17 20H7z" fill="currentColor"/></svg>');
 let capsCache;
 // On mobile data the server holds films to the Studio's "Quality on mobile data" (phone browsers that can tell).
 const withNetwork = (c) => (navigator.connection?.type === 'cellular' ? { ...c, network: 'cellular' } : c);
@@ -52,7 +53,7 @@ export const playerOpen = () => !!P;
 function teardown(slot, final = false) {
   if (slot.hls) { try { slot.hls.destroy(); } catch { /* already gone */ } slot.hls = null; }
   if (slot.sid && final) { fetch(`/api/play/session/${slot.sid}`, { method: 'DELETE', keepalive: true, credentials: 'same-origin' }).catch(() => {}); slot.sid = null; }
-  slot.video.removeAttribute('src');
+  slot.video.removeAttribute('src'); slot.video.replaceChildren();
   try { slot.video.load(); } catch { /* fine */ }
   slot.entry = null; slot.offset = 0; slot.kind = null; slot.retries = 0;
 }
@@ -98,6 +99,11 @@ async function load(p, slot, entry, at = 0, forceStream = false) {
     slot.hls = h;
     h.on(window.Hls.Events.ERROR, (_, d) => { if (d.fatal) recover(p, slot, d.details || d.type); });
     h.loadSource(s.url); h.attachMedia(v);
+    // iPhone, iPad and Safari: name the stream itself as a second source, which is what AirPlay sends to the TV.
+    if (window.ManagedMediaSource && window.WebKitPlaybackTargetAvailabilityEvent && v.querySelector('source')) {
+      const alt = document.createElement('source'); alt.type = 'application/vnd.apple.mpegurl'; alt.src = s.url;
+      v.append(alt); v.disableRemotePlayback = false;
+    }
   } else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = s.url; }
   else throw new Error('This browser cannot play streamed video.');
 }
@@ -630,7 +636,7 @@ export async function openPlayer(itemId, opts = {}) {
   closePlayer({ silent: true });
   dispatchEvent(new Event('hallflix-video'));
   const root = $('#player');
-  root.hidden = false; root.className = 'show waiting';
+  root.hidden = false; root.className = `show waiting${isIOS ? ' ios' : ''}`;
   document.body.classList.add('locked');
   pauseEffects(true);
   root.innerHTML = String(html`
@@ -656,7 +662,8 @@ export async function openPlayer(itemId, opts = {}) {
           <button class="pbtn mainonly" data-act="audio" aria-label="Audio">${icons.audio}</button>
           <button class="pbtn mainonly" data-act="subs" aria-label="Subtitles">${icons.cc}</button>
           <button class="pbtn mainonly" data-act="quality" aria-label="Quality">${icons.gear}</button>
-          <button class="pbtn" data-act="full" aria-label="Full screen">${icons.full}</button>
+          <button class="pbtn" data-act="airplay" hidden aria-label="AirPlay" title="AirPlay">${AIRPLAY}</button>
+          ${isIOS && isHomeApp ? '' : html`<button class="pbtn" data-act="full" aria-label="Full screen">${icons.full}</button>`}
         </div>
       </div>
     </div>
@@ -681,6 +688,15 @@ export async function openPlayer(itemId, opts = {}) {
     v.addEventListener('play', () => { if (mine()) { fight.pauseHide(root); root.classList.remove('paused'); const ip = $('.ico-play', root); if (ip) ip.innerHTML = icons.pause; showControls(p); if (p.party?.ready) partySend(p, 'play'); } });
     v.addEventListener('pause', () => { if (mine() && !v.ended) { root.classList.add('paused'); const ip = $('.ico-play', root); if (ip) ip.innerHTML = icons.play; report(p); if (p.party?.ready && !v.seeking) partySend(p, 'pause'); arcadePause(p, v); } });
     v.addEventListener('ended', () => mine() && advance(p));
+    // AirPlay: the button shows while there is a TV to send to. The TV fetches the video itself, without the sign-in, so a
+    // file being played as it is changes to a stream once it is on the TV.
+    if (window.WebKitPlaybackTargetAvailabilityEvent) {
+      v.addEventListener('webkitplaybacktargetavailabilitychanged', (e) => { if (mine()) { p.airplay = e.availability === 'available'; $('[data-act=airplay]', root).hidden = !p.airplay; } });
+      v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', async () => {
+        if (!mine() || !v.webkitCurrentPlaybackTargetIsWireless || slot.kind !== 'direct' || slot.entry?.kind !== 'main') return;
+        try { await load(p, slot, slot.entry, now(p), true); await play(p); } catch (e) { fail(p, e.message); }
+      });
+    }
     v.addEventListener('error', () => {
       if (!mine() || !v.error || !v.getAttribute('src')) return;
       // The browser refused a file it claimed to support: fall back to a repackaged stream.
@@ -694,7 +710,13 @@ export async function openPlayer(itemId, opts = {}) {
     toggle: () => { const v = activeVideo(); if (v.paused) play(p); else v.pause(); },
     rew: () => seekTo(p, (p.pending ?? now(p)) - 10), fwd: () => seekTo(p, (p.pending ?? now(p)) + 30),
     mute: () => { const m = !activeVideo().muted; for (const v of vids) v.muted = m; $('.ico-vol', root).innerHTML = m ? icons.mute : icons.vol; },
-    full: () => { if (document.fullscreenElement) document.exitFullscreen(); else (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root)?.catch?.(() => {}); },
+    full: () => {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      const go = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (go) go.call(root)?.catch?.(() => {});
+      else if (!isHomeApp) { try { activeVideo().webkitEnterFullscreen?.(); } catch { /* not loaded yet */ } } // an iPhone only fills the screen with its own player
+    },
+    airplay: () => activeVideo().webkitShowPlaybackTargetPicker?.(),
     skip: () => advance(p), next: () => { const n = p.queue[p.idx].next; if (n) { report(p); goNext(p, n); } },
     audio: () => menu(p, 'audio'), subs: () => menu(p, 'subs'), quality: () => menu(p, 'quality'), episodes: () => menu(p, 'episodes'),
     playnext: () => goNext(p, p.queue[p.idx].next),

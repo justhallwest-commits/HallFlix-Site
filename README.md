@@ -101,7 +101,7 @@ away until **Show advanced settings** (bottom of the menu) is on; each card says
 | --- | --- | --- | --- |
 | | **Dashboard** | What needs a look (scan problems, titles without details or posters, pre-roll gaps, disk space, a newer build, apps behind, a season coming up), each with a button to where it's fixed; library counts; shortcuts | `pages.overview` in `web/studio/studio.js`, `server/src/attention.js` |
 | | **Pictures and videos** | Every picture and video spot in one place (site, title and sign-in, each character, each library), plus everything uploaded before; several uploads at once | `web/studio/pictures.js`, `server/src/uploads.js` |
-| | **Get the apps** | Fire TV, Android and Roku downloads, the “Get the app” card on Home, mobile data quality, home address | `pages.apps`, `web/js/getapps.js` |
+| | **Get the apps** | Fire TV, Android, iPhone (Home Screen steps) and Roku buttons and where they show, mobile data quality, home address | `pages.apps`, `web/js/getapps.js` |
 | Library | **Libraries** | Folders, scans, refreshing details, removed titles | `pages.libraries` |
 | | **Metadata** | Find titles and change many at once; pre-roll tag column and filter; spreadsheet import/export; undo | `metadata` in `web/studio/tools.js` |
 | | **Artwork** | Posters, backdrops, logos, thumbs, library tiles, screensaver | `artwork` in `tools.js` |

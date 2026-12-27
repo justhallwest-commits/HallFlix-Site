@@ -2730,9 +2730,10 @@ pages.apps = async (main) => {
     <div class="card"><h2>Download ${v?.versionName ? html`<span class="pill">Newest: ${v.versionName}</span>` : ''}</h2>
       <div class="row"><div class="grow"><b>Fire TV and Android TV</b><span>Install the Downloader app from the Appstore, open it, and type <code>${link}</code></span></div><button class="btn sm" data-copylink>Copy address</button></div>
       <div class="row"><div class="grow"><b>Android phone or tablet</b><span>Open <code>${link}</code> in the phone’s browser, or download the file here.</span></div><a class="btn sm primary" href="/get/android">Download APK</a></div>
+      <div class="row"><div class="grow"><b>iPhone or iPad</b><span>Open ${location.host} in Safari, tap Share, then Add to Home Screen. The iPhone button on the website shows the steps.</span></div></div>
       <div class="row"><div class="grow"><b>Roku</b><span>Download the channel on a computer, then upload it on your Roku's Developer Settings page. The install guide has the steps.</span></div><a class="btn sm" href="/get/roku">Download channel</a></div></div>
     <div class="card"><h2>On the website</h2>${[['title', 'appsTitle', 'Download box on the title screen'], ['signin', 'appsSignin', 'Download buttons on the sign-in screen'], ['home', 'apps', 'Download card on Home']].map(([w, k, t]) => html`<label class="check"><input type="checkbox" data-homeapps="${w}" ${H[k] ? 'checked' : ''}> ${t}</label>`)}
-      <p class="muted small">Fire TV, Android and Roku buttons. None of them show inside the apps. The card on Home also stays off TVs, and anyone can close it (it stays in their profile menu).</p></div>
+      <p class="muted small">Fire TV, Android, iPhone and Roku buttons. None of them show inside the apps. The card on Home also stays off TVs, and anyone can close it (it stays in their profile menu).</p></div>
     <div class="card" data-appset><h2>How the apps connect</h2>
       ${choose(s, 'mobileQuality', 'Quality on mobile data (phones and tablets; Wi-Fi is not limited)', [['0', 'No limit'], ['1080', '1080p'], ['720', '720p (saves data)'], ['480', '480p (saves more data)'], ['360', '360p (least data)']])}
       <p class="muted small">Films that are bigger are converted down while a phone is on mobile data. Anyone can still pick a higher quality from the player's quality button.</p>
