@@ -210,10 +210,10 @@ async function boot() {
   try { b = await api('GET', '/api/boot'); }
   catch (e) { $('#app').innerHTML = `<div class="login"><div class="box"><h1>HallFlix is starting…</h1><p style="color:var(--muted)">The server is not answering yet. This page will retry.</p></div></div>`; setTimeout(boot, 4000); return; }
   state.boot = b; state.profile = b.profile; state.libraries = b.libraries || [];
+  if (params.has('preview')) state.preview = true; // first, so nothing starts playing in the Studio's preview
   applyLook(b.look, null);
   // The Studio shows this app in a frame and sends looks to it as they are edited, before anything is saved.
   if (params.has('preview')) {
-    state.preview = true;
     addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data) return;
       if (e.data.type === 'hallflix-look') {
@@ -223,6 +223,10 @@ async function boot() {
         applyLook(e.data.look, e.data.library ?? undefined);
         // HallFlix designs change what pages are made of (doors, the marquee, the ticket…), not just their colours: redraw.
         if (state.profile && !state.signinPreview && layout() !== before) { views.markStale(); route(); }
+      }
+      if (e.data.type === 'hallflix-videos') { // the preview's Play videos button
+        state.videosOn = !!e.data.on; applyLook();
+        if (!state.videosOn) for (const v of document.querySelectorAll('.tile-art video, .pp-video video')) v.remove();
       }
       if (e.data.type === 'hallflix-go') {
         if (e.data.hash === '#/signin') signinPreview();

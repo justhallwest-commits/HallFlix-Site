@@ -242,7 +242,7 @@ export async function artwork(main, k, sub = '') {
     if (st.tab !== 'libraries') return;
     const video = url => /\.(mp4|webm|m4v|mov)(\?|$)/i.test(url || '');
     const preview = (url, label) => video(url)
-      ? html`<video data-lazy="${url}" muted playsinline preload="metadata"></video>`
+      ? html`<video data-lazy="${url}" muted playsinline preload="none"></video><button class="btn sm vplay on-art" type="button" data-vplay aria-label="Play or pause this video"></button>`
       : url ? html`<img class="art-photo" src="${url}" loading="lazy" alt="">` : html`<small>${label}</small>`;
     const frames = [['', 'Current theme'], ['gold', 'Arena Gold'], ['glass', 'Midnight Glass']];
     const card = l => {
@@ -260,7 +260,7 @@ export async function artwork(main, k, sub = '') {
             ${a.background ? html`<button class="btn sm danger" data-clear="background">Reset background</button>` : ''}</div>
           </div>
           <div data-zone="tileBackground"><h3>Home tile</h3>
-            <div class="art-stage">${preview(tile, 'Automatic artwork')}${a.logo ? html`<img class="art-logo" src="${a.logo}" alt="Library logo">` : html`<b>${l.name}</b>`}</div>
+            <div class="art-stage" data-vbox>${preview(tile, 'Automatic artwork')}${a.logo ? html`<img class="art-logo" src="${a.logo}" alt="Library logo">` : html`<b>${l.name}</b>`}</div>
             <div class="tools"><button class="btn sm" data-pic="tileBackground">${a.tileBackground ? 'Change' : 'Add'} tile</button>
             ${a.tileBackground ? html`<button class="btn sm danger" data-clear="tileBackground">Reset tile</button>` : ''}
             <button class="btn sm" data-pic="logo">${a.logo ? 'Change' : 'Add'} logo</button>

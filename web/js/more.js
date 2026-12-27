@@ -1,6 +1,6 @@
 // The personal hub, cast pages, previews on focus, the screensaver, signing a TV in from a phone, and the phone remote.
 import { castPending } from './cast.js';
-import { $, $$, api, html, raw, icons, state, themeNow, fmtTime, fmtRuntime, toast, avatarStyle, logoUrl } from './core.js';
+import { $, $$, api, html, raw, icons, state, themeNow, fmtTime, fmtRuntime, toast, avatarStyle, logoUrl, quiet } from './core.js';
 import { cardHtml } from './views.js';
 import * as fight from './fight.js';
 import * as fp from './fightplus.js';
@@ -73,7 +73,7 @@ async function openPreview(cardEl) {
     if (e.target.closest('a')) closePreview();
   });
   // Framed previews: a clip of the film itself (cut by the server, as the banner's are) takes over the picture.
-  if (framed() && themeNow()?.heroMotion !== 'trailer' && !navigator.connection?.saveData) {
+  if (!quiet() && framed() && themeNow()?.heroMotion !== 'trailer' && !navigator.connection?.saveData) {
     pvTimer = setTimeout(async () => {
       const r = await api('GET', `/api/clips/${d.id}`).catch(() => null);
       if (!pv || !r?.url || pv.from !== cardEl) return;
@@ -85,7 +85,7 @@ async function openPreview(cardEl) {
       $('.pp-art', pv).append(f);
       v.play().catch(() => f.remove());
     }, 1100);
-  } else if (d.trailer && /^[\w-]{6,20}$/.test(d.trailer) && themeNow()?.heroMotion === 'trailer' && !navigator.connection?.saveData) {
+  } else if (!quiet() && d.trailer && /^[\w-]{6,20}$/.test(d.trailer) && themeNow()?.heroMotion === 'trailer' && !navigator.connection?.saveData) {
     pvTimer = setTimeout(() => {
       if (!pv) return;
       const f = document.createElement('div'); f.className = 'pp-video';

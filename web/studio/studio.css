@@ -814,3 +814,10 @@ a.stat { color: inherit; }
 .unused > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; } .unused > summary small { font-weight: 400; color: var(--muted); margin-left: 6px; }
 @media (max-width: 560px) { .mp-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .mp-card { padding: 6px; } }
 .arc-back { margin-bottom: 14px; }
+
+/* Videos stay still pictures until their play button is pressed (pagecare.js). */
+.vplay { flex: none; min-width: 38px; }
+.vplay::before { content: '▶'; } [data-vbox].playing .vplay::before { content: '❚❚'; }
+.vplay.on-art { position: absolute; left: 8px; top: 8px; z-index: 2; background: rgba(0,0,0,0.72); }
+.mp-vid[data-vplay] { padding: 5px 10px; font-size: 12px; font-style: normal; cursor: pointer; } .mp-vid[data-vplay]:hover { background: var(--cyan); color: #06121a; }
+.mp-vid[data-vplay]::before { content: '▶ Play'; } [data-vbox].playing .mp-vid[data-vplay]::before { content: '❚❚ Pause'; }
