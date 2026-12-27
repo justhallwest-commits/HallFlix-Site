@@ -52,7 +52,7 @@ body.fz-shake :is(#app,#player,#overlay,.fz-challenger) { animation:fz-shake .42
 
 /* ---------- health-bar HUD ---------- */
 #player.fz-hud-on .bar-top h2 { visibility:hidden; }
-.fz-hud { position:absolute; left:clamp(60px,6vw,96px); right:clamp(14px,3vw,36px); top:max(16px,env(safe-area-inset-top)); display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:clamp(8px,1.4vw,18px); align-items:start; pointer-events:none; }
+.fz-hud { position:absolute; left:calc(max(clamp(14px,3vw,36px),var(--safe-x)) + 46px); right:max(clamp(14px,3vw,36px),var(--safe-x)); top:max(16px,env(safe-area-inset-top)); display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:clamp(8px,1.4vw,18px); align-items:start; pointer-events:none; }
 .fz-side { display:flex; flex-direction:column; gap:5px; min-width:0; }
 .fz-bar { height:clamp(14px,1.6vw,22px); background:#2a1f3d; border:2px solid var(--fzg); position:relative; overflow:hidden; clip-path:var(--fz-slash); }
 .fz-side.r .fz-bar { clip-path:polygon(0 0,calc(100% - 14px) 0,100% 100%,14px 100%); }

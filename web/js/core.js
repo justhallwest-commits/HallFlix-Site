@@ -351,6 +351,10 @@ export function wide(url) {
 
 export const isTV = () => /AFT|Android TV|GoogleTV|BRAVIA|SmartTV|Tizen|Web0S/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('tv');
 /** A TV, a phone or tablet, or the Android app: screens that get the lighter copies of the sign-in screens' files. */
+/** An iPhone or iPad (newer iPads say they are Macs, but have a touch screen). */
+export const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+/** Opened from the iPhone's Home Screen, where HallFlix fills the screen like an app. */
+export const isHomeApp = navigator.standalone === true;
 export const wantsLite = () => isTV() || !!window.HallFlixNative || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 /**
  * On a TV, phone or tablet, the server's lighter copy of an uploaded sign-in picture, video or song when it has made one
