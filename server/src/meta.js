@@ -1,11 +1,13 @@
 // Bulk metadata editor: find titles across every library, change many at once with a preview, undo any batch,
 // tidy genres/tags/studios, and round-trip through a spreadsheet. Locked fields keep hand edits through rescans.
 import path from 'node:path';
-import { q, q1 } from './db.js';
+import { q, q1, getSetting, setSetting } from './db.js';
 import { HttpError, readJson, readBody } from './http.js';
 import * as names from './names.js';
+import { img } from './catalog.js';
 import * as guard from './guard.js';
 import * as jf from './jfimport.js';
+import * as match from './match.js';
 
 const admin = { admin: true };
 
@@ -163,14 +165,14 @@ async function commit(planned, label, { lock = true, undoes = null } = {}) {
   const record = [];
   for (const p of planned) {
     if (p.error || !p.changes.length) continue;
-    const row = await q1('select locked, edits from items where id=$1', [p.id]);
+    const row = await q1('select * from items where id=$1', [p.id]);
     if (!row) continue;
     const locked = { ...(row.locked || {}) }, edits = { ...(row.edits || {}) };
     const sets = [], vals = [];
     for (const c of p.changes) {
       const wasLocked = !!locked[c.field];
       if ('lock' in c) {
-        if (c.lock) { locked[c.field] = true; } else { delete locked[c.field]; delete edits[c.field]; }
+        if (c.lock) { locked[c.field] = true; edits[c.field] = c.field in edits ? edits[c.field] : row[c.field]; } else { delete locked[c.field]; delete edits[c.field]; }
         record.push({ id: p.id, field: c.field, lock: c.lock, wasLocked });
         continue;
       }
@@ -214,14 +216,48 @@ async function cascadeTags(planned) {
   return out;
 }
 
+/** A TMDb number typed on a movie or show links it: its details follow (what is locked stays). */
+async function follow(planned) {
+  match.linkAll(planned.filter((p) => !p.error && ['movie', 'show'].includes(p.kind) && p.changes.some((c) => c.field === 'tmdb_id' && c.after)).map((p) => p.id));
+}
+
 /** Set one field on some titles as a saved, undoable edit (used by tools outside the metadata editor). */
 export async function setField(ids, field, value, label) {
   const items = await load(ids);
   return commit(plan(items, [{ op: 'set', field, value: Array.isArray(value) ? value.join('|') : value }]), label);
 }
 
+/**
+ * Genres, studios and the like an admin renamed, merged or deleted everywhere stay that way on titles that arrive later:
+ * "Science Fiction" renamed to "Sci-Fi" is "Sci-Fi" on the next movie too. { genres: { "science fiction": { to, h } } };
+ * `to` null means deleted, `h` is the History entry (undoing it takes the rule away).
+ */
+const NAMED = ['genres', 'studios'];
+export async function applyNames(libraryId = null) {
+  const rules = await getSetting('valueNames', {});
+  for (const f of NAMED) {
+    const map = rules?.[f]; if (!map || !Object.keys(map).length) continue;
+    const rows = await q(`select id, ${f} as v from items where (locked->>'${f}') is null and exists (select 1 from unnest(${f}) x where lower(x) = any($1)) ${libraryId ? 'and library_id = $2' : ''}`, [Object.keys(map), ...(libraryId ? [libraryId] : [])]);
+    for (const r of rows) await q(`update items set ${f} = $2 where id = $1`, [r.id, renamed(map, r.v)]);
+  }
+}
+function renamed(map, list) {
+  const out = [];
+  for (let v of list || []) {
+    for (let i = 0; i < 5 && v != null && map[v.toLowerCase()]; i++) v = map[v.toLowerCase()].to === v ? v : map[v.toLowerCase()].to;
+    if (v != null && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v);
+  }
+  return out;
+}
+export async function withNames(fields) {
+  const rules = await getSetting('valueNames', {});
+  for (const f of NAMED) if (Array.isArray(fields[f]) && rules?.[f]) fields[f] = renamed(rules[f], fields[f]);
+  return fields;
+}
+
 /** After a scan rewrites files' details, put locked hand edits back. */
 export async function reapplyEdits(libraryId) {
+  await applyNames(libraryId);
   const rows = await q(`select id, edits from items where library_id=$1 and edits <> '{}'::jsonb`, [libraryId]);
   for (const r of rows) {
     const sets = [], vals = [];
@@ -407,7 +443,9 @@ export function routes(r) {
   r.get('/api/studio/meta/item/:id', async ({ params }) => {
     const [it] = await load([params.id]);
     if (!it) throw new HttpError(404, 'Not found');
-    return { id: it.id, kind: it.kind, library: it.library_name, path: it.path, series: it.show_title || it.parent_title, values: current(it), locked: Object.keys(it.locked || {}) };
+    return { id: it.id, kind: it.kind, library: it.library_name, path: it.path, series: it.show_title || it.parent_title, values: current(it), locked: Object.keys(it.locked || {}),
+      pictures: { poster: img(it.poster, 'w185'), backdrop: img(it.backdrop, 'w300'), logo: img(it.logo, 'w300') },
+      link: ['movie', 'show'].includes(it.kind) ? { on: !!it.tmdb_id, alone: !!it.extra?.noLink } : undefined };
   }, admin);
 
   // Edit one title directly (the per-title form): same path as a batch, so it lands in history too.
@@ -419,7 +457,9 @@ export function routes(r) {
     if (ops.some((o) => o.field === 'title' && !String(o.value).trim())) throw new HttpError(400, 'It needs a name');
     const planned = plan([it], ops, { lock: b.lock !== false });
     if (planned[0]?.error) throw new HttpError(400, planned[0].error);
-    return { saved: await commit(planned, `Edited ${it.title}`, { lock: b.lock !== false }) };
+    const saved = await commit(planned, `Edited ${it.title}`, { lock: b.lock !== false });
+    await follow(planned);
+    return { saved };
   }, admin);
 
   r.post('/api/studio/meta/preview', async ({ req }) => {
@@ -435,6 +475,7 @@ export function routes(r) {
     const opts = { lock: true, ...(b.options || {}) };
     const planned = plan(await load(b.ids), b.ops, opts);
     const saved = await commit(planned, b.label || describeOps(b.ops, b.ids.length), opts);
+    await follow(planned);
     return { saved, ...summary(planned) };
   }, admin);
 
@@ -471,7 +512,14 @@ export function routes(r) {
     }).filter((p) => p.changes.length);
     if (b.preview) return { items: planned.length, sample: planned.slice(0, 20).map((p) => p.title) };
     const label = b.action === 'delete' ? `Deleted ${def.label.toLowerCase()} ${from.join(', ')}` : from.length > 1 ? `Merged ${from.join(', ')} into ${to}` : `Renamed ${from[0]} to ${to}`;
-    return { saved: await commit(planned, label, { lock: true }), items: planned.length };
+    const saved = await commit(planned, label, { lock: true });
+    if (NAMED.includes(b.field) && saved) {
+      const rules = structuredClone(await getSetting('valueNames', {}) || {}), map = { ...(rules[b.field] || {}) };
+      for (const v of from) map[v.toLowerCase()] = { to, h: saved.id };
+      if (to && map[to.toLowerCase()] && !lowered.includes(to.toLowerCase())) delete map[to.toLowerCase()]; // named back again
+      await setSetting('valueNames', { ...rules, [b.field]: map });
+    }
+    return { saved, items: planned.length };
   }, admin);
 
   // ----- spreadsheet
@@ -502,11 +550,10 @@ export function routes(r) {
     const b = await readJson(req);
     const ids = (b.ids || []).map(Number);
     if (!ids.length) throw new HttpError(400, 'Select some titles first');
-    const rows = await q(`select distinct library_id from items where id = any($1)`, [ids]);
-    await q(`update items set matched=false where id = any($1) and kind in ('movie','show','episode')`, [ids]);
-    const scan = await import('./scan.js');
-    for (const r0 of rows) scan.startScan(r0.library_id);
-    return { ok: true, libraries: rows.length };
+    // By its TMDb number when it has one, so a refresh never swaps a title for another. Episodes come with their show.
+    const rows = await q(`select distinct case when kind in ('movie','show') then id else show_id end as id from items where id = any($1) and kind in ('movie','show','season','episode')`, [ids]);
+    match.linkAll(rows.map((x) => x.id).filter(Boolean));
+    return { ok: true, titles: rows.length };
   }, admin);
 
   // ----- history
@@ -530,6 +577,9 @@ export function routes(r) {
     if (query.preview === '1') return { items: planned.length, changes: planned.reduce((a, p) => a + p.changes.length, 0) };
     const saved = await commit(planned, `Undo: ${h.label}`, { lock: false, undoes: h.id });
     await q('update meta_history set undone=true where id=$1', [h.id]);
+    const rules = await getSetting('valueNames', {});
+    if (NAMED.some((f) => Object.values(rules?.[f] || {}).some((x) => x.h === h.id)))
+      await setSetting('valueNames', Object.fromEntries(NAMED.map((f) => [f, Object.fromEntries(Object.entries(rules[f] || {}).filter(([, x]) => x.h !== h.id))])));
     return { saved };
   }, admin);
 }

@@ -89,6 +89,7 @@ export function fakeTmdb({ generic = false, art = false } = {}) {
     if (url.pathname.startsWith('/img/')) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(art ? artFor(path.basename(url.pathname)) : tinyJpeg()); }
     if (url.searchParams.get('api_key') !== 'test-key' && req.headers.authorization !== 'Bearer eyJtest') return send({ status_message: 'Invalid API key' }, 401);
     const p = url.pathname;
+    if (p === '/3/find/tt0000102') return send({ movie_results: [{ id: 102, title: 'The Long Signal', release_date: '2021-10-01' }], tv_results: [] });
     if (p === '/3/configuration') return send({ images: {} });
     if (p === '/3/search/movie') {
       const qy = url.searchParams.get('query').toLowerCase();
@@ -102,7 +103,7 @@ export function fakeTmdb({ generic = false, art = false } = {}) {
           images: { logos: [] }, release_dates: { results: [{ iso_3166_1: 'US', release_dates: [{ certification: ['PG', 'PG-13', 'R'][id % 3] }] }] }, videos: { results: [{ site: 'YouTube', type: 'Trailer', key: 'dQw4w9WgXcQ', official: true }] } };
         return send({ results: [{ id, title: t, release_date: made[id].release_date }] });
       }
-      return send({ results: [{ id: 999, title: `${qy} returns`, release_date: '1999-01-01' }, ...hit.map((m) => ({ id: m.id, title: m.title, release_date: m.release_date }))] });
+      return send({ results: [{ id: 999, title: `${qy} returns`, release_date: '1999-01-01' }, ...hit.map((m) => ({ id: m.id, title: m.title, release_date: m.release_date, overview: m.overview, poster_path: m.poster_path }))] });
     }
     let m = /^\/3\/(movie|tv)\/(\d+)\/images$/.exec(p);
     if (m) return send({ posters: [{ file_path: '/alt-poster-a.jpg', width: 1000, height: 1500, vote_average: 5.2, vote_count: 3, iso_639_1: 'en' }, { file_path: '/alt-poster-b.jpg', width: 2000, height: 3000, vote_average: 6.1, vote_count: 9, iso_639_1: 'en' }],

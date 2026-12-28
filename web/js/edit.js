@@ -3,6 +3,7 @@
 // kept through rescans and appear in its History, where they can be undone.
 import { $, $$, api, html, raw, state, toast, emit, on, isTV } from './core.js';
 import * as prerollTags from './prerolltags.js';
+import { findMatch } from './matchbox.js';
 
 export const canEdit = () => !!state.profile?.admin && !state.preview && !isTV();
 export const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg>';
@@ -37,6 +38,7 @@ let words = null; // genres, tags, studios and ratings in use, offered while typ
 const loadWords = () => (words ||= api('GET', '/api/studio/meta/catalog').catch(() => { words = null; return {}; }));
 
 let openBox = null;
+const LINKED = new Set(['movie', 'show', 'season', 'episode']); // the kinds TMDb fills in
 /** Open the editor for one item. onChange(values) runs after a save and after an undo. */
 export async function editDetails(id, onChange) {
   if (openBox || !canEdit()) return;
@@ -45,7 +47,8 @@ export async function editDetails(id, onChange) {
   box.className = 'confirm editor';
   let d;
   try { d = await api('GET', `/api/studio/meta/item/${id}`); } catch (e) { openBox = null; toast(e.message); return; }
-  const kind = d.kind, was = d.values, locked = new Set(d.locked), unlock = new Set();
+  const kind = d.kind, was = d.values, locked = new Set(d.locked), flip = new Map(); // flip: a lock pressed here -> what it should be
+  const lockBtn = (f) => { const on = flip.get(f) ?? locked.has(f); return html`<button type="button" class="ed-lock ${on ? 'on' : ''}" data-lock="${f}" aria-pressed="${on}" title="${on ? 'Yours: HallFlix never changes it. Press to let it update again' : 'HallFlix can update this. Press to lock it as it is'}">${on ? '🔒 Locked' : 'Lock'}</button>`; };
   const lists = Object.fromEntries([...LISTS].map((f) => [f, [...(was[f] || [])]]));
   const [main, more] = LAYOUT[kind] || [['title', 'genres', 'tags', 'overview'], ['sort_title']];
 
@@ -56,14 +59,16 @@ export async function editDetails(id, onChange) {
       : f === 'overview' ? html`<textarea id="ed-${f}" data-f="${f}" rows="5">${v}</textarea>`
       : f === 'premiered' ? html`<input id="ed-${f}" type="date" data-f="${f}" value="${v}">`
       : html`<input id="ed-${f}" type="text" data-f="${f}" value="${v}" autocomplete="off" ${raw(NUMBERS[f] || '')}>${f === 'rating' ? html`<div class="ed-sug" data-sug="rating" hidden></div>` : ''}`;
-    return html`<div class="ed-f f-${f}"><div class="ed-l"><label for="ed-${f}">${name}</label>${locked.has(f) ? html`<button type="button" class="ed-lock on" data-unlock="${f}" aria-pressed="true" title="Your value is kept when HallFlix updates its information">Kept</button>` : ''}</div>${input}
-      ${f === 'tags' ? html`<small>Tags can also pick pre-rolls and parental controls.</small>${['movie', 'show', 'episode'].includes(kind) ? html`<div class="ed-pre" hidden><b>Pre-rolls</b><div data-pre></div></div>` : ''}` : f === 'tmdb_id' ? html`<small>Wrong match? Put the right number here, then use Refresh in Studio → Metadata.</small>` : ''}</div>`;
+    return html`<div class="ed-f f-${f}"><div class="ed-l"><label for="ed-${f}">${name}</label>${f === 'tmdb_id' || !LINKED.has(kind) && !locked.has(f) ? '' : lockBtn(f)}</div>${input}
+      ${f === 'tags' ? html`<small>Tags can also pick pre-rolls and parental controls.</small>${['movie', 'show', 'episode'].includes(kind) ? html`<div class="ed-pre" hidden><b>Pre-rolls</b><div data-pre></div></div>` : ''}` : f === 'tmdb_id' ? html`<small>Wrong match? Type the right number, or use “Change the match” above.</small>` : ''}</div>`;
   };
   box.innerHTML = String(html`<form class="panel" role="dialog" aria-modal="true" aria-labelledby="ed-h" novalidate>
     <h2 id="ed-h">Edit ${NAMES[kind] || 'details'}<small>${[d.series, was.title, d.library].filter(Boolean).join(' · ')}</small></h2>
-    <div class="ed-body"><div class="ed-grid">${main.map(field)}</div>
+    <div class="ed-body">${d.link ? html`<div class="ed-link ${d.link.on || d.link.alone ? '' : 'off'}"><span>${d.link.on ? 'Linked to TMDb for its details' : d.link.alone ? 'Not linked, on purpose' : 'Not linked to anything'}</span><button type="button" class="btn sm" data-match>${d.link.on ? 'Change the match' : 'Find a match'}</button></div>` : ''}
+      <div class="ed-grid">${main.map(field)}</div>
+      ${LINKED.has(kind) && kind !== 'season' ? html`<div class="ed-pics">${(kind === 'episode' ? [['backdrop', 'Picture']] : [['poster', 'Poster'], ['backdrop', 'Backdrop'], ['logo', 'Logo']]).map(([f, n]) => html`<figure><span class="im">${d.pictures?.[f] ? html`<img src="${d.pictures[f]}" alt="" onerror="this.remove()">` : ''}</span><figcaption>${n}${d.pictures?.[f] ? lockBtn(f) : ''}</figcaption></figure>`)}</div>` : ''}
       <details><summary>More details</summary><div class="ed-grid">${more.map(field)}</div></details>
-      <p class="ed-note">What you change is kept when HallFlix updates its information.${['movie', 'show', 'episode', 'book', 'series', 'album', 'artist'].includes(kind) ? html` <a href="/studio/#artwork/item=${d.id}">Change its pictures in the Studio</a>` : ''}</p></div>
+      <p class="ed-note">Anything you change is kept. The rest follows TMDb when HallFlix updates. Pictures you choose are kept too.${['movie', 'show', 'episode', 'book', 'series', 'album', 'artist'].includes(kind) ? html` <a href="/studio/#artwork/item=${d.id}">Change its pictures in the Studio</a>` : ''}</p></div>
     <p class="ed-err" role="alert" hidden></p>
     <div class="actions"><button type="button" class="btn" data-x>Cancel</button><button class="btn primary" data-save>Save</button></div></form>`);
 
@@ -105,9 +110,10 @@ export async function editDetails(id, onChange) {
   };
   const hideSug = (but) => { for (const s of $$('[data-sug]', box)) if (s.dataset.sug !== but) s.hidden = true; };
   const close = () => { box.remove(); openBox = null; removeEventListener('hashchange', close); if (back?.isConnected) back.focus({ preventScroll: true }); };
+  const flips = () => [...flip].filter(([f, on]) => on !== locked.has(f));
   let warned = false;
   const leave = () => { // Closing with changes asks once
-    if (warned || (!Object.keys(values()).length && !unlock.size)) return close();
+    if (warned || (!Object.keys(values()).length && !flips().length)) return close();
     warned = true; err('You have changes that aren’t saved.'); $('[data-x]', box).textContent = 'Discard changes';
   };
   const tell = async () => { // the item as it now is, for the page behind and for whoever opened this
@@ -119,12 +125,14 @@ export async function editDetails(id, onChange) {
     for (const i of $$('[data-add]', box)) if (i.value.trim()) { add(i.dataset.add, i.value); i.value = ''; } // typed but not entered
     const v = values();
     if ('title' in v && !v.title) { err('It needs a name.'); $('[data-f="title"]', box).focus(); return; }
-    const free = [...unlock].filter((f) => !(f in v)).map((field) => ({ op: 'unlock', field }));
-    if (!Object.keys(v).length && !free.length) return close();
+    const PIC = ['poster', 'backdrop', 'logo'];
+    const free = flips().filter(([f]) => !(f in v) && !PIC.includes(f)).map(([field, on]) => ({ op: on ? 'lock' : 'unlock', field })), pics = flips().filter(([f]) => PIC.includes(f));
+    if (!Object.keys(v).length && !free.length && !pics.length) return close();
     const b = $('[data-save]', box); b.disabled = true; b.textContent = 'Saving…';
     try {
       const r = Object.keys(v).length ? await api('POST', `/api/studio/meta/item/${id}`, { values: v }) : {};
       if (free.length) await api('POST', '/api/studio/meta/apply', { ids: [+id], ops: free, options: { lock: false } });
+      if (pics.length) await api('POST', `/api/studio/match/${id}/pictures`, Object.fromEntries(pics));
       words = null; close(); await tell(); saved(r.saved?.id, tell);
     } catch (e) { err(e.message); b.disabled = false; b.textContent = 'Save'; }
   };
@@ -143,10 +151,11 @@ export async function editDetails(id, onChange) {
     }
     const pre = q('[data-pretag]');
     if (pre) { const t = pre.dataset.pretag, i = lists.tags.findIndex((x) => x.toLowerCase() === t); if (i < 0) lists.tags.push(t); else lists.tags.splice(i, 1); paint('tags'); $(`[data-pretag="${CSS.escape(t)}"]`, box)?.focus(); return; }
-    const u = q('[data-unlock]');
-    if (u) {
-      const f = u.dataset.unlock, off = !unlock.has(f); off ? unlock.add(f) : unlock.delete(f);
-      u.classList.toggle('on', !off); u.setAttribute('aria-pressed', String(!off)); u.textContent = off ? 'Can update' : 'Kept'; u.title = off ? 'HallFlix can change this the next time it updates its information' : 'Your value is kept when HallFlix updates its information'; return;
+    const u = q('[data-lock]');
+    if (u) { const f = u.dataset.lock, had = document.activeElement === u; flip.set(f, !(flip.get(f) ?? locked.has(f))); u.outerHTML = String(lockBtn(f)); if (had) $(`[data-lock="${f}"]`, box)?.focus(); return; }
+    if (q('[data-match]')) {
+      if (Object.keys(values()).length || flips().length) { err('Save your changes first, then change the match.'); return; }
+      close(); findMatch(id, tell); return;
     }
     if (q('.ed-chips')) $('input', q('.ed-chips')).focus();
     if (!q('.ed-f')) hideSug();
@@ -206,6 +215,13 @@ export function initEdit() {
     if (!b) return;
     e.preventDefault(); e.stopPropagation(); for (const m of $$('.mmenu, .cx-menu')) m.remove();
     editDetails(+b.dataset.edit);
+  }, true);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-find-match]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = +b.dataset.findMatch;
+    findMatch(id, async () => { const d = await api('GET', `/api/studio/meta/item/${id}`).catch(() => null); if (d) emit('edited', { id, kind: d.kind, values: d.values }); });
   }, true);
   // Esc closes an open Edit or Remove menu before it closes the title.
   document.addEventListener('keydown', (e) => { const m = e.key === 'Escape' && $('#overlay .mmenu'); if (m) { e.stopPropagation(); e.preventDefault(); const b = $('.btn', m.parentElement); m.remove(); b?.focus(); } }, true);

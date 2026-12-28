@@ -1,6 +1,7 @@
 // Studio tools: Artwork, Metadata, Parental controls and Pre-rolls. Each page gets the Studio's shared helpers as `k`.
 import { $, $$, api, html, raw, toast } from '/js/core.js';
 import { showCredit } from '/js/credit.js';
+import { findMatch } from '/js/matchbox.js';
 
 const enc = (u) => String(u || '').replace(/"/g, '%22');
 const bg = (u) => (u ? `background-image:url("${enc(u)}")` : '');
@@ -422,9 +423,9 @@ export async function metadata(main, k, sub = '') {
   const C = await api('GET', '/api/studio/meta/catalog');
   const F = Object.fromEntries(C.fields.map((f) => [f.key, f]));
   const st = { tab: 'find', filter: { sort: 'title' }, offset: 0, total: 0, rows: [], picked: new Set(), last: null, ops: [], options: { onlyEmpty: false, lock: true }, more: false };
-  { const { tab, ...f } = subOf(sub); if (['find', 'values', 'sheet', 'history'].includes(tab)) st.tab = tab; Object.assign(st.filter, f); if (f.genre || f.studio || f.locked) st.more = true; }
+  { const { tab, ...f } = subOf(sub); if (['find', 'links', 'values', 'sheet', 'history'].includes(tab)) st.tab = tab; Object.assign(st.filter, f); if (f.genre || f.studio || f.locked) st.more = true; }
   const frame = (inner) => html`${k.head('Metadata', 'Find titles across every library and change many at once: genres, tags, studios, ratings, titles, years and more. Every change is previewed first and can be undone. Fields you change are locked, so rescans and TMDb keep your edits.')}
-    <div class="tabs" data-mtabs>${[['find', 'Find and edit'], ['values', 'Genres, tags and studios'], ['sheet', 'Spreadsheet'], ['history', 'History and undo']].map(([id, n]) => html`<button data-mt="${id}" class="${st.tab === id ? 'on' : ''}">${n}</button>`)}</div>${inner}`;
+    <div class="tabs" data-mtabs>${[['find', 'Find and edit'], ['links', 'Links to TMDb'], ['values', 'Genres, tags and studios'], ['sheet', 'Spreadsheet'], ['history', 'History and undo']].map(([id, n]) => html`<button data-mt="${id}" class="${st.tab === id ? 'on' : ''}">${n}</button>`)}</div>${inner}`;
   const opt = (v, n, cur) => html`<option value="${v}" ${String(cur ?? '') === String(v) ? 'selected' : ''}>${n}</option>`;
   const fieldOpts = (cur, withAll) => html`${withAll ? opt('all', 'All fields', cur) : ''}${C.fields.map((f) => opt(f.key, f.label, cur))}`;
 
@@ -631,7 +632,46 @@ export async function metadata(main, k, sub = '') {
     };
   };
 
-  const draw = () => ({ find: drawFind, values: drawValues, sheet: drawSheet, history: drawHistory }[st.tab])().catch(k.fail);
+  // ----- Links to TMDb: what isn't linked, what looks wrong, and looking titles up again
+  const drawLinks = async () => {
+    const L = await api('GET', '/api/studio/match');
+    if (st.tab !== 'links' || !main.isConnected) return;
+    const row = (x, tools) => html`<div class="lk-row" data-lk="${x.id}"><span class="lk-pic">${x.poster ? html`<img src="${x.poster}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+      <div><b>${x.title}${x.year ? ` (${x.year})` : ''}</b><span class="muted small">${x.library} · ${x.file}</span>${x.why ? html`<span class="why">${x.why}</span>` : ''}</div><div class="tools">${tools}</div></div>`;
+    const MANY = 100, more = (list) => (list.length > MANY ? html`<p class="muted small" style="margin-top:10px">And ${list.length - MANY} more. They show up here as you work through these.</p>` : '');
+    main.innerHTML = String(frame(html`
+      ${L.key ? '' : html`<div class="card"><p>HallFlix needs a TMDb key to look titles up. <a href="#settings">Add one in Settings</a>.</p></div>`}
+      <div class="card"><h2>${plural(L.total - L.unlinked.length - L.alone.length, 'title')} linked of ${L.total}</h2>
+        <p class="muted small">Linked movies and shows get their details and pictures from TMDb. Anything you changed yourself is locked and is never replaced: names, genres, tags, pictures and the rest.</p>
+        <div class="tools" style="margin-top:12px"><button class="btn primary" data-lkrun="missing" ${L.key && L.unlinked.length ? '' : raw('disabled')}>Try the unlinked ones again</button><button class="btn" data-lkrun="all" ${L.key ? '' : raw('disabled')}>Update everything from TMDb</button></div>
+        <div class="lk-job" data-lkjob></div></div>
+      <div class="card"><h2>Not linked (${L.unlinked.length})</h2>${L.unlinked.length ? html`${L.unlinked.slice(0, MANY).map((x) => row(x, html`<button class="btn sm primary" data-lkfind>Find a match</button><button class="btn sm" data-lknone>Leave it unlinked</button>`))}${more(L.unlinked)}` : html`<p class="muted">Everything is linked.</p>`}</div>
+      <div class="card"><h2>These might be wrong (${L.doubtful.length})</h2><p class="muted small">The name or year on the file doesn’t agree with what it’s linked to.</p>${L.doubtful.slice(0, MANY).map((x) => row(x, html`<button class="btn sm primary" data-lkfind>Change the match</button><button class="btn sm" data-lkfine>It’s right</button>`))}${more(L.doubtful)}</div>
+      ${L.alone.length ? html`<div class="card"><h2>Left unlinked (${L.alone.length})</h2>${L.alone.slice(0, MANY).map((x) => row(x, html`<button class="btn sm" data-lkfind>Find a match</button>`))}</div>` : ''}`));
+    const watch = async () => {
+      const el = $('[data-lkjob]', main); if (!el) return;
+      const j = await api('GET', '/api/studio/match/job').catch(() => null); if (!j || !el.isConnected) return;
+      if (j.running) { el.innerHTML = String(html`<progress max="${j.total}" value="${j.done}"></progress><span class="muted small">Looked up ${j.done} of ${j.total}</span>`); st.linking = true; setTimeout(watch, 900); return; }
+      if (st.linking) { st.linking = false; toast(j.error && !j.linked ? j.error : `${plural(j.linked, 'title')} updated${j.missed ? `, ${j.missed} not found` : ''}`, 4500); drawLinks().catch(k.fail); }
+    };
+    watch();
+    main.onclick = async (e) => {
+      const b = e.target.closest('button'); if (!b || st.tab !== 'links') return;
+      const id = +b.closest('[data-lk]')?.dataset.lk;
+      try {
+        if (b.matches('[data-lkfind]')) return findMatch(id, () => drawLinks());
+        if (b.matches('[data-lknone]')) { await api('POST', `/api/studio/match/${id}`, { none: true }); toast('Left unlinked'); return drawLinks(); }
+        if (b.matches('[data-lkfine]')) { await api('POST', `/api/studio/match/${id}`, { fine: true }); return drawLinks(); }
+        if (b.matches('[data-lkrun]')) {
+          const go = async () => { await api('POST', '/api/studio/match/run', { all: b.dataset.lkrun === 'all' }); st.linking = true; watch(); };
+          if (b.dataset.lkrun === 'all') return k.confirmBox('Update everything from TMDb?', `Looks up all ${L.total} titles again. Each keeps the match it has, and everything you changed or locked stays. A big library can take a while; you can leave this page.`, 'Update', go);
+          await go();
+        }
+      } catch (err) { k.fail(err); }
+    };
+  };
+
+  const draw = () => ({ find: drawFind, links: drawLinks, values: drawValues, sheet: drawSheet, history: drawHistory }[st.tab])().catch(k.fail);
   main.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-mt]'); if (t) { st.tab = t.dataset.mt; k.noteTab?.(st.tab === 'find' ? '#metadata' : `#metadata/${st.tab}`); main.onclick = null; main.onchange = null; return draw(); }
     if (st.tab !== 'find') return;
@@ -654,7 +694,7 @@ export async function metadata(main, k, sub = '') {
       if (b.matches('[data-addop]')) { st.ops.push({ op: 'add', field: 'tags', value: '' }); return redrawOps(); }
       if (b.matches('[data-delop]')) { st.ops.splice(+b.closest('[data-op]').dataset.op, 1); return redrawOps(); }
       if (b.matches('[data-preview]')) return preview();
-      if (b.matches('[data-refresh]')) return k.confirmBox(`Refresh ${plural(st.picked.size, 'title')} from TMDb?`, 'HallFlix looks each movie and show up on TMDb again and fills in anything that isn’t locked. Locked fields keep your edits.', 'Refresh', async () => { const r = await api('POST', '/api/studio/meta/refresh', { ids: [...st.picked] }); toast(`Refreshing ${plural(r.libraries, 'library', 'libraries')} in the background`); });
+      if (b.matches('[data-refresh]')) return k.confirmBox(`Refresh ${plural(st.picked.size, 'title')} from TMDb?`, 'HallFlix looks each movie and show up on TMDb again and fills in anything that isn’t locked. Locked fields keep your edits.', 'Refresh', async () => { const r = await api('POST', '/api/studio/meta/refresh', { ids: [...st.picked] }); toast(r.titles ? `Updating ${plural(r.titles, 'title')} from TMDb in the background` : 'Only movies and shows update from TMDb'); });
     } catch (err) { k.fail(err); }
   });
   main.addEventListener('change', (e) => {

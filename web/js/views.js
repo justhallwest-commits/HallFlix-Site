@@ -693,7 +693,7 @@ export async function title(id) {
         <span class="manage"><button class="btn round" data-manage aria-label="Remove or delete" title="Remove or delete" aria-haspopup="menu">${raw(TRASH)}</button></span></span>` : ''}
       </div></div></div>
     <div class="body">
-      <div class="ratings-slot" aria-live="polite"></div>${prerollTags.line(d)}
+      <div class="ratings-slot" aria-live="polite"></div>${d.unlinked && edit.canEdit() ? html`<div class="unlinked">HallFlix doesn’t know which ${d.kind} this is, so it has no details. <button class="btn sm" data-find-match="${d.id}">Find a match</button></div>` : ''}${prerollTags.line(d)}
       <div class="cols"><div>
         ${d.tagline ? html`<p class="tagline">${d.tagline}</p>` : ''}<p class="overview">${d.overview || 'No description yet.'}</p></div>
       <div class="facts">${d.people.length ? html`<div><b>Starring</b> ${d.people.slice(0, 4).map((x, i) => html`${i ? ', ' : ''}<a href="#/person/${encodeURIComponent(x.name)}">${x.name}</a>`)}</div>` : ''}
