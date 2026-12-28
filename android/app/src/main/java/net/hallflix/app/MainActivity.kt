@@ -350,7 +350,7 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Press Back again to close HallFlix", Toast.LENGTH_SHORT).show()
     }
 
-    /** The remote's media and menu keys go to the page: Play/Pause plays the focused title, ⏪ ⏩ jump along a row, Menu opens the sidebar. */
+    /** The remote's media and menu keys go to the page: Play/Pause pauses or resumes the music, ⏪ ⏩ jump along a row, Menu opens the sidebar. */
     private fun pageKey(name: String) {
         web.evaluateJavascript("window.dispatchEvent(new CustomEvent('hallflix-key',{detail:'$name'}))", null)
     }
@@ -360,6 +360,8 @@ class MainActivity : Activity() {
             val name = when (event.keyCode) {
                 KeyEvent.KEYCODE_BACK -> "back"
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> "pause"
+                KeyEvent.KEYCODE_MEDIA_STOP -> "stop"
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "ff"
                 KeyEvent.KEYCODE_MEDIA_REWIND -> "rew"
                 KeyEvent.KEYCODE_MENU -> "menu"

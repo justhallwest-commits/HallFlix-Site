@@ -12,6 +12,7 @@ import * as comics from './comics.js';
 import * as profileEdit from './profile.js';
 import * as ratings from './ratings.js';
 import * as edit from './edit.js';
+import * as tvshow from './tvshow.js';
 import * as prerollTags from './prerolltags.js';
 import * as backdrop from './backdrop.js';
 import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
@@ -704,9 +705,9 @@ export async function title(id) {
       ${d.people.length ? html`<div class="cast">${d.people.map((x) => html`<a href="#/person/${encodeURIComponent(x.name)}">${x.photo ? html`<img loading="lazy" decoding="async" src="${x.photo}"${pic(x.photo)} alt="">` : html`<div class="ph">${x.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</div>`}${x.name}<small>${x.role}</small></a>`)}</div>` : ''}`}
       <div class="stabs" role="tablist">${tabs.map(([k, n], i) => html`<button role="tab" data-stab="${k}" class="${i ? '' : 'on'}" aria-selected="${!i}">${n}</button>`)}</div>
       ${d.seasons ? html`<section class="spane" data-pane="episodes">
-        ${d.seasons.length > 1 ? (palace.isOn('vhs') ? palace.vhsShelf(d, season) : html`<div class="seasons" role="tablist">${d.seasons.map((s) => html`<button data-season="${s.id}" class="${s === season ? 'on' : ''}">${s.title}</button>`)}</div>`) : ''}
+        ${d.seasons.length > 1 ? (palace.isOn('vhs') && !tvshow.wants(d) ? palace.vhsShelf(d, season) : html`<div class="seasons" role="tablist">${d.seasons.map((s) => html`<button data-season="${s.id}" class="${s === season ? 'on' : ''}">${s.title}</button>`)}</div>`) : ''}
         <div class="season-bar"><span class="muted season-info"></span><progress class="sig-completion" aria-label="Season watched"></progress><button class="linkbtn" data-seasonseen></button>${canDownload() ? html`<button class="linkbtn" data-dlseason>${raw(DL_ICON)} Download season</button>` : ''}</div>
-        <div class="episodes ${palace.isOn('vhs') ? 'vhs-eps' : ''}"></div></section>` : ''}
+        <div class="episodes ${palace.isOn('vhs') && !tvshow.wants(d) ? 'vhs-eps' : ''}"></div></section>` : ''}
       ${d.similar.length ? html`<section class="spane" data-pane="similar" ${tabs[0][0] === 'similar' ? '' : raw('hidden')}><div class="similar">${d.similar.map((it) => cardHtml(it))}</div></section>` : ''}
       <section class="spane details" data-pane="details" ${tabs[0][0] === 'details' ? '' : raw('hidden')}>
         <div class="dgrid">
@@ -741,6 +742,7 @@ export async function title(id) {
   prerollTags.fill(o, d);
   palace.tickTicket(o);
   palace.wireRoster(o, d, cardHtml);
+  if (tvshow.wants(d)) tvshow.arrange(o, d);
   let cur = season;
   const eps = (s) => {
     cur = s;
@@ -824,7 +826,8 @@ export async function title(id) {
     }
   };
   o.scrollTop = 0;
-  ($('.episode.focus', o) && d.focus ? $('.episode.focus', o) : $('.btn.primary', o))?.focus({ preventScroll: !d.focus });
+  if (tvshow.wants(d)) { const el = tvshow.start(); el?.focus({ preventScroll: true }); if (el) tvshow.reveal(el); } // a TV opens on the next episode
+  else ($('.episode.focus', o) && d.focus ? $('.episode.focus', o) : $('.btn.primary', o))?.focus({ preventScroll: !d.focus });
   addCastButton(o, d.playId); // "Play on TV", when a HallFlix TV signed in as this profile is on
   markSaved(o);
 }

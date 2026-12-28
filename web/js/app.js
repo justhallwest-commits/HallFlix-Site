@@ -11,7 +11,7 @@ import { effects, startEffect } from './effects.js';
 import { initFeel } from './feel.js';
 import { initFight } from './fight.js';
 import { openReader, closeReader, readerOpen } from './reader.js';
-import { initMusic, lyricsProviders } from './music.js';
+import { initMusic, lyricsProviders, askForReading } from './music.js';
 import { initMore } from './more.js';
 import { resetTitle, showTitle } from './titlescreen.js';
 import { fitSignin, playSideways } from './sideways.js';
@@ -45,13 +45,14 @@ async function route() {
     // Inside the HallFlix Android app, video plays in the app's own player (as this device, for the phone remote).
     if (window.HallFlixNative) {
       state.nativePlaying = true;
+      dispatchEvent(new Event('hallflix-video')); // the app's player is outside the page: stop the music here
       window.HallFlixNative.play(JSON.stringify({ itemId: +parts[1], start: start ?? null, device: deviceId(), name: deviceName(), tv: isTV() }));
       history.back(); return;
     }
     await openPlayer(+parts[1], { start, cinema: /(^|&)night=1/.test(qs) });
     return;
   }
-  if (parts[0] === 'read' && +parts[1]) { views.closeTitle(); if (playerOpen()) closePlayer(); views.markStale(); await openReader(+parts[1]); return; }
+  if (parts[0] === 'read' && +parts[1]) { views.closeTitle(); if (playerOpen()) closePlayer(); views.markStale(); await askForReading(); if (location.hash !== hash) return; await openReader(+parts[1]); return; }
   if (readerOpen()) closeReader();
   if (parts[0] === 'party' && parts[1]) {
     views.closeTitle();

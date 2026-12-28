@@ -705,6 +705,7 @@ fun Activity.column(): LinearLayout = LinearLayout(this).apply { orientation = L
  * logo. Any button wakes it without doing anything else. Look and feel → Screensaver "Off" turns it off.
  */
 abstract class TvScreen : Activity() {
+    private val MUSIC_KEYS = listOf(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, android.view.KeyEvent.KEYCODE_MEDIA_PLAY, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE, android.view.KeyEvent.KEYCODE_MEDIA_STOP)
     private val idle = Handler(Looper.getMainLooper())
     private var saver: FrameLayout? = null
     private val wake = Runnable { startSaver() }
@@ -717,6 +718,8 @@ abstract class TvScreen : Activity() {
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (saver != null) { if (event.action == android.view.KeyEvent.ACTION_UP) { stopSaver(); arm() }; return true }
         arm()
+        // Play/Pause on these screens is for the song that is on.
+        if (event.keyCode in MUSIC_KEYS && MusicService.hasSong) { if (event.action == android.view.KeyEvent.ACTION_UP) MusicService.key(event.keyCode); return true }
         return super.dispatchKeyEvent(event)
     }
 

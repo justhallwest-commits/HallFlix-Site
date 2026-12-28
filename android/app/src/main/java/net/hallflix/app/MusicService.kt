@@ -55,8 +55,23 @@ class MusicService : Service() {
             }
         }
 
+        val hasSong get() = running != null
         val isPlaying get() = running?.playing == true
         fun stopAll() { running?.end() }
+        /** A video is starting: the song ends, in the web app's player too. */
+        fun stopMusic() { if (running != null || pending != null) { commands?.invoke("stop()"); pending = null; stopAll() } }
+        /** Play/Pause, Pause or Stop on a native screen while a song is on. False when there is no song. */
+        fun key(code: Int): Boolean {
+            val s = running ?: return false
+            when (code) {
+                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> s.send(if (s.playing) "pause()" else "resume()")
+                android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> s.send("resume()")
+                android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> s.send("pause()")
+                android.view.KeyEvent.KEYCODE_MEDIA_STOP -> stopMusic()
+                else -> return false
+            }
+            return true
+        }
     }
 
     private lateinit var session: MediaSession

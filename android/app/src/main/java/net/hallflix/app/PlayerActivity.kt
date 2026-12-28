@@ -104,6 +104,7 @@ class PlayerActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_player)
         server = intent.getStringExtra("server") ?: return finish()
+        MusicService.stopMusic() // a song doesn't play under a video, and doesn't come back after it
         token = intent.getStringExtra("token")
         intent.getStringExtra("device")?.takeIf { it.isNotEmpty() }?.let { deviceId = it }
         intent.getStringExtra("deviceName")?.takeIf { it.isNotEmpty() }?.let { deviceName = it }
