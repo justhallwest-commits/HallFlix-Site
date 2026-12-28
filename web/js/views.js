@@ -12,6 +12,7 @@ import * as comics from './comics.js';
 import * as profileEdit from './profile.js';
 import * as ratings from './ratings.js';
 import * as edit from './edit.js';
+import * as prerollTags from './prerolltags.js';
 import * as backdrop from './backdrop.js';
 import { startLoginMusic, fadeOutLoginMusic, musicNow } from './loginmusic.js';
 import { entranceFor } from './entrance.js';
@@ -91,7 +92,7 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
     <span class="hf-edge" aria-hidden="true"></span><div class="art"><span class="fz-frame" aria-hidden="true"></span><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${title}</div>
       ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
       ${signature.active() && pct ? html`<span class="sig-pct">${Math.floor(pct)}%</span>` : ''}
-      ${!wide && !ep ? html`<span class="sig-open" aria-hidden="true">Details ↗</span>` : ''}${edit.canEdit() ? edit.onCard(it) : ''}
+      ${!wide && !ep ? html`<span class="sig-open" aria-hidden="true">Details ↗</span>` : ''}${edit.canEdit() ? edit.onCard(it) : ''}${!wide && !ep ? prerollTags.chip(it) : ''}
       ${wide || ep ? html`<div class="playdot"><span>${icons.play}</span></div>` : ratings.badge(it)}
       ${under ? '' : label}
       ${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${it.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>${under ? label : ''}</a>`;
@@ -529,7 +530,7 @@ async function library(id) {
       : [['title', 'A to Z'], ['added', 'Recently added'], ['year', 'Newest first'], ['score', 'Top rated']];
   view().innerHTML = String(html`<div class="page"><div class="lib-head">
       ${libTitle(lib, lk)}
-      <span class="count"></span>${backdrop.button(lib)}
+      <span class="count"></span>${prerollTags.toggle(lib)}${backdrop.button(lib)}
       <select data-sort aria-label="Sort">${sorts.map(([v, n]) => html`<option value="${v}">${n}</option>`)}</select>
     </div><div class="chips"></div><div class="grid"></div><div class="sentinel" style="height:1px"></div></div>`);
   $('[data-sort]').value = base.sort;
@@ -548,7 +549,7 @@ async function videoLibrary(lib, lk) {
   const home = base.tab === 'home';
   const bar = html`<div class="vlib-bar">${libTitle(lib, lk)}
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => html`<button role="tab" data-tab="${k}" aria-selected="${base.tab === k}" class="${base.tab === k ? 'on' : ''}">${n}</button>`)}</div>
-    <span class="count"></span>${backdrop.button(lib)}</div>`;
+    <span class="count"></span>${prerollTags.toggle(lib)}${backdrop.button(lib)}</div>`;
   if (home) {
     let d;
     try { d = await api('GET', `/api/videos/${lib.id}${document.body.classList.contains('tv') ? '?lite=1' : ''}`); } catch (e) { toast(e.message); return; }
@@ -691,7 +692,7 @@ export async function title(id) {
         <span class="manage"><button class="btn round" data-manage aria-label="Remove or delete" title="Remove or delete" aria-haspopup="menu">${raw(TRASH)}</button></span></span>` : ''}
       </div></div></div>
     <div class="body">
-      <div class="ratings-slot" aria-live="polite"></div>
+      <div class="ratings-slot" aria-live="polite"></div>${prerollTags.line(d)}
       <div class="cols"><div>
         ${d.tagline ? html`<p class="tagline">${d.tagline}</p>` : ''}<p class="overview">${d.overview || 'No description yet.'}</p></div>
       <div class="facts">${d.people.length ? html`<div><b>Starring</b> ${d.people.slice(0, 4).map((x, i) => html`${i ? ', ' : ''}<a href="#/person/${encodeURIComponent(x.name)}">${x.name}</a>`)}</div>` : ''}
@@ -737,6 +738,7 @@ export async function title(id) {
     const L = r.links || {};
     $('.dlinks .links', o).innerHTML = String(html`${[['IMDb', L.imdb], ['TMDb', L.tmdb], ['Letterboxd', L.letterboxd], ['Trakt', L.trakt]].filter(([, u]) => u).map(([n, u]) => html`<a class="btn sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`)}`);
   }).catch(() => { /* no ratings */ });
+  prerollTags.fill(o, d);
   palace.tickTicket(o);
   palace.wireRoster(o, d, cardHtml);
   let cur = season;
@@ -755,7 +757,8 @@ export async function title(id) {
       return html`<div class="ep-wrap">${state.profile.admin ? html`<button class="ep-manage" data-remove="${e.id}" aria-label="Remove or delete episode ${e.number}" title="Remove or delete this episode">${raw(TRASH)}</button>` : ''}${edit.canEdit() ? html`<button class="ep-manage ep-edit" data-edit="${e.id}" aria-label="Edit episode ${e.number}" title="Edit this episode">${raw(edit.PENCIL)}</button>` : ''}${canDownload() ? html`<button class="ep-dl" data-dl="${e.id}" aria-label="Download episode ${e.number}" title="Download to watch offline">${raw(DL_ICON)}<span hidden>Download</span></button>` : ''}<a class="episode ${e.id === (d.focus || d.playId) ? 'focus' : ''} ${e.progress?.watched ? 'watched' : ''}" href="#/watch/${e.id}"><div class="n">${e.number}</div>
         <div class="still">${e.still ? html`<img loading="lazy" src="${e.still}" alt="">` : ''}<span class="eplay">${icons.play}</span>${pct ? html`<div class="bar"><i style="width:${pct}%"></i></div>` : ''}${e.progress?.watched ? html`<div class="seen">✓</div>` : ''}</div>
         <div><div class="t"><span><span class="episode-name">${e.title}</span>${next ? html` <em class="upnext-tag">${resuming ? 'Resume' : 'Up next'}</em>` : ''}</span><small>${fmtRuntime(e.runtime)}</small></div>
-          <div class="epmeta">${[aired, e.score ? `★ ${e.score.toFixed(1)}` : ''].filter(Boolean).join(' · ')}</div><p>${e.overview || ''}</p></div></a></div>`; })}`);
+          <div class="epmeta">${[aired, e.score ? `★ ${e.score.toFixed(1)}` : ''].filter(Boolean).join(' · ')}</div><p>${e.overview || ''}</p></div></a>${prerollTags.episode(e)}</div>`; })}`);
+    prerollTags.fillEpisodes(o, d);
     markSaved(o);
   };
   if (season) eps(season);

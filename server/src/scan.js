@@ -8,6 +8,7 @@ import * as tmdb from './tmdb.js';
 import { scanBooks, scanComics, scanMusic } from './shelf.js';
 import { reapplyEdits } from './meta.js';
 import * as guard from './guard.js';
+import { cfg } from './config.js';
 
 export const status = { running: false, library: null, phase: '', done: 0, total: 0, errors: [], finishedAt: null, skipped: [], skippedTotals: {} };
 const queue = [];
@@ -332,8 +333,22 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
 
 /** Pre-roll clips: every video in the folder. Sub-folder names act as pre-roll tags ("halloween/bump.mp4" → "halloween"),
  *  worked out from the path when rules run (prerolls.js), so they are not stored as metadata tags. */
+/** Clips added from the Studio live in HallFlix's data folder, not the media folder, and belong to the first pre-roll library. */
+export const uploadedClips = () => path.join(cfg.dataDir, 'prerolls');
+const uploaded = (p) => path.dirname(p) === uploadedClips();
+const INSERT_CLIP = `insert into items (library_id, kind, title, sort_title, path, size, mtime, container, streams, bitrate, runtime_s, tags)
+       values ($1,'clip',$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11)
+       on conflict (path) do update set size=excluded.size, mtime=excluded.mtime, container=excluded.container,
+         streams=excluded.streams, bitrate=excluded.bitrate, runtime_s=excluded.runtime_s returning id`;
+/** Add one clip file straight away, without a scan. Returns its id. */
+export async function addClip(lib, file) {
+  const st = await fs.promises.stat(file), title = names.clipTitle(file), p = await probe(file);
+  return (await q1(INSERT_CLIP, [lib.id, title, names.sortTitle(title), file, st.size, Math.floor(st.mtimeMs), ...media(p), []])).id;
+}
 async function scanClips(lib) {
-  const files = await ownedElsewhere(lib, await walk(lib.path, [], lib));
+  const inLibrary = await walk(lib.path, [], lib);
+  const first = (await q1(`select min(id) as id from libraries where kind='prerolls'`)).id === lib.id;
+  const files = await ownedElsewhere(lib, [...inLibrary, ...(first && path.resolve(lib.path) !== uploadedClips() ? await walk(uploadedClips()) : [])]);
   const existing = new Map((await q(`select id, path, size, mtime from items where library_id=$1 and kind='clip'`, [lib.id])).map((r) => [r.path, r]));
   const present = new Set(files.map((f) => f.path));
   // A clip moved to another folder (that's how folder tags are given) or renamed is still the same clip: it keeps its
@@ -349,19 +364,16 @@ async function scanClips(lib) {
     lost.splice(lost.indexOf(same[0]), 1);
     existing.set(f.path, { ...same[0], path: f.path });
   }
-  const gone = lost.map((r) => r.id);
-  if (gone.length && (files.length || !(await rootMissing(lib.path)))) await q('delete from items where id = any($1)', [gone]);
+  // A library folder that can't be read right now (a NAS share that is away) doesn't lose its clips.
+  const readable = inLibrary.length || !(await rootMissing(lib.path));
+  const gone = lost.filter((r) => readable || uploaded(r.path)).map((r) => r.id);
+  if (gone.length) await q('delete from items where id = any($1)', [gone]);
   const todo = files.filter((f) => { const e = existing.get(f.path); return !e || e.size !== f.size || e.mtime !== f.mtime; });
   Object.assign(status, { phase: 'Adding pre-roll clips', total: todo.length, done: 0 });
   await pool(todo, 4, async (f) => {
     let p;
     try { p = await probe(f.path); } catch (err) { note(lib, f.path, NOT_READABLE(err)); return; }
     const title = names.clipTitle(f.path);
-    await q(
-      `insert into items (library_id, kind, title, sort_title, path, size, mtime, container, streams, bitrate, runtime_s, tags)
-       values ($1,'clip',$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11)
-       on conflict (path) do update set size=excluded.size, mtime=excluded.mtime, container=excluded.container,
-         streams=excluded.streams, bitrate=excluded.bitrate, runtime_s=excluded.runtime_s`,
-      [lib.id, title, names.sortTitle(title), f.path, f.size, f.mtime, ...media(p), []]);
+    await q(INSERT_CLIP, [lib.id, title, names.sortTitle(title), f.path, f.size, f.mtime, ...media(p), []]);
   });
 }

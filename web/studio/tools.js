@@ -798,6 +798,12 @@ export async function prerolls(main, k, sub = '') {
     const name = String(c.title).toLowerCase(), words = name.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
     return pool.filter((t) => !c.tags.includes(t) && (name.includes(t) || words.some((w) => w.length >= 4 && (t.startsWith(w) || (w.startsWith(t) && t.length >= 4))))).slice(0, 3);
   };
+  const ageName = (a) => { const x = P.ages.find((y) => y.age === a); return !x ? 'not set' : x.label === 'Everyone' ? 'clips for everyone' : `up to ${x.label}`; };
+  const ageOptions = (cur, none = 'Not set') => html`<option value="">${none}</option>${P.ages.map((a) => html`<option value="${a.age}" ${cur === a.age ? 'selected' : ''}>${a.label} (${a.like})</option>`)}`;
+  const whoFor = (ids = []) => (ids.length ? `Only ${list(ids.map(personName), 'and')}` : 'Everybody');
+  // Tick who a clip is for; nobody ticked means everybody.
+  const choosePeople = (ids, done) => k.dialog('Who is this for?', html`<p class="muted small">Tick people to play it only for them. Tick nobody and it plays for everybody its age suits.</p><div class="checks">${P.profiles.map((p) => html`<label class="check"><input type="checkbox" value="${p.id}" ${ids.map(Number).includes(p.id) ? 'checked' : ''}> ${p.name}</label>`)}</div>`,
+    { ok: 'Save', onOk: async (el) => done($$('.checks input:checked', el).map((x) => +x.value)) });
   const libName = (id) => P.libraries.find((l) => l.id === +id)?.name || 'a removed library';
   // A rule as one sentence: "Before Horror movies in any library from Oct 1 to Oct 31, play 1 clip tagged “halloween”."
   const list = (a, word = 'or') => (a.length <= 1 ? String(a[0] ?? '') : `${a.slice(0, -1).join(', ')} ${word} ${a.at(-1)}`);
@@ -811,6 +817,8 @@ export async function prerolls(main, k, sub = '') {
     return t;
   };
   const whereText = (m = {}) => (m.libraries?.length ? `in ${list(m.libraries.map(libName))}` : 'in any library');
+  const personName = (id) => P.profiles.find((p) => p.id === +id)?.name || 'someone removed';
+  const whoText = (m = {}) => (m.profiles?.length ? `for ${list(m.profiles.map(personName), 'and')}` : 'for anyone');
   const whenText = (m = {}) => {
     const b = [];
     if (m.from && m.to) b.push(`from ${k.niceDate(m.from)} to ${k.niceDate(m.to)}`);
@@ -830,7 +838,7 @@ export async function prerolls(main, k, sub = '') {
   const describe = (r) => {
     const m = r.match || {};
     const where = m.libraries?.length ? ` ${whereText(m)}` : '', when = whenText(m) === 'at any time' ? '' : ` ${whenText(m)}`;
-    return `Before ${whatText(m)}${where}${when}, play ${clipsText(r)}${m.stop ? ', instead of the rules below' : ''}.`;
+    return `Before ${whatText(m)}${where}${m.profiles?.length ? ` ${whoText(m)}` : ''}${when}, play ${clipsText(r)}${m.stop ? ', instead of the rules below' : ''}.`;
   };
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const autoName = (r) => (r.clips?.mode === 'tag' && r.clips.tag ? cap(r.clips.tag) : r.match?.genres?.length ? `${list(r.match.genres)} clips` : r.clips?.mode === 'match' && r.clips.on?.length === 1 && r.clips.on[0] === 'tags' ? 'Clips matching the title’s tags' : r.clips?.mode === 'match' ? 'Clips that fit the title' : r.clips?.untaggedOnly ? 'Everyday clips' : 'Any clip');
@@ -861,6 +869,11 @@ export async function prerolls(main, k, sub = '') {
       <div data-tm ${s.tagMatch !== false ? '' : 'hidden'}>
         <label class="check"><input type="checkbox" data-s="tagMatchOnly" ${s.tagMatchOnly !== false ? 'checked' : ''}> When a clip matches, play only matching clips (skip the other rules)</label>
         <div class="f"><span>Matching clips to play</span><select data-s="tagMatchCount">${[1, 2, 3].map((n) => html`<option value="${n}" ${+(s.tagMatchCount || 1) === n ? 'selected' : ''}>${n}</option>`)}</select></div></div>
+      <h3 style="margin:16px 0 4px">People and ages</h3>
+      <p class="muted small">Give a clip an age on the Clips tab, and it stays out of the rotation for anyone it’s too old for. Someone with nothing chosen here follows their Parental controls, which can also hold back clips by tag (a clip tagged “horror” for someone who can’t see horror).</p>
+      ${P.profiles.map((p) => html`<div class="f"><span>${p.name}</span><select data-age-for="${p.id}"><option value="">Follow parental controls (now ${P.autoAges[p.id] == null ? 'no limit' : ageName(P.autoAges[p.id])})</option>${P.ages.slice(0, -1).map((a) => html`<option value="${a.age}" ${String(s.profileAges?.[p.id] ?? '') === String(a.age) ? 'selected' : ''}>Up to ${a.label === 'Everyone' ? 'clips for everyone' : a.label} (${a.like})</option>`)}<option value="none" ${s.profileAges?.[p.id] === 'none' ? 'selected' : ''}>No limit</option></select></div>`)}
+      <label class="check"><input type="checkbox" data-s="unratedHide" ${s.unratedClips === 'hide' ? 'checked' : ''}> Clips with no age set don’t play for anyone who has a limit</label>
+      <label class="check"><input type="checkbox" data-s="ageTitle" ${s.ageTitle ? 'checked' : ''}> Also match the title: a 17+ clip never plays before a PG movie, whoever is watching</label>
       <h3 style="margin:16px 0 4px">Credits</h3>
       <p class="muted small">Give a clip a credit on the Clips tab, and it shows in a corner while the clip plays, on every device.</p>
       <div class="f"><span>Where</span><select data-s="creditPlace">${[['br', 'Bottom right'], ['bl', 'Bottom left'], ['tr', 'Top right'], ['tl', 'Top left']].map(([v, n]) => html`<option value="${v}" ${(s.creditPlace || 'br') === v ? 'selected' : ''}>${n}</option>`)}</select></div>
@@ -881,6 +894,7 @@ export async function prerolls(main, k, sub = '') {
     const save = k.debounce(async () => {
       const el = $('[data-settings]', main);
       const b = { enabled: $('[data-s=enabled]', el).checked, max: +$('[data-s=max]', el).value, onResume: $('[data-s=onResume]', el).checked, order: $('[data-s=order]', el).value, creditPlace: $('[data-s=creditPlace]', el).value, creditSeconds: +$('[data-s=creditSeconds]', el).value, creditSize: $('[data-s=creditSize]', el).value,
+        profileAges: Object.fromEntries($$('[data-age-for]', el).filter((x) => x.value !== '').map((x) => [x.dataset.ageFor, x.value])), unratedClips: $('[data-s=unratedHide]', el).checked ? 'hide' : 'show', ageTitle: $('[data-s=ageTitle]', el).checked,
         everyMinutes: +$('[data-s=everyMinutes]', el).value, maxSeconds: +$('[data-s=maxSeconds]', el).value, tz: $('[data-s=tz]', el).value, tagMatch: $('[data-s=tagMatch]', el).checked, tagMatchOnly: $('[data-s=tagMatchOnly]', el).checked, tagMatchCount: +$('[data-s=tagMatchCount]', el).value, evenVolume: $('[data-s=evenVolume]', el).checked, volumeOffset: +$('[data-s=volumeOffset]', el).value, skipProfiles: $$('[data-skip]:checked', el).map((x) => +x.dataset.skip) };
       try { const r = await api('PUT', '/api/studio/prerolls/settings', b); P.settings = r.settings; toast('Saved', 1000); } catch (e) { k.fail(e); }
     }, 350);
@@ -905,7 +919,7 @@ export async function prerolls(main, k, sub = '') {
   };
   const ruleForm = (r, start = null) => {
     const v = structuredClone(r || start || { name: '', enabled: true, count: 1, clips: { mode: 'all' }, match: {} });
-    const m = v.match; for (const key of ['kinds', 'libraries', 'genres', 'ratings', 'studios', 'days']) m[key] ||= [];
+    const m = v.match; for (const key of ['kinds', 'libraries', 'genres', 'ratings', 'studios', 'days', 'profiles']) m[key] ||= [];
     v.clips.ids ||= []; v.clips.on ||= ['genres'];
     const tags = allTags();
     const boxes = (key, list, label = (x) => x, cur = []) => html`<div class="checks">${list.map((x) => html`<label class="check"><input type="checkbox" data-multi="${key}" value="${x}" ${cur.map(String).includes(String(x)) ? 'checked' : ''}> ${label(x)}</label>`)}</div>`;
@@ -923,6 +937,7 @@ export async function prerolls(main, k, sub = '') {
           ${P.studios.length ? html`<div class="f"><span>Studio or network</span>${boxes('match.studios', P.studios.slice(0, 60), undefined, m.studios)}</div>` : ''}
           <label class="f"><span>Title contains</span><input type="text" data-r="title" value="${m.title || ''}" placeholder="e.g. Star Wars"></label>`)}
         ${libs.length > 1 ? slot('where', html`<div class="f"><span>Library</span>${boxes('match.libraries', libs.map((l) => l.id), libName, m.libraries)}</div>`) : ''}
+        ${slot('who', html`<div class="f"><span>Only for</span>${boxes('match.profiles', P.profiles.map((p) => p.id), personName, m.profiles)}</div><p class="muted small">Tick nobody and it plays for anyone. To keep a clip away from someone in every rule, set its age or people on the Clips tab.</p>`)}
         ${slot('when', html`<label class="check"><input type="checkbox" data-r="dated" ${m.from && m.to ? 'checked' : ''}> Only between two dates each year</label><div data-show="dated">${k.dates('f', 'From', m.from)}${k.dates('t', 'To', m.to)}</div>
           <div class="f"><span>Days</span>${boxes('match.days', [0, 1, 2, 3, 4, 5, 6], (x) => DAYS[x], m.days)}</div>
           <div class="f"><span>Hours</span><span class="imgrow"><input type="time" data-r="timeFrom" value="${m.timeFrom || ''}" style="width:auto"> to <input type="time" data-r="timeTo" value="${m.timeTo || ''}" style="width:auto"><span class="muted small">Overnight works (22:00 to 04:00)</span></span></div>`)},
@@ -947,11 +962,11 @@ export async function prerolls(main, k, sub = '') {
     } });
     const readRule = (el) => {
       const g = (x) => $(`[data-r="${x}"]`, el);
-      const multi = (key) => $$(`[data-multi="${key}"]:checked`, el).map((x) => (/ids|libraries|days/.test(key) ? +x.value : x.value));
+      const multi = (key) => $$(`[data-multi="${key}"]:checked`, el).map((x) => (/ids|libraries|days|profiles/.test(key) ? +x.value : x.value));
       const md = g('mode').value;
       return { ...v, name: g('name').value.trim(), enabled: g('enabled').checked, count: +g('count').value, stop: g('stop').checked,
         clips: { mode: md === 'untagged' ? 'all' : md === 'titletags' ? 'match' : md, untaggedOnly: md === 'untagged' || undefined, tag: g('tag')?.value || '', ids: multi('clips.ids'), on: md === 'titletags' ? ['tags'] : multi('clips.on') },
-        match: { kinds: multi('match.kinds'), libraries: multi('match.libraries'), genres: multi('match.genres'), studios: multi('match.studios'), ratings: multi('match.ratings'), days: multi('match.days'),
+        match: { kinds: multi('match.kinds'), libraries: multi('match.libraries'), genres: multi('match.genres'), studios: multi('match.studios'), ratings: multi('match.ratings'), days: multi('match.days'), profiles: multi('match.profiles'),
           title: g('title').value.trim() || undefined, timeFrom: g('timeFrom').value || undefined, timeTo: g('timeTo').value || undefined, stop: g('stop').checked,
           ...(g('dated').checked ? { from: k.readDate(el, 'f'), to: k.readDate(el, 't') } : {}) } };
     };
@@ -959,7 +974,7 @@ export async function prerolls(main, k, sub = '') {
       const o = readRule(d.el), md = $('[data-r=mode]', d.el).value;
       for (const s of $$('[data-show]', d.el)) s.hidden = s.dataset.show === 'dated' ? !$('[data-r=dated]', d.el).checked : md !== s.dataset.show;
       const set = (id, text) => { const el = $(`[data-sum="${id}"]`, d.el); if (el) el.textContent = text; };
-      set('what', whatText(o.match)); set('where', whereText(o.match)); set('when', whenText(o.match));
+      set('what', whatText(o.match)); set('where', whereText(o.match)); set('when', whenText(o.match)); set('who', whoText(o.match));
       set('pick', o.clips.ids.length ? plural(o.clips.ids.length, 'clip') : 'choose clips…');
       set('on', `(${list((o.clips.on.length ? o.clips.on : ['genres']).map((x) => ({ genres: 'genre', studios: 'studio', ratings: 'rating', tags: 'tags' })[x]), 'or')})`);
       $('[data-r=name]', d.el).placeholder = `Named for you: ${autoName(o)}`;
@@ -974,6 +989,49 @@ export async function prerolls(main, k, sub = '') {
     d.el.addEventListener('input', sync); d.el.addEventListener('change', sync); sync();
   };
   let clipFilter = '', clipSel = new Set();
+  // Adding videos: sent in pieces, one file after another, then converted on the server.
+  const upFor = { tags: '', credit: '', age: '', people: [] }, ups = [];
+  let sending = false;
+  const upRows = () => html`${ups.map((u) => html`<div class="up-row ${u.state}"><b>${u.name}</b><progress max="100" ${u.state === 'working' ? '' : raw(`value="${u.pct}"`)}></progress><span class="muted small">${{ waiting: 'Waiting', sending: `Sending ${u.pct}%`, working: 'Getting it ready to play', done: 'Added', failed: u.error }[u.state]}</span></div>`)}`;
+  const upDraw = () => { const el = $('[data-uplist]', main); if (el) el.innerHTML = String(upRows()); };
+  const sendFile = async (u) => {
+    const B = '/api/studio/prerolls/upload', { id, piece } = await api('POST', B, { name: u.file.name, size: u.file.size });
+    for (let at = 0; at < u.file.size;) {
+      const part = u.file.slice(at, at + piece);
+      for (let go = 1; ; go++) {
+        try {
+          const res = await fetch(`${B}/${id}/piece?at=${at}`, { method: 'POST', body: part, credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' } });
+          if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => ({}))).error || 'The upload was interrupted'), { stop: res.status < 500 });
+          break;
+        } catch (e) { if (go >= 4 || e.stop) { api('DELETE', `${B}/${id}`).catch(() => {}); throw e; } await new Promise((r) => setTimeout(r, go * 1500)); }
+      }
+      at += part.size; u.pct = Math.round((at / u.file.size) * 100); upDraw();
+    }
+    await api('POST', `${B}/${id}/finish`, u.with);
+    u.state = 'working'; upDraw();
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 1200));
+      const s = await api('GET', `${B}/${id}`).catch((e) => ({ state: /ended/.test(e.message) ? 'failed' : 'working', error: 'HallFlix restarted before it was ready. Try again' }));
+      if (s.state === 'failed') throw new Error(s.error);
+      if (s.state === 'done') return;
+    }
+  };
+  const addFiles = async (files) => {
+    const extra = { tags: upFor.tags.split(',').map((x) => x.trim()).filter(Boolean), credit: upFor.credit, age: upFor.age === '' ? null : +upFor.age, people: upFor.people };
+    for (const f of files) ups.push({ file: f, name: f.name, pct: 0, state: 'waiting', with: extra });
+    upDraw();
+    if (sending) return;
+    sending = true;
+    const stay = (e) => { e.preventDefault(); }; addEventListener('beforeunload', stay);
+    let added = 0;
+    for (let u; (u = ups.find((x) => x.state === 'waiting'));) {
+      u.state = 'sending'; upDraw();
+      try { await sendFile(u); u.state = 'done'; added++; } catch (e) { u.state = 'failed'; u.error = e.message; }
+      u.file = null; upDraw();
+    }
+    removeEventListener('beforeunload', stay); sending = false;
+    if (added) { toast(`Added ${plural(added, 'clip')}`); for (let i = ups.length; i--;) if (ups[i].state === 'done') ups.splice(i, 1); if (tab === 'clips' && main.isConnected && $('[data-upcard]', main)) await refresh(); }
+  };
   const drawClips = () => {
     const tags = allTags();
     const count = (t) => P.clips.filter((c) => c.tags.includes(t)).length;
@@ -988,7 +1046,15 @@ export async function prerolls(main, k, sub = '') {
       : html`<p class="muted">No rule plays “${clipFilter}” clips yet, so they only play from rules that use all clips.</p><div class="tools" style="margin-top:10px"><button class="btn sm primary" data-newfor="${clipFilter}">Make a rule for “${clipFilter}”</button></div>`}</div>` : '';
     const untagged = P.clips.filter((c) => !c.tags.length);
     const banner = clipFilter === '' && untagged.length && tags.length ? html`<div class="card notice"><b>${plural(untagged.length, 'clip')} ${untagged.length > 1 ? 'aren’t' : 'isn’t'} tagged yet.</b> <span class="muted">Untagged clips are everyday clips: they only play from rules that use all clips or everyday clips.</span> <button class="btn sm" data-tf="-">Show ${untagged.length > 1 ? 'them' : 'it'}</button></div>` : '';
-    main.innerHTML = String(frame(html`${banner}<div class="card"><h2>Pre-roll tags</h2>
+    const addCard = html`<div class="card" data-upcard><h2>Add clips</h2>
+      <label class="drop" data-updrop><input type="file" multiple hidden data-upfiles accept="video/*,.mkv,.avi,.ts,.m2ts,.wmv,.flv,.mov,.m4v"><b>Drop videos here, or click to choose</b><span class="muted small">Up to 2 GB each. HallFlix makes them play on every device.</span></label>
+      <div class="up-with"><label><span class="muted small">Tags</span><input type="text" data-uptags list="ptags2" placeholder="e.g. halloween, horror"><datalist id="ptags2">${suggest.map((t) => html`<option value="${t}">`)}</datalist></label>
+        <label><span class="muted small">Credit</span><input type="text" data-upcredit maxlength="160" placeholder="e.g. Video by Jane Doe"></label>
+        <label><span class="muted small">Age</span><select data-upage>${ageOptions(null)}</select></label>
+        <label><span class="muted small">Who it’s for</span><button type="button" class="btn sm" data-upwho>${whoFor(upFor.people)}</button></label></div>
+      <p class="muted small">Fill these in first and they go on every video you add. You can change each one afterwards.</p>
+      <div data-uplist>${upRows()}</div></div>`;
+    main.innerHTML = String(frame(html`${addCard}${banner}<div class="card"><h2>Pre-roll tags</h2>
       <p class="muted small">${P.settings.tagMatch !== false ? html`<b style="color:var(--text)">A clip plays before any movie or show that shares one of its tags.</b> ` : ''}Tags typed here stay with the pre-roll tool. A clip's sub-folder names (📁) and tags given to it in Metadata (🏷) count too. Clips with no tag are your everyday clips.</p>
       <div class="tools" style="margin:2px 0 10px"><a class="btn sm" href="#metadata/preroll=has">Titles with a pre-roll tag, in Metadata</a><a class="btn sm" href="#metadata/preroll=none">Titles without one</a></div>
       <div class="tagbar">
@@ -1003,16 +1069,18 @@ export async function prerolls(main, k, sub = '') {
       <div class="bulkbar" ${clipSel.size ? '' : 'hidden'}><b data-selcount>${plural(clipSel.size, 'clip')} selected</b>
         <input type="text" data-btag placeholder="Tag" list="ptags" style="width:180px"><datalist id="ptags">${suggest.map((t) => html`<option value="${t}">`)}</datalist>
         <button class="btn sm primary" data-badd>Add tag</button><button class="btn sm" data-brem>Remove tag</button>
-        <input type="text" data-bcredit placeholder="Credit, e.g. Video by Jane Doe" maxlength="160" style="width:230px"><button class="btn sm primary" data-bcset>Set credit</button><button class="btn sm" data-bnone>Clear selection</button></div>
+        <input type="text" data-bcredit placeholder="Credit, e.g. Video by Jane Doe" maxlength="160" style="width:230px"><button class="btn sm primary" data-bcset>Set credit</button>
+        <select data-bage style="width:auto">${ageOptions(undefined, 'Set age…')}<option value="clear">Take the age off</option></select><button class="btn sm" data-bwho>Set people</button><button class="btn sm" data-bnone>Clear selection</button></div>
       <div class="clips">${shown.map((c) => html`<div class="clip ${c.off ? 'off' : ''} ${clipSel.has(c.id) ? 'sel' : ''}" data-clip="${c.id}">
         <div class="clip-media"><label class="clip-pick"><input type="checkbox" data-pick ${clipSel.has(c.id) ? 'checked' : ''} aria-label="Select ${c.title}"><img src="/api/studio/prerolls/clips/${c.id}/still.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></label><button class="clip-play" data-preview="${c.id}" title="Preview ${c.title}" aria-label="Preview ${c.title}">▶</button></div>
         <div class="grow"><b>${c.title}</b><span class="muted small">${R && c.tags.length ? html`${R.clips[c.id] ? html`<button class="linkbtn" data-reach="clip:${c.id}" data-reachname="Titles “${c.title}” can play before">plays before ${plural(R.clips[c.id], 'title')}</button>` : 'matches no title yet'} · ` : ''}${k.mins(c.runtime_s)}${P.settings.evenVolume && c.lufs != null ? ` · ${Math.round(c.lufs)} LUFS` : ''} · ${c.plays ? `played ${plural(c.plays, 'time')}, last ${ago(c.last_played)}` : 'not played yet'}</span>
           <div class="cliptags">${c.folderTags.map((t) => html`<span class="chip fixed" title="From its folder">📁 ${t}</span>`)}${(c.metaTags || []).filter((t) => !c.folderTags.includes(t)).map((t) => html`<span class="chip fixed" title="From Metadata">🏷 ${t}</span>`)}${chipsIn(`c${c.id}`, c.ownTags, suggest, c.tags.length ? 'Add a tag' : 'Everyday clip · add a tag')}</div>
           ${suggestFor(c, suggest).length ? html`<div class="suggest"><span class="muted small">Suggested:</span>${suggestFor(c, suggest).map((t) => html`<button class="suggbtn" data-sugg="${t}">+ ${t}</button>`)}</div>` : ''}
-          <label class="clip-credit"><span class="muted small">Credit</span><textarea rows="2" data-credit maxlength="160" placeholder="Who made it, up to two lines, e.g.&#10;Video by Jane Doe">${c.credit}</textarea></label></div>
+          <label class="clip-credit"><span class="muted small">Credit</span><textarea rows="2" data-credit maxlength="160" placeholder="Who made it, up to two lines, e.g.&#10;Video by Jane Doe">${c.credit}</textarea></label>
+          <div class="clip-aud"><label><span class="muted small">Age</span><select data-age>${ageOptions(c.age)}</select></label><button class="btn sm" data-who title="Choose who it plays for">${whoFor(c.people)}</button>${c.uploaded ? html`<button class="btn sm danger" data-cdel>Delete</button>` : ''}</div></div>
         <label class="check"><input type="checkbox" data-on ${c.off ? '' : 'checked'}> On</label></div>`)}
       <p class="muted" data-cnone hidden>No clip by that name.</p>
-      ${!P.clips.length ? html`<p class="muted">No clips found. <a href="#libraries">Add a pre-roll library</a>.</p>` : !shown.length ? html`<p class="muted">No clips here.</p>` : ''}</div></div>`));
+      ${!P.clips.length ? html`<p class="muted">No clips found. <a href="#libraries">Add a pre-roll library</a>, or add a video above.</p>` : !shown.length ? html`<p class="muted">No clips here.</p>` : ''}</div></div>`));
     const saveTags = k.debounce(async (el) => { const id = el.dataset.clip; try { const r = await api('PUT', `/api/studio/prerolls/clips/${id}`, { tags: readChips(el, `c${id}`) }); const c = P.clips.find((x) => x.id === +id); Object.assign(c, { tags: r.tags, ownTags: r.tags.filter((t) => !c.folderTags.includes(t) && !(r.metaTags || []).includes(t)) }); toast('Tags saved', 1000); } catch (e) { k.fail(e); } }, 400);
     for (const el of $$('[data-clip]', main)) wireChips(el, () => saveTags(el));
     $('[data-cq]', main).oninput = (e) => {
@@ -1020,6 +1088,11 @@ export async function prerolls(main, k, sub = '') {
       for (const el of $$('[data-clip]', main)) { el.hidden = q && !P.clips.find((c) => c.id === +el.dataset.clip).title.toLowerCase().includes(q); n += !el.hidden; }
       $('[data-cnone]', main).hidden = n > 0;
     };
+    const card = $('[data-upcard]', main), drop = $('[data-updrop]', card);
+    for (const [key, sel] of [['tags', '[data-uptags]'], ['credit', '[data-upcredit]'], ['age', '[data-upage]']]) { const i = $(sel, card); i.value = upFor[key]; i.oninput = () => { upFor[key] = i.value; }; }
+    $('[data-upfiles]', card).onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; e.stopPropagation(); addFiles(f); };
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); };
     const bulk = () => { const b = $('.bulkbar', main); b.hidden = !clipSel.size; $('[data-selcount]', main).textContent = `${plural(clipSel.size, 'clip')} selected`; };
     main.onchange = async (e) => {
       if (e.target.matches('[data-pick]')) { const el = e.target.closest('[data-clip]'), id = +el.dataset.clip; if (e.target.checked) clipSel.add(id); else clipSel.delete(id); el.classList.toggle('sel', e.target.checked); return bulk(); }
@@ -1027,6 +1100,16 @@ export async function prerolls(main, k, sub = '') {
       if (e.target.matches('[data-credit]')) {
         const id = +e.target.closest('[data-clip]').dataset.clip;
         try { const r = await api('PUT', `/api/studio/prerolls/clips/${id}`, { credit: e.target.value }); P.clips.find((c) => c.id === id).credit = r.credit; e.target.value = r.credit; toast(r.credit ? 'Credit saved' : 'Credit removed', 1000); } catch (err) { k.fail(err); }
+        return;
+      }
+      if (e.target.matches('[data-age]')) {
+        const id = +e.target.closest('[data-clip]').dataset.clip;
+        try { const r = await api('PUT', `/api/studio/prerolls/clips/${id}`, { age: e.target.value === '' ? null : +e.target.value }); P.clips.find((c) => c.id === id).age = r.age; toast(r.age == null ? 'Age taken off' : 'Age saved', 1000); } catch (err) { k.fail(err); }
+        return;
+      }
+      if (e.target.matches('[data-bage]') && e.target.value) {
+        const v = e.target.value;
+        try { await api('POST', '/api/studio/prerolls/audience', { clips: [...clipSel], age: v === 'clear' ? null : +v }); toast(`Changed the age of ${plural(clipSel.size, 'clip')}`); await refresh(); } catch (err) { k.fail(err); }
         return;
       }
       if (!e.target.matches('[data-on]')) return;
@@ -1042,6 +1125,16 @@ export async function prerolls(main, k, sub = '') {
       await api('POST', '/api/studio/prerolls/tags', { action: 'add', tag, clips: [id] }); toast(`Tagged “${tag}”`, 1200); return refresh();
     }
     if (b.matches('[data-newfor]')) return ruleForm(null, { name: '', enabled: true, count: 1, clips: { mode: 'tag', tag: b.dataset.newfor }, match: {} });
+    if (b.matches('[data-upwho]')) { choosePeople(upFor.people, (ids) => { upFor.people = ids; b.textContent = whoFor(ids); }); return; }
+    if (b.matches('[data-who]')) {
+      const c = P.clips.find((x) => x.id === +b.closest('[data-clip]').dataset.clip);
+      choosePeople(c.people, async (people) => { const r = await api('PUT', `/api/studio/prerolls/clips/${c.id}`, { people }); c.people = r.people; b.textContent = whoFor(c.people); toast('Saved', 1000); }); return;
+    }
+    if (b.matches('[data-bwho]')) { choosePeople([], async (people) => { await api('POST', '/api/studio/prerolls/audience', { clips: [...clipSel], people }); toast(`Changed who ${plural(clipSel.size, 'clip')} ${clipSel.size === 1 ? 'is' : 'are'} for`); await refresh(); }); return; }
+    if (b.matches('[data-cdel]')) {
+      const c = P.clips.find((x) => x.id === +b.closest('[data-clip]').dataset.clip);
+      k.confirmBox(`Delete “${c.title}”?`, 'The video is deleted from HallFlix for good.', 'Delete', async () => { await api('DELETE', `/api/studio/prerolls/clips/${c.id}`); clipSel.delete(c.id); toast('Clip deleted'); await refresh(); }); return;
+    }
     if (b.matches('[data-bnone]')) { clipSel = new Set(); return drawClips(); }
     if (b.matches('[data-bcset]')) {
       const credit = $('[data-bcredit]', main).value.trim();

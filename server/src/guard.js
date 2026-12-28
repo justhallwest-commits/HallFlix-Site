@@ -52,7 +52,7 @@ async function facts() {
   }));
 }
 
-const activeFor = (list, profile) => list.filter((r) => r.enabled !== false && (r.profiles || []).map(Number).includes(profile.id));
+export const activeFor = (list, profile) => list.filter((r) => r.enabled !== false && (r.profiles || []).map(Number).includes(profile.id));
 
 /** Map of hidden item id -> reason for this profile, or null when nothing is hidden from it. Covers parental-control
  *  rule sets and libraries turned off for the profile in Menu access (`acc`, from access.forProfile). */

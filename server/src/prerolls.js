@@ -10,11 +10,14 @@ import { inRange, currentLook } from './look.js';
 import * as loudness from './loudness.js';
 import { img } from './catalog.js';
 import { setField } from './meta.js';
+import * as people from './prerollpeople.js';
+import * as upload from './prerollupload.js';
 
 const exec = promisify(execFile);
 const admin = { admin: true };
 export const DEFAULTS = { enabled: true, max: 2, onResume: false, order: 'shuffle', everyMinutes: 0, skipProfiles: [], maxSeconds: 0, tz: '', evenVolume: false, volumeOffset: 0,
-  tagMatch: true, tagMatchOnly: true, tagMatchCount: 1, creditPlace: 'br', creditSeconds: 0, creditSize: 'm' };
+  tagMatch: true, tagMatchOnly: true, tagMatchCount: 1, creditPlace: 'br', creditSeconds: 0, creditSize: 'm',
+  profileAges: {}, unratedClips: 'show', ageTitle: false };
 /** Who made a clip, shown in a corner while it plays: up to two short lines, or '' for none. */
 export const cleanCredit = (t) => String(t ?? '').split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 2).join('\n').slice(0, 160);
 /** A clip's credit as the players get it: { text, place, seconds (0 = the whole clip), size }. */
@@ -51,7 +54,7 @@ function withTags(c) {
   return { ...c, folderTags: folder, ownTags: own, metaTags: meta, tags: [...new Set([...folder, ...own, ...meta])], lib_path: undefined, own_tags: undefined };
 }
 export async function loadClips(where = '', args = []) { return (await q(`${CLIPS} ${where}`, args)).map(withTags); }
-const cleanTag = (t) => String(t ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 40);
+export const cleanTag = (t) => String(t ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 40);
 /** The wall-clock date and time in the chosen time zone (or the server's). */
 export function wallClock(date = new Date(), tz = '') {
   if (!tz) return date;
@@ -87,6 +90,7 @@ function mismatch(rule, target, date) {
   const m = rule.match || {};
   const why = titleMismatch(rule, target);
   if (why) return why;
+  if (m.profiles?.length && !m.profiles.map(Number).includes(target.profileId)) return 'for other people';
   if (m.from && m.to && !inRange(m.from, m.to, date)) return 'outside its dates';
   if (!inSchedule(m, date)) return 'outside its days or hours';
   return null;
@@ -116,7 +120,7 @@ export function pickPrerolls(rules, clips, target, opts = {}, date = new Date(),
       // Shared tags: the clip whose shared tag is on the fewest titles wins ("hfarcane" over a bump tag on every show).
       const { tier, tag } = rule.builtIn && target.tagCounts ? mostSpecific(pool, target) : { tier: pool, tag: null };
       if (tag && n === 0) log?.push({ rule: rule.name, note: `the most specific shared tag wins: ${specificNote(pool, target)}` });
-      const pick = draw(tier, tag ? `rule:${rule.id}:${tag}` : `rule:${rule.id}`, opts.order, rnd, deck);
+      const pick = draw(tier, `${tag ? `rule:${rule.id}:${tag}` : `rule:${rule.id}`}${opts.deckFor ? `@${opts.deckFor}` : ''}`, opts.order, rnd, deck);
       out.push({ ...pick, _rule: rule.name, _shares: sel.mode === 'match' ? matchedTags(sel, target, pick) : undefined });
       pool = pool.filter((x) => x.id !== pick.id);
     }
@@ -228,8 +232,13 @@ export async function forPlay(profile, item, resumeAt, { record = true, at = new
   }
   const rules = await allRules(s);
   if (!rules.length) return note('There are no pre-roll rules yet, and shared tags are switched off');
-  const clips = await loadClips('order by i.id');
-  const target = { kind: item.kind, library_id: item.library_id, title: item.title, show_title: item.show_title,
+  const all = await loadClips('order by i.id');
+  // Clips that aren't for this person leave their rotation. They then shuffle through a round of their own, so what
+  // plays for them doesn't use up anyone else's.
+  const guardRules = await people.rulesFor(profile), limit = profile ? people.limitFor(profile.id, s, guardRules) : null;
+  const held = [], clips = all.filter((c) => { const why = people.notFor(c, { profile, limit, rules: guardRules, s, titleRating: item.rating || item.show_rating }); if (why && !c.extra?.off) held.push(`${c.title} (${why})`); return !why; });
+  if (held.length) log?.push({ note: `Not for ${profile ? profile.name : 'this viewing'}: ${held.slice(0, 8).join(', ')}${held.length > 8 ? ` and ${held.length - 8} more` : ''}` });
+  const target = { profileId: profile?.id, kind: item.kind, library_id: item.library_id, title: item.title, show_title: item.show_title,
     genres: item.genres?.length ? item.genres : item.show_genres, studios: item.studios?.length ? item.studios : item.show_studios, rating: item.rating || item.show_rating,
     tags: [...new Set([...(item.tags || []), ...(item.show_tags || [])])] };
   if (s.tagMatch !== false && target.tags.length) {
@@ -237,7 +246,7 @@ export async function forPlay(profile, item, resumeAt, { record = true, at = new
       where i.kind in ('movie','show') and lower(t) = any($1::text[]) group by 1`, [lower(target.tags)])).map((x) => [x.t, x.n]));
   }
   const deck = (await getSetting('prerollDecks', {})) || {};
-  const picked = pickPrerolls(rules, clips, target, s, wallClock(at, s.tz), Math.random, record ? deck : structuredClone(deck), log);
+  const picked = pickPrerolls(rules, clips, target, { ...s, deckFor: held.length && profile ? profile.id : null }, wallClock(at, s.tz), Math.random, record ? deck : structuredClone(deck), log);
   for (const c of picked) c._credit = creditFor(c, s);
   if (s.evenVolume && picked.length) {
     const f = await loudness.featureLevel(item);
@@ -297,7 +306,7 @@ async function overview() {
     library_id: c.library_id, extra: c.extra, path: c.path, plays: plays.get(c.id)?.plays || 0, last_played: plays.get(c.id)?.last_played || null }));
   const deck = (await getSetting('prerollDecks', {})) || {};
   const levels = new Map((await q('select l.path, l.lufs from loudness l join items i on i.path = l.path and i.mtime = l.mtime where i.kind = \'clip\'')).map((x) => [x.path, x.lufs]));
-  return { settings: s, rules, clips: clips.map((c) => ({ ...c, lufs: levels.get(c.path) ?? null, off: !!c.extra?.off, credit: c.extra?.credit || '', extra: undefined, path: undefined, folder: c.path ? path.basename(path.dirname(c.path)) : '' })), deck, presets: PRESETS };
+  return { settings: s, rules, clips: clips.map((c) => ({ ...c, lufs: levels.get(c.path) ?? null, off: !!c.extra?.off, credit: c.extra?.credit || '', age: people.cleanAge(c.extra?.age), people: c.extra?.people || [], uploaded: !!c.path && path.dirname(c.path) === upload.dir(), extra: undefined, path: undefined, folder: c.path ? path.basename(path.dirname(c.path)) : '' })), deck, presets: PRESETS };
 }
 
 export async function health() {
@@ -356,7 +365,28 @@ async function setCredit(ids, text) {
   return credit;
 }
 
+/** Set who clips are for: `age` (an age from people.AGES, or null for not rated) and `people` (profile ids; none = everybody). */
+async function setAudience(ids, b) {
+  const set = {};
+  if (b.age !== undefined) set.age = people.cleanAge(b.age);
+  if (b.people !== undefined) set.people = [...new Set((b.people || []).map(Number).filter(Boolean))];
+  if (Object.keys(set).length) await q(`update items set extra = coalesce(extra, '{}'::jsonb) || $2::jsonb where id = any($1) and kind = 'clip'`, [ids, JSON.stringify(set)]);
+  return set;
+}
+async function setTags(c, tags) {
+  const own = [...new Set(tags.map(cleanTag).filter((t) => t && !c.folderTags.includes(t) && !c.metaTags.includes(t)))];
+  await q('delete from preroll_tags where clip_id = $1', [c.id]);
+  if (own.length) await q('insert into preroll_tags (clip_id, tag) select $1, unnest($2::text[]) on conflict do nothing', [c.id, own]);
+}
+
 export function routes(r) {
+  upload.routes(r, async (id, b) => {
+    const [c] = await loadClips('and i.id = $1', [id]);
+    if (Array.isArray(b.tags) && b.tags.length) await setTags(c, b.tags);
+    if (b.credit) await setCredit([id], b.credit);
+    await setAudience([id], b);
+    sweepLevels().catch(() => {});
+  });
   // Keep loudness measurements up to date: shortly after start, then every six hours (new clips, a new ident).
   setTimeout(() => sweepLevels().catch(() => {}), 90e3).unref?.();
   setInterval(() => sweepLevels().catch(() => {}), 6 * 3600e3).unref?.();
@@ -370,6 +400,8 @@ export function routes(r) {
       studios: (await q(`select distinct g from items i, unnest(i.studios) g where i.kind in ('movie','show') order by g`)).map((x) => x.g),
       ratings: (await q(`select distinct rating from items where rating is not null and rating <> '' order by rating`)).map((x) => x.rating),
       health: await health(),
+      ages: people.AGES.map(([age, label, like]) => ({ age, label, like })),
+      autoAges: Object.fromEntries(await Promise.all((await q('select id from profiles')).map(async (p) => [p.id, people.limitFromRules(await people.rulesFor(p))]))),
       decks: Object.fromEntries(o.rules.map((x) => [x.id, o.deck[`rule:${x.id}`] ? { played: o.deck[`rule:${x.id}`].played.length, of: o.deck[`rule:${x.id}`].size || 0 } : null])),
     };
   }, admin);
@@ -381,6 +413,8 @@ export function routes(r) {
     next.maxSeconds = Math.max(0, Math.min(3600, +next.maxSeconds || 0));
     next.order = next.order === 'random' ? 'random' : 'shuffle';
     next.skipProfiles = (next.skipProfiles || []).map(Number).filter(Boolean);
+    next.profileAges = Object.fromEntries(Object.entries(next.profileAges || {}).filter(([id, v]) => +id && (v === 'none' || people.cleanAge(v) !== null)).map(([id, v]) => [id, v === 'none' ? v : +v]));
+    next.unratedClips = next.unratedClips === 'hide' ? 'hide' : 'show'; next.ageTitle = !!next.ageTitle;
     next.tz = String(next.tz || '');
     next.evenVolume = !!next.evenVolume;
     next.tagMatch = next.tagMatch !== false; next.tagMatchOnly = next.tagMatchOnly !== false;
@@ -431,24 +465,27 @@ export function routes(r) {
     const b = await readJson(req);
     const [c] = await loadClips('and i.id = $1', [params.id]);
     if (!c) throw new HttpError(404, 'Clip not found');
-    if (b.tags) {
-      const own = [...new Set(b.tags.map(cleanTag).filter((t) => t && !c.folderTags.includes(t) && !c.metaTags.includes(t)))];
-      await q('delete from preroll_tags where clip_id = $1', [c.id]);
-      if (own.length) await q('insert into preroll_tags (clip_id, tag) select $1, unnest($2::text[]) on conflict do nothing', [c.id, own]);
-    }
+    if (b.tags) await setTags(c, b.tags);
+    await setAudience([c.id], b);
     if (b.off !== undefined) {
       const extra = { ...(c.extra || {}), off: !!b.off }, edits = { ...(c.edits || {}), 'extra.off': !!b.off };
       await q('update items set extra=$1::jsonb, edits=$2::jsonb where id=$3', [JSON.stringify(extra), JSON.stringify(edits), c.id]);
     }
     if (b.credit !== undefined) await setCredit([c.id], b.credit);
     const [now] = await loadClips('and i.id = $1', [c.id]);
-    return { ok: true, tags: now.tags, folderTags: now.folderTags, metaTags: now.metaTags, off: !!now.extra?.off, credit: now.extra?.credit || '' };
+    return { ok: true, tags: now.tags, folderTags: now.folderTags, metaTags: now.metaTags, off: !!now.extra?.off, credit: now.extra?.credit || '', age: people.cleanAge(now.extra?.age), people: now.extra?.people || [] };
   }, admin);
   // The same credit on several clips at once (an empty one takes it off).
   r.post('/api/studio/prerolls/credits', async ({ req }) => {
     const b = await readJson(req), ids = (b.clips || []).map(Number).filter(Boolean);
     if (!ids.length) throw new HttpError(400, 'Pick some clips first');
     return { ok: true, credit: await setCredit(ids, b.credit), clips: ids.length };
+  }, admin);
+  // The same age or people on several clips at once.
+  r.post('/api/studio/prerolls/audience', async ({ req }) => {
+    const b = await readJson(req), ids = (b.clips || []).map(Number).filter(Boolean);
+    if (!ids.length) throw new HttpError(400, 'Pick some clips first');
+    return { ok: true, clips: ids.length, ...(await setAudience(ids, b)) };
   }, admin);
   // Tags across clips: add a tag to several clips, take it off them, rename a tag everywhere (rules follow), or delete it.
   r.post('/api/studio/prerolls/tags', async ({ req }) => {
@@ -559,14 +596,15 @@ export function routes(r) {
   // Backup: settings and rules as a file. Libraries are matched by name when restoring on another server.
   r.get('/api/studio/prerolls/backup', async ({ res }) => {
     const libs = await q('select id, name from libraries');
-    const rules = (await q('select * from preroll_rules order by position, id')).map((x) => ({ ...x, id: undefined, match: { ...x.match, libraries: (x.match?.libraries || []).map((id) => libs.find((l) => l.id === +id)?.name).filter(Boolean) } }));
+    const profiles = await q('select id, name from profiles'), nameOf = (id) => profiles.find((p) => p.id === +id)?.name;
+    const rules = (await q('select * from preroll_rules order by position, id')).map((x) => ({ ...x, id: undefined, match: { ...x.match, profiles: (x.match?.profiles || []).map(nameOf).filter(Boolean), libraries: (x.match?.libraries || []).map((id) => libs.find((l) => l.id === +id)?.name).filter(Boolean) } }));
     const s = await settings();
-    const profiles = await q('select id, name from profiles');
     // Typed pre-roll tags, by clip file name (folder tags come back on their own from where the files sit).
     const tags = {};
-    const credits = {};
-    for (const c of await loadClips()) { if (c.ownTags.length) tags[path.basename(c.path)] = c.ownTags; if (c.extra?.credit) credits[path.basename(c.path)] = c.extra.credit; }
-    const body = Buffer.from(JSON.stringify({ hallflix: 'prerolls', version: 2, saved: new Date().toISOString(), settings: { ...s, skipProfiles: (s.skipProfiles || []).map((id) => profiles.find((p) => p.id === id)?.name).filter(Boolean) }, rules, tags, credits }, null, 2));
+    const credits = {}, audience = {};
+    for (const c of await loadClips()) { if (c.ownTags.length) tags[path.basename(c.path)] = c.ownTags; if (c.extra?.credit) credits[path.basename(c.path)] = c.extra.credit;
+      if (people.cleanAge(c.extra?.age) !== null || c.extra?.people?.length) audience[path.basename(c.path)] = { age: people.cleanAge(c.extra?.age), people: (c.extra?.people || []).map(nameOf).filter(Boolean) }; }
+    const body = Buffer.from(JSON.stringify({ hallflix: 'prerolls', version: 2, saved: new Date().toISOString(), settings: { ...s, profileAges: Object.fromEntries(Object.entries(s.profileAges || {}).map(([id, v]) => [nameOf(id), v]).filter(([n]) => n)), skipProfiles: (s.skipProfiles || []).map((id) => profiles.find((p) => p.id === id)?.name).filter(Boolean) }, rules, tags, credits, audience }, null, 2));
     res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="hallflix-prerolls-${new Date().toISOString().slice(0, 10)}.json"`, 'Content-Length': body.length });
     res.end(body);
   }, admin);
@@ -575,12 +613,14 @@ export function routes(r) {
     if (b.hallflix !== 'prerolls' || !Array.isArray(b.rules)) throw new HttpError(400, 'That is not a HallFlix pre-roll backup');
     const libs = await q('select id, name from libraries');
     const profiles = await q('select id, name from profiles');
+    const idOf = (n) => profiles.find((p) => p.name === n)?.id;
     await q('delete from preroll_rules');
     for (const x of b.rules) {
       const match = { ...(x.match || {}), libraries: (x.match?.libraries || []).map((n) => libs.find((l) => l.name === n)?.id).filter(Boolean) };
+      if (x.match?.profiles?.length) { match.profiles = x.match.profiles.map(idOf).filter(Boolean); if (!match.profiles.length) match.profiles = [0]; } // nobody here by that name: the rule stays limited rather than reaching everyone
       await q('insert into preroll_rules (name, enabled, position, clips, match, count) values ($1,$2,$3,$4::jsonb,$5::jsonb,$6)', [x.name, x.enabled !== false, x.position || 0, JSON.stringify(x.clips || { mode: 'all' }), JSON.stringify(match), x.count || 1]);
     }
-    if (b.settings) await setSetting('prerolls', { ...DEFAULTS, ...b.settings, skipProfiles: (b.settings.skipProfiles || []).map((n) => profiles.find((p) => p.name === n)?.id).filter(Boolean) });
+    if (b.settings) await setSetting('prerolls', { ...DEFAULTS, ...b.settings, profileAges: Object.fromEntries(Object.entries(b.settings.profileAges || {}).map(([n, v]) => [idOf(n), v]).filter(([id]) => id)), skipProfiles: (b.settings.skipProfiles || []).map((n) => profiles.find((p) => p.name === n)?.id).filter(Boolean) });
     let tagged = 0;
     if (b.tags && typeof b.tags === 'object') {
       const byFile = new Map((await loadClips()).map((c) => [path.basename(c.path), c]));
@@ -593,6 +633,11 @@ export function routes(r) {
       }
     }
     if (b.credits && typeof b.credits === 'object') for (const c of await loadClips()) if (typeof b.credits[path.basename(c.path)] === 'string') await setCredit([c.id], b.credits[path.basename(c.path)]);
+    if (b.audience && typeof b.audience === 'object') for (const c of await loadClips()) {
+      const a = b.audience[path.basename(c.path)]; if (!a) continue;
+      const ids = (a.people || []).map(idOf).filter(Boolean);
+      await setAudience([c.id], { age: a.age, people: a.people?.length && !ids.length ? [-1] : ids });
+    }
     return { ok: true, rules: b.rules.length, tagged };
   }, admin);
 }
