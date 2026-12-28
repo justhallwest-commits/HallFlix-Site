@@ -51,7 +51,7 @@ export async function attention({ now = new Date(), latest = null } = {}) {
     from items`);
   const hasTmdb = !!(await tmdb.tmdbKey());
   if (!hasTmdb) add('tmdb', 'warn', 'No TMDb key yet', 'Without it, movies and shows have no posters, backdrops, cast or descriptions.', '#settings', 'Add a key');
-  if (c.unmatched) add('unmatched', 'warn', `${plural(c.unmatched, 'title')} without details`, 'HallFlix couldn’t match these to TMDb. Fix the name or year, or match them by hand.', '#metadata/missing=tmdb', 'Find them');
+  if (c.unmatched) add('unmatched', 'warn', `${plural(c.unmatched, 'title')} without details`, 'HallFlix couldn’t find these on TMDb. Search for the right one, or leave them as they are.', '#metadata/links', 'Find them');
   if (c.posters) add('posters', 'warn', `${plural(c.posters, 'movie or show', 'movies and shows')} without a poster`, 'They show as a plain tile in rows and search.', '#artwork/missing=poster', 'Add posters');
   if (c.backdrops) add('backdrops', 'info', `${plural(c.backdrops, 'movie or show', 'movies and shows')} without a backdrop`, 'The banner and title pages fall back to the poster.', '#artwork/missing=backdrop', 'Add backdrops');
   if (c.covers) add('covers', 'info', `${plural(c.covers, 'book, comic or album', 'books, comics and albums')} without a cover`, 'Add covers so the shelves don’t show blank tiles.', '#artwork/missing=poster', 'Add covers');

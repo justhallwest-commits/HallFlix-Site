@@ -6,7 +6,7 @@ import { probe } from './probe.js';
 import * as names from './names.js';
 import * as tmdb from './tmdb.js';
 import { scanBooks, scanComics, scanMusic } from './shelf.js';
-import { reapplyEdits } from './meta.js';
+import { reapplyEdits, withNames } from './meta.js';
 import * as guard from './guard.js';
 import { cfg } from './config.js';
 
@@ -153,10 +153,10 @@ async function localArt(dir, base) {
 const media = (p) => [p.container, JSON.stringify(p.streams), p.bitrate || null, p.duration || null];
 
 /** Apply TMDb (or other) fields to an item, leaving anything the admin locked by hand. */
-async function applyMeta(id, meta, extra = {}) {
+export async function applyMeta(id, meta, extra = {}) {
   const row = await q1('select locked, poster, backdrop, logo from items where id=$1', [id]);
   if (!row) return;
-  const fields = { ...meta, ...extra };
+  const fields = await withNames({ ...meta, ...extra });
   delete fields.seasons;
   for (const k of ['poster', 'backdrop', 'logo']) if (String(row[k] || '').startsWith('local:') || String(row[k] || '').startsWith('/uploads/')) delete fields[k];
   const sets = [], vals = [];
@@ -171,11 +171,32 @@ async function applyMeta(id, meta, extra = {}) {
   await q(`update items set ${sets.join(', ')} where id=$${vals.length}`, vals);
 }
 
+/** The one path in `list` with the same name (and year, when both have one), or null when there is none or more than one. */
+function onlyMatch(want, list, parse) {
+  const hits = list.filter((p) => { const x = parse(p); return (want.tmdbId && x.tmdbId === want.tmdbId) || (tmdb.norm(x.title) === tmdb.norm(want.title) && (!x.year || !want.year || x.year === want.year)); });
+  return hits.length === 1 ? hits[0] : null;
+}
+/** A movie's file renamed, moved or replaced by a better one keeps its row: its edits, pictures and what people watched. */
+async function followMoved(existing, files, parse) {
+  const here = new Set(files.map((f) => f.path)), fresh = files.filter((f) => !existing.has(f.path));
+  const lost = [...existing.values()].filter((r) => !here.has(r.path));
+  for (const r of lost) {
+    const same = fresh.filter((f) => f.size === r.size && f.mtime === r.mtime);
+    const want = parse(r.path);
+    // Two copies of one movie going at once: which one the new file replaces isn't known, so nothing is guessed.
+    const to = same.length === 1 ? same[0].path : lost.filter((x) => tmdb.norm(parse(x.path).title) === tmdb.norm(want.title)).length > 1 ? null : onlyMatch(want, fresh.map((f) => f.path), parse);
+    if (!to) continue;
+    await q('update items set path=$2 where id=$1', [r.id, to]);
+    existing.delete(r.path); existing.set(to, { ...r, path: to }); fresh.splice(fresh.findIndex((f) => f.path === to), 1);
+  }
+}
+
 async function scanMovies(lib) {
   const isHidden = await hiddenFor(lib);
   const all = await walk(lib.path, [], lib);
   const files = await ownedElsewhere(lib, all.filter((f) => { if (isHidden(f.path)) { note(lib, f.path, HIDDEN); return false; } return true; }));
   const existing = new Map((await q(`select id, path, size, mtime, matched from items where library_id=$1 and kind='movie'`, [lib.id])).map((r) => [r.path, r]));
+  if (all.length) await followMoved(existing, files, (p) => names.parseMovie(p, lib.path));
   const present = new Set(files.map((f) => f.path));
   const gone = [...existing.values()].filter((r) => !present.has(r.path)).map((r) => r.id);
   if (gone.length && (all.length || !(await rootMissing(lib.path)))) await q('delete from items where id = any($1)', [gone]);
@@ -201,7 +222,7 @@ async function scanMovies(lib) {
       if (row.matched) return;
     }
     if (hasKey) {
-      const meta = await tmdb.matchMovie(parsed);
+      const meta = await tmdb.lookup('movie', await q1('select title, year, tmdb_id, locked from items where id=$1', [id]), parsed);
       if (meta) await applyMeta(id, meta, { matched: true });
     }
   });
@@ -228,6 +249,15 @@ async function scanShows(lib) {
   }
   const hasKey = !!(await tmdb.tmdbKey());
   const existingShows = new Map((await q(`select id, path, matched, tmdb_id from items where library_id=$1 and kind='show'`, [lib.id])).map((r) => [r.path, r]));
+  // A show's folder renamed ("Harbor Lights" → "Harbor Lights (2018)") keeps the show, its edits and what people watched.
+  const folders = new Set(dirs.map((d) => path.join(lib.path, d.name)));
+  const newDirs = [...folders].filter((p) => !existingShows.has(p));
+  for (const s of [...existingShows.values()].filter((x) => !folders.has(x.path))) {
+    const to = onlyMatch(names.parseTitleYear(path.basename(s.path)), newDirs, (p) => names.parseTitleYear(path.basename(p)));
+    if (!to) continue;
+    await q(`update items set path = $2 || substr(path, $3) where (id = $1 or show_id = $1) and path is not null and (path = $4 or starts_with(path, $4 || '/'))`, [s.id, to, s.path.length + 1, s.path]);
+    existingShows.delete(s.path); existingShows.set(to, { ...s, path: to }); newDirs.splice(newDirs.indexOf(to), 1);
+  }
   const seenShows = new Set();
   const isHidden = await hiddenFor(lib);
   Object.assign(status, { phase: 'Adding shows', total: dirs.length, done: 0 });
@@ -279,10 +309,19 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
   }
   let seasonsMeta = null;
   if (hasKey && !show.matched) {
-    const meta = await tmdb.matchShow(parsed);
+    const meta = await tmdb.lookup('show', await q1('select title, year, tmdb_id, locked from items where id=$1', [show.id]), parsed);
     if (meta) { await applyMeta(show.id, meta, { matched: true }); show.tmdb_id = meta.tmdb_id; show.matched = true; seasonsMeta = meta.seasons; }
   }
   const eps = new Map((await q(`select id, path, size, mtime, matched, parent_id, season_no, episode_no from items where show_id=$1 and kind='episode'`, [show.id])).map((r) => [r.path, r]));
+  // An episode's file replaced or renamed is still that episode: it keeps its edits and what people watched.
+  const here = new Set(files.map((f) => f.path));
+  for (const f of files) {
+    if (!f.ep || eps.has(f.path)) continue;
+    const olds = [...eps.values()].filter((r) => !here.has(r.path) && r.season_no === f.ep.season && r.episode_no === f.ep.episode);
+    if (olds.length !== 1 || files.some((x) => x !== f && !eps.has(x.path) && x.ep?.season === f.ep.season && x.ep?.episode === f.ep.episode)) continue;
+    await q('update items set path=$2 where id=$1', [olds[0].id, f.path]);
+    eps.delete(olds[0].path); eps.set(f.path, { ...olds[0], path: f.path });
+  }
   numberLoose(files, eps, parsed.title);
   const present = new Set(files.map((f) => f.path));
   const gone = [...eps.values()].filter((r) => !present.has(r.path)).map((r) => r.id);

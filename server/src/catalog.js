@@ -338,6 +338,7 @@ export function routes(r) {
       trailer: row.trailer, inList: !!(await q1('select 1 from mylist where profile_id=$1 and item_id=$2', [pid, row.id])), focus,
     };
     out.premiered = row.premiered || null;
+    if (profile.is_admin && !row.tmdb_id && !row.extra?.noLink) out.unlinked = true; // the page offers to find its match
     out.backdropChosen = !!row.locked?.backdrop; // picked in Artwork Studio: a City Art scene never covers it
     if (row.kind === 'movie') { out.media = mediaInfo(row); out.playId = row.id; }
     if (row.kind === 'show') {
