@@ -115,3 +115,23 @@ test('locking a field without changing it, and who may do this', async () => {
   assert.equal((await hf.api('GET', '/api/studio/match/' + ids.show)).kind, 'show');
   const keep = hf.getCookie(); hf.setCookie(''); assert.equal((await hf.api('GET', '/api/studio/match')).$status, 401); hf.setCookie(keep);
 });
+
+test('only admins: a regular profile is refused by the server on every one of these, and is never offered them', async () => {
+  const id = ids['Quiet Orbit'], keep = hf.getCookie();
+  await hf.api('POST', `/api/studio/match/${id}`, { tmdb_id: 777 });
+  const { q } = await import('../src/db.js');
+  const kid = await hf.api('POST', '/api/studio/profiles', { name: 'Kid', password: '1234' });
+  hf.setCookie(''); assert.equal((await hf.api('POST', '/api/login', { profileId: kid.id, password: '1234' })).$status, 200);
+  const before = await row(id);
+  try {
+    for (const [m, p, b] of [['GET', '/api/studio/match'], ['GET', '/api/studio/match/job'], ['POST', '/api/studio/match/run', { all: true }], ['GET', `/api/studio/match/${id}`], ['GET', `/api/studio/match/${id}?q=deep`],
+      ['POST', `/api/studio/match/${id}`, { tmdb_id: 102 }], ['POST', `/api/studio/match/${id}`, { none: true }], ['POST', `/api/studio/match/${id}`, { fine: true }], ['POST', `/api/studio/match/${id}/pictures`, { poster: true }],
+      ['GET', `/api/studio/meta/item/${id}`], ['POST', `/api/studio/meta/item/${id}`, { values: { title: 'x' } }], ['POST', '/api/studio/meta/apply', { ids: [id], ops: [{ op: 'lock', field: 'title' }] }],
+      ['POST', '/api/studio/meta/values', { field: 'genres', from: ['Drama'], to: 'x' }], ['POST', '/api/studio/meta/refresh', { ids: [id] }]])
+      assert.equal((await hf.api(m, p, b)).$status, 403, `${m} ${p}`);
+    assert.deepEqual(await row(id), before, 'nothing changed');
+    await q('update items set tmdb_id=null where id=$1', [id]);
+    assert.equal((await hf.api('GET', `/api/items/${id}`)).unlinked, undefined);
+  } finally { hf.setCookie(keep); }
+  assert.equal((await hf.api('GET', `/api/items/${id}`)).unlinked, true, 'an admin is told');
+});
