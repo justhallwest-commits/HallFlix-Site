@@ -301,6 +301,7 @@ function reorder(startAt) {
 export function play(tracks, index = 0, { shuffle, source } = {}) {
   if (!tracks?.length) return;
   dispatchEvent(new Event('hallflix-music'));
+  S.readOk = false; // a new list: ask again when a comic or book opens
   S.queue = tracks.map((t) => ({ ...t }));
   S.source = source || tracks[index]?.album || '';
   if (shuffle != null) S.shuffle = shuffle;
@@ -386,6 +387,41 @@ function stop() {
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
   markPlaying();
   toApp('stopped');
+  dispatchEvent(new Event('hallflix-music-stopped'));
+}
+
+// ---------- the TV remote ----------
+let heardAt = 0; // the browser may report the same button twice: as a key, and through its media controls
+/** Play/Pause, Pause or Stop pressed on a page. Never starts anything new. */
+export function remote(k) {
+  if (!cur()) return true; // nothing is playing, so there is nothing to pause
+  const now = performance.now();
+  if (now - heardAt < 400) return true;
+  heardAt = now;
+  if (k === 'stop') { stop(); toast('Music stopped', 1400); return true; }
+  const on = playing();
+  if (k === 'pause' ? on : true) toggle();
+  toast(on ? 'Music paused' : k === 'pause' ? 'Music is paused' : 'Music playing', 1400);
+  return true;
+}
+/** What the remote's Menu button offers while a song is on. */
+export const remoteMenu = () => [[playing() ? 'Pause the music' : 'Play the music', toggle], ['Next song', () => next()], ['Stop the music', stop], [`Now playing: ${cur().title}`, () => openFull()]];
+
+/** Opening a comic or book with a song on: keep it, or stop it? Asked once for each list of songs. */
+export function askForReading() {
+  if (!playing() || S.readOk) return Promise.resolve();
+  return new Promise((done) => {
+    const back = document.activeElement, box = document.createElement('div');
+    box.className = 'confirm';
+    box.innerHTML = String(html`<div class="panel" role="dialog" aria-modal="true" aria-labelledby="rk-h"><h2 id="rk-h">Keep the music playing?</h2><p>${cur().title}${cur().author ? ` by ${cur().author}` : ''} is on.</p>
+      <div class="actions"><button class="btn primary" data-keep>Keep playing</button><button class="btn" data-stop>Stop the music</button></div></div>`);
+    const end = (keep) => { removeEventListener('hashchange', gone); box.remove(); if (keep) S.readOk = true; else stop(); if (back?.isConnected) back.focus({ preventScroll: true }); done(); };
+    const gone = () => { box.remove(); removeEventListener('hashchange', gone); done(); };
+    box.onclick = (e) => { if (e.target === box || e.target.closest('[data-keep]')) end(true); else if (e.target.closest('[data-stop]')) end(false); };
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(true); } });
+    addEventListener('hashchange', gone);
+    document.body.append(box); $('[data-keep]', box).focus();
+  });
 }
 
 // ---------- volume and sleep timer ----------
@@ -507,6 +543,7 @@ function render() {
   const t = cur();
   if (!t) return;
   const b = bar();
+  const held = b.contains(document.activeElement) ? document.activeElement.dataset.act : ''; // Next pressed here: stay on Next
   b.hidden = false; document.body.classList.add('has-nowbar');
   b.innerHTML = String(html`<div class="nb-progress" data-seek><i></i></div>
     <button class="nb-art" data-open aria-label="Open Now Playing">${t.poster ? html`<img src="${t.poster}" alt="">` : html`<span>♪</span>`}</button>
@@ -519,6 +556,7 @@ function render() {
       <button data-open="queue" aria-label="Queue" title="Queue" class="nb-q">${I.queue}<small data-qcount></small></button>
       <span class="nb-vol"><button data-act="mute" aria-label="Mute">${icons.vol}</button><input type="range" min="0" max="1" step="0.01" data-vol aria-label="Volume"></span>
       <button class="nb-close" data-act="stop" aria-label="Stop and close">${icons.x}</button></div>`);
+  if (held) $(`[data-act="${held}"]`, b)?.focus({ preventScroll: true });
   tint(b, t.poster);
   paint(); progress(); paintVolume(); paintQueueCount();
   likedSet().then(paintLikes);
@@ -646,8 +684,8 @@ function session() {
   if (!t || !('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.author || '', album: t.album || '', artwork: t.poster ? [{ src: new URL(t.poster, location.href).href, sizes: '600x600', type: 'image/jpeg' }] : [] });
-    navigator.mediaSession.setActionHandler('play', () => toggle());
-    navigator.mediaSession.setActionHandler('pause', () => toggle());
+    navigator.mediaSession.setActionHandler('play', () => { heardAt = performance.now(); if (!playing()) toggle(); });
+    navigator.mediaSession.setActionHandler('pause', () => { heardAt = performance.now(); if (playing()) toggle(); });
     navigator.mediaSession.setActionHandler('previoustrack', () => prev());
     navigator.mediaSession.setActionHandler('nexttrack', () => next());
     navigator.mediaSession.setActionHandler('seekto', (d) => seek(d.seekTime));
@@ -732,8 +770,8 @@ export function initMusic() {
     else if ((e.key === ' ' || e.key === 'MediaPlayPause') && !e.target.matches('button')) { e.preventDefault(); toggle(); }
     else if (e.key === 'l' || e.key === 'L') actions.lyricsfull();
   }, true);
-  // Video takes over the speakers.
-  addEventListener('hallflix-video', () => { if (playing()) S.audio.pause(); closeFull(); });
+  // Video takes over the speakers: the music stops for good, and doesn't come back when the video ends.
+  addEventListener('hallflix-video', () => { if (cur()) stop(); closeFull(); });
   addEventListener('hashchange', () => { closeFull(); closeMenu(); });
   // Lists drawn later mark the song that is playing.
   let mt = 0;

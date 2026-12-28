@@ -5,9 +5,11 @@
 // - the page and each row scroll so the focused title stays at a steady place on screen;
 // - every page starts with something focused, and going back puts focus where it was;
 // - Back closes what is open, then goes to the previous page, then to the sidebar, then lets the app close;
-// - holding a key moves steadily instead of piling up presses; Play/Pause on a title plays it, ⏪ ⏩ jump along a row.
+// - holding a key moves steadily instead of piling up presses; Play/Pause pauses or resumes what is playing, ⏪ ⏩ jump along a row.
 import { openOptions, initTV } from './tv.js';
 import { restore } from './lean.js';
+import * as tvshow from './tvshow.js';
+import * as music from './music.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]';
 const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -43,8 +45,22 @@ function entry(row, fallback) {
   return items.find((el) => { const r = el.getBoundingClientRect(); return shown(r) && r.left >= box.left - 4; }) || fallback;
 }
 
+// ---------- the song bar on a TV: Pause, Next and Stop, below the end of any page ----------
+const bar = () => document.getElementById('nowbar');
+const inBar = (el) => !!el && !!bar()?.contains(el);
+const barStops = () => (!bar() || bar().hidden ? [] : [...bar().querySelectorAll('button')].filter((b) => b.tabIndex >= 0 && shown(b.getBoundingClientRect())));
+let beforeBar = null;
+function toBar(from) {
+  const s = barStops(); if (!s.length) return false;
+  beforeBar = from;
+  (s.find((b) => b.matches('.nb-play')) || s[0]).focus({ preventScroll: true });
+  return true;
+}
+const leaveBar = () => (beforeBar?.isConnected && shown(beforeBar.getBoundingClientRect()) && scope().contains(beforeBar) ? focusEl(beforeBar) : focusPage(true));
+
 function candidates(root) {
-  const bar = root.id === 'app' || root.id === 'overlay' ? [...document.querySelectorAll(`#nowbar:not([hidden]) :is(${FOCUSABLE})`)] : [];
+  // On a TV the bar is never "nearest": it is only reached from the end of a page (see move), so it can't pull focus away.
+  const bar = !tv() && (root.id === 'app' || root.id === 'overlay') ? [...document.querySelectorAll(`#nowbar:not([hidden]) :is(${FOCUSABLE})`)] : [];
   const out = [];
   for (const el of [...root.querySelectorAll(FOCUSABLE), ...bar]) {
     if (el.tabIndex < 0 || el.closest('.cap-hide, [hidden], [inert]')) continue;
@@ -77,7 +93,7 @@ let held = false; // a key is being held: scroll instantly so the screen keeps u
 function reveal(el) {
   const behavior = 'auto'; // instant: smooth scrolling stutters on a Fire TV Stick, and an instant jump feels quicker
   if (!tv()) { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); return; }
-  if (inRail(el)) return;
+  if (inRail(el) || tvshow.reveal(el)) return;
   const sc = el.closest('.scroller, .moods, .tracks, .sheet .cast, .sheet .similar');
   if (sc && sc.scrollWidth > sc.clientWidth + 2) {
     const r = el.getBoundingClientRect(), box = sc.getBoundingClientRect();
@@ -106,8 +122,21 @@ function focusEl(el) {
 export function move(key) {
   const [dx, dy] = DIR[key];
   const root = scope();
+  if (tv() && inBar(document.activeElement) && (root.id === 'app' || root.id === 'overlay')) {
+    const s = barStops(), i = s.indexOf(document.activeElement);
+    if (dy > 0) return true;
+    if (dy < 0) return leaveBar();
+    s[Math.max(0, Math.min(s.length - 1, i + dx))]?.focus({ preventScroll: true });
+    return true;
+  }
   const from = document.activeElement && root.contains(document.activeElement) && document.activeElement !== document.body ? document.activeElement : null;
   if (!from) return focusPage(true);
+  if (tv() && root.id === 'overlay') {
+    const to = tvshow.step(from, dx, dy);
+    if (to === 'stay') return true;
+    if (to === 'below') return toBar(from) || true;
+    if (to) return focusEl(to);
+  }
   // In the sidebar: up and down move along it, right goes back to the page.
   if (tv() && inRail(from) && root.id === 'app') {
     if (dx > 0) return focusEl((lastContent?.isConnected && shown(lastContent.getBoundingClientRect()) && lastContent) || primary());
@@ -170,7 +199,11 @@ export function move(key) {
     if (dy < 0 && best?.closest('.hero') && !from.closest('.hero')) best = best.closest('.hero').querySelector('.btn.primary') || best;
     // Coming into a row from above or below lands where you were in it, or on its first title on screen.
     if (dy && best) { const row = rowOf(best); if (row && row !== fromRow && row.matches('.scroller, .libs')) best = entry(row, best); }
+    // Coming up into a title's buttons or tabs lands on Play, or the tab that is open.
+    if (dy && best && !best.parentElement.contains(from)) best = (best.closest('.stabs, .seasons')?.querySelector('.on')) || (dy < 0 && best.closest('.sheet .actions')?.querySelector('.btn.primary')) || best;
+    if (!best && dy > 0 && (root.id === 'app' || root.id === 'overlay') && toBar(from)) return true;
   }
+  if (!best && tv() && dy) { reveal(from); return true; } // the end of a page: stay, with the highlight on screen
   if (!best) return false;
   return focusEl(best);
 }
@@ -179,6 +212,8 @@ export function move(key) {
 function primary() {
   const root = scope();
   const onScreen = (el) => { const r = el.getBoundingClientRect(); return shown(r) && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+  const show = root.id === 'overlay' && tvshow.start();
+  if (show) return show;
   const named = root.querySelector('.hero .btn.primary, .sheet .actions .btn.primary, .who button, [autofocus]');
   if (named && shown(named.getBoundingClientRect())) return named;
   const content = candidates(root).filter(([el]) => !inRail(el) && !el.matches('.bg-edit, .arrow')).map(([el]) => el); // never start on an admin control
@@ -200,13 +235,14 @@ function remember(hash) {
 export function focusPage(force = false) {
   const root = scope();
   const cur = document.activeElement;
+  if (!force && tv() && inBar(cur) && shown(cur.getBoundingClientRect())) return true;
   if (!force && cur && cur !== document.body && root.contains(cur) && shown(cur.getBoundingClientRect())) return true;
   const key = pageMemory.get(location.hash);
   const back = key && root.querySelector(key);
   const el = (back && shown(back.getBoundingClientRect()) && back) || primary();
   if (!el) return false;
   el.focus({ preventScroll: true });
-  if (back) reveal(el);
+  if (back || el.closest('.tvs')) reveal(el);
   return true;
 }
 
@@ -234,7 +270,9 @@ export function goBack() {
   return false;
 }
 
-/** Media keys on a title: Play/Pause plays it, ⏪ ⏩ jump along the row. */
+/**
+ * The remote's media keys. Play/Pause only pauses or resumes what is already playing: starting something is what the
+ * centre button is for. ⏪ ⏩ jump along the row. */
 function mediaKey(k) {
   const el = document.activeElement;
   if (k === 'menu') { // the remote's Menu key: more options for where you are (see tv.js), otherwise the sidebar
@@ -243,19 +281,8 @@ function mediaKey(k) {
     if (el && el !== document.body) lastContent = el;
     return focusEl(document.querySelector('body.tv .nav .links a.on') || candidates(rail() || document.body)[0]?.[0]);
   }
+  if (['play', 'pause', 'stop'].includes(k)) return music.remote(k);
   if (!el || el === document.body) return false;
-  if (k === 'play') {
-    // A title: open it and press its Play (which also picks the next episode of a show).
-    const card = el.closest('a[href^="#/title/"]');
-    if (card) {
-      location.hash = card.getAttribute('href');
-      let tries = 0;
-      const t = setInterval(() => { const b = document.querySelector('#overlay .actions .btn.primary'); if (b || ++tries > 30) { clearInterval(t); b?.click(); } }, 100);
-      return true;
-    }
-    if (el.matches('a, button')) { el.click(); return true; }
-    return false;
-  }
   const row = el.closest('.scroller');
   if (!row) return false;
   const items = [...row.querySelectorAll(':scope > *')].map((x) => (x.matches(FOCUSABLE) ? x : x.querySelector(FOCUSABLE))).filter(Boolean);
@@ -314,8 +341,11 @@ export function initNav() {
   addEventListener('hallflix-key', (e) => mediaKey(e.detail));
   addEventListener('keydown', (e) => { if (e.key === 'ContextMenu' && tv()) { e.preventDefault(); mediaKey('menu'); } });
   if (tv()) initTV();
+  addEventListener('hallflix-music-stopped', () => { if (tv() && (!document.activeElement || document.activeElement === document.body)) leaveBar(); });
   addEventListener('keydown', (e) => {
-    if (e.key === 'MediaPlayPause' || e.key === 'MediaPlay') { if (mediaKey('play')) e.preventDefault(); }
+    if (e.defaultPrevented) return;
+    const media = { MediaPlayPause: 'play', MediaPlay: 'play', MediaPause: 'pause', MediaStop: 'stop' }[e.key];
+    if (media) { if (mediaKey(media)) e.preventDefault(); }
     else if (e.key === 'MediaFastForward' || e.key === 'MediaRewind') { if (mediaKey(e.key === 'MediaFastForward' ? 'ff' : 'rew')) e.preventDefault(); }
     else if (tv() && (e.key === 'GoBack' || e.key === 'BrowserBack') && !e.defaultPrevented) { e.preventDefault(); goBack(); }
   });

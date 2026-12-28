@@ -2,6 +2,8 @@
 // the remote stops only on things worth choosing, and less-used actions live behind the remote's Menu (☰) key
 // instead of being extra stops on every page. Nothing is removed: each hidden action is still one Menu press away.
 
+import * as music from './music.js';
+
 /** Things the remote passes over on a TV: duplicate links, links to other websites, and small controls next to bigger ones. */
 const PASS = [
   '.nav a.logo', // the same place as Home
@@ -14,11 +16,12 @@ const PASS = [
   '.sheet [data-manage]', // remove or delete a title: Menu on the title
   '[data-seasonseen]', // Menu on a show
   '.bg-edit', // Menu on a library page
+  '#nowbar :is(.nb-art, .nb-text)', // Now Playing: Menu, while a song is on
 ];
 
 /** Actions kept behind the Menu key, nearest first: what belongs to the focused item, then to the open title, then to the page. */
 function options(el) {
-  const out = [];
+  const out = music.hasQueue() ? music.remoteMenu().map(([label, run]) => ({ node: document.body, label, run })) : [];
   const add = (node, label) => { if (node && !out.some((o) => o.node === node)) out.push({ node, label: label || node.getAttribute('aria-label') || node.textContent.trim(), run: () => node.click() }); };
   // The title's own handlers act on a button with these data- attributes, wherever it sits in the title.
   const fire = (sheet, data) => { const b = document.createElement('button'); b.hidden = true; Object.assign(b.dataset, data); sheet.append(b); b.click(); b.remove(); };
@@ -55,14 +58,14 @@ export function openOptions(el) {
   menu = document.createElement('div');
   menu.className = 'tv-menu';
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = `<p>More options</p>${list.map((o, i) => `<button role="menuitem" data-i="${i}"></button>`).join('')}`;
+  menu.innerHTML = `<p>${music.hasQueue() ? 'Music and options' : 'More options'}</p>${list.map((o, i) => `<button role="menuitem" data-i="${i}"></button>`).join('')}`;
   list.forEach((o, i) => { menu.querySelector(`[data-i="${i}"]`).textContent = o.label; });
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('[data-i]');
     if (!b) return;
     const o = list[+b.dataset.i];
     close(false);
-    back?.focus({ preventScroll: true });
+    if (back?.isConnected) back.focus({ preventScroll: true });
     o.run();
   });
   document.body.append(menu);
@@ -101,6 +104,6 @@ function tidy() {
 export function initTV() {
   addEventListener('keydown', keys, true);
   const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(tidy); } };
-  for (const id of ['app', 'overlay']) { const el = document.getElementById(id); if (el) new MutationObserver(schedule).observe(el, { childList: true, subtree: true }); }
+  for (const id of ['app', 'overlay', 'nowbar']) { const el = document.getElementById(id); if (el) new MutationObserver(schedule).observe(el, { childList: true, subtree: true }); }
   tidy();
 }

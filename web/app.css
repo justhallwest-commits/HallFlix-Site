@@ -2860,3 +2860,36 @@ body.tv .credit.at-br, body.tv .credit.at-bl { bottom: 18px; } /* clear of Skip 
 .pr-still button { position: absolute; inset: 0; margin: auto; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.62); color: #fff; display: grid; place-items: center; cursor: pointer; } .pr-still button svg { width: 14px; height: 14px; }
 .pr-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 9px 12px; cursor: pointer; } .editor .pr-row input { width: 18px; height: 18px; flex: none; padding: 0; accent-color: var(--accent); } .pr-row label span { min-width: 0; } .pr-row b, .pr-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pr-row b { font-size: 14.5px; } .pr-row small { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .pr-watch { width: 100%; max-height: 300px; background: #000; border-radius: 10px; margin-bottom: 14px; } .pr-watch[hidden] { display: none; } .editor .actions .pr-clear { margin-right: auto; }
+
+/* ---------- the song bar on a TV ---------- */
+body.tv #nowbar { z-index: 55; height: 58px; } body.tv.has-nowbar #overlay { bottom: 58px; }
+body.tv #nowbar :is(.nb-like, .nb-vol, [data-act=prev], [data-open=lyrics], [data-open=queue]) { display: none; }
+body.tv #nowbar .nb-close { width: auto; height: 38px; padding: 0 16px; border-radius: 99px; display: flex; gap: 7px; align-items: center; color: var(--text) !important; font: 500 15px var(--font-body); } body.tv #nowbar .nb-close::after { content: 'Stop'; }
+body.tv #nowbar button:focus { outline: 3px solid var(--tv-focus, #fff); outline-offset: 3px; }
+
+/* ---------- a show's page on a TV: one screen, episodes in a list, the ticket at the top right (see tvshow.js) ---------- */
+.sheet.tvs { --u: calc(100vw / 960); width: 100% !important; max-width: none; min-height: 0; height: 100%; margin: 0 !important; border-radius: 0 !important; box-shadow: none; animation: none; transform: none; overflow: hidden; }
+.tvs > .top { position: absolute !important; inset: 0 0 auto; height: calc(var(--u) * 270); aspect-ratio: auto !important; min-height: 0 !important; margin: 0 !important; opacity: 0.8; }
+.tvs > .top::after { background: linear-gradient(to top, rgb(var(--bg-rgb)), rgba(var(--bg-rgb), 0.35)), linear-gradient(to right, rgba(var(--bg-rgb), 0.85), transparent 75%) !important; } .tvs > .top .in { display: none; }
+body.tv .sheet.tvs > .body { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 236); gap: calc(var(--u) * 26); height: 100%; padding: calc(var(--u) * 24) calc(var(--u) * 36) 0; }
+.tvs-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .tvs-head { flex: none; }
+.tvs .tvs-head h1 { font-size: calc(var(--u) * 32) !important; line-height: 1.05; margin: 0 0 calc(var(--u) * 6) !important; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.tvs .tvs-head .logo-art { display: block; max-height: calc(var(--u) * 54); max-width: calc(var(--u) * 300); object-fit: contain; object-position: left center; margin: 0 0 calc(var(--u) * 7); filter: none; }
+.tvs .tvs-head :is(.sig-caption, .tv-hint, .fz-stats) { display: none !important; } .tvs .topmeta { margin-bottom: calc(var(--u) * 10); flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.tvs .actions { margin: 0; flex-wrap: nowrap; } .tvs .stabs { flex: none; margin: calc(var(--u) * 10) 0 calc(var(--u) * 8); gap: 22px; padding: 0 4px; } .tvs .stabs button { font-size: 16px; padding: 5px 0 7px; }
+.tvs .seasons { flex: none; padding: 4px 4px 7px; } .tvs .seasons[hidden], .tvs .spane[hidden] { display: none; } .tvs .seasons button { padding: 6px 14px; font-size: 13.5px; }
+.tvs .spane { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 5px 5px 18px; } .tvs .spane::-webkit-scrollbar { display: none; }
+.tvs .season-bar, .tvs .pr-line { display: none; }
+.tvs .episode { grid-template-columns: calc(var(--u) * 24) calc(var(--u) * 112) minmax(0, 1fr); gap: calc(var(--u) * 12); padding: 6px 12px 6px 6px; margin-bottom: 4px; border-bottom: 0; } .tvs .episode .n { font-size: calc(var(--u) * 16); }
+.tvs .episode .epmeta { display: none; } .tvs .episode p { -webkit-line-clamp: 2; font-size: 12.5px; line-height: 1.35; } .tvs .episode .t { font-size: 15px; margin-bottom: 2px; padding-right: 0 !important; }
+.tvs-side { min-width: 0; padding-top: 2px; } .tvs-side .ticket { width: 230px; max-width: none; } .tvs-now { margin-top: calc(var(--u) * 22); font-size: calc(var(--u) * 13); line-height: 1.5; color: rgba(var(--text-rgb), 0.85); } .tvs-now h4 { margin: 0 0 4px; font: 600 calc(var(--u) * 12.5) var(--font-body); color: var(--accent); }
+.tvs-now p { margin: 0; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.tvs-side:not(:has(.ticket)) .tvs-now { margin-top: calc(var(--u) * 60); } body.has-nowbar .tvs-now p { -webkit-line-clamp: 5; }
+body.tv .tvs .spane .cast, body.tv .tvs .spane .similar { display: flex; flex-wrap: wrap; overflow: visible; margin: 0; padding: 8px 6px !important; gap: 16px; } .tvs .tvs-info .cols { grid-template-columns: 1fr minmax(0, 0.8fr) !important; margin: 0 0 14px; } .tvs .tvs-info { margin-bottom: 18px; }
+.tvs > .top, body.tv .sheet.tvs > .body { border: 0 !important; } .tvs > .top::before, .tvs > .body::before, .tvs > .body::after { display: none !important; }
+body.tv #nowbar { background: rgb(var(--bg-rgb)); }
+body.tv .tv-menu { max-height: 94vh; overflow-y: auto; scrollbar-width: none; padding: 14px; min-width: 340px; } body.tv .tv-menu button { padding: 9px 16px; font-size: 16px; } body.tv .tv-menu p { font-size: 12.5px; }
+/* A TV that reports a full HD page gets the same proportions as one that reports 960 wide. */
+@media (min-width: 1200px) { .tvs .stabs button { font-size: calc(var(--u) * 16); } .tvs .seasons button { font-size: calc(var(--u) * 13.5); padding: calc(var(--u) * 6) calc(var(--u) * 14); } .tvs .episode .t { font-size: calc(var(--u) * 15); } .tvs .episode :is(p, .t small) { font-size: calc(var(--u) * 12.5); } .tvs .topmeta { font-size: calc(var(--u) * 14); }
+  .tvs .actions .btn { height: calc(var(--u) * 44); font-size: calc(var(--u) * 15); padding-inline: calc(var(--u) * 20); } .tvs .actions .btn.round { width: calc(var(--u) * 44); padding: 0; } .tvs .actions .btn svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); } }
+@media (min-width: 1200px) { .tvs .topmeta :is(.meta, .meta *) { font-size: calc(var(--u) * 13.5); } .tvs .topmeta .fmt { font-size: calc(var(--u) * 11); } .tvs .upnext-tag { font-size: calc(var(--u) * 10.5); } }
