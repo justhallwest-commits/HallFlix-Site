@@ -55,6 +55,7 @@ class PlayerActivity : Activity() {
         val main get() = json.optString("kind") == "main"
         /** The HallFlix ident before a feature: shown as a clean interlude, not as a video with player controls. */
         val interlude get() = json.optString("kind") == "ident"
+        val preroll get() = !main && !interlude
         /** How loud to play it: pre-rolls and the ident come turned down to the movie's level when "even volume" is on. */
         val gain get() = json.optDouble("gain", 1.0).toFloat().coerceIn(0f, 1f)
         val itemId get() = json.getLong("itemId")
@@ -73,6 +74,9 @@ class PlayerActivity : Activity() {
     private var resumed = false
     private var retries = 0
     private var finished = false
+    /** OK went down while a pre-roll was playing: only then does letting go skip it (not the press that opened the player). */
+    private var skipDown = false
+    private val SKIP_KEYS = listOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_NEXT)
     private var nextUp: Runnable? = null
     /** The credits (Studio mark) have been handled for this title: the countdown started, or skipped. */
     private var creditsDone = false
@@ -118,6 +122,7 @@ class PlayerActivity : Activity() {
         view = findViewById(R.id.player)
         view.player = Seeker(exo)
         dress()
+        findViewById<TextView>(R.id.skip).apply { if (tv) text = "OK  ·  Skip"; setOnClickListener { skipEntry() } }
         view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v -> findViewById<View>(R.id.title).visibility = if (inPip) View.GONE else v })
         if (!tv && packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
             gestures = PlayerGestures(this, view, findViewById(R.id.hud),
@@ -288,14 +293,24 @@ class PlayerActivity : Activity() {
         if (seconds > 0) ui.postDelayed(creditOff, seconds * 1000L)
     }
 
+    /** On to the next pre-roll, or the title after the last one. */
+    private fun skipEntry() {
+        if (current()?.main != false || !exo.hasNextMediaItem()) return
+        view.hideController()
+        exo.seekToNextMediaItem()
+        exo.playWhenReady = true
+    }
+
     private fun onEntryChanged() {
         val e = current() ?: return
         updatePip()
         interludeMode(e.interlude)
+        if (e.preroll) { view.controllerAutoShow = false; view.hideController() } // so OK skips from the first second
         exo.volume = e.gain
         val title = findViewById<TextView>(R.id.title)
         findViewById<View>(R.id.badge).visibility = if (e.main || e.json.optString("kind") == "ident") View.GONE else View.VISIBLE
         showCredit(e.json.optJSONObject("credit"))
+        findViewById<View>(R.id.skip).visibility = if (e.preroll && !inPip && exo.hasNextMediaItem()) View.VISIBLE else View.GONE
         title.text = if (e.main) listOf(e.json.optString("title"), e.json.optString("subtitle")).filter { it.isNotEmpty() }.joinToString("  ·  ") else ""
         // A file that plays as-is resumes by seeking; a converted stream already starts at the resume point.
         if (e.main && !resumed) {
@@ -552,6 +567,7 @@ class PlayerActivity : Activity() {
             gestures?.hide()
             findViewById<View>(R.id.title).visibility = View.GONE
             findViewById<View>(R.id.badge).visibility = View.GONE
+            findViewById<View>(R.id.skip).visibility = View.GONE
             showCredit(null)
         } else onEntryChanged()
     }
@@ -597,10 +613,18 @@ class PlayerActivity : Activity() {
         if (event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         if (msg) return super.dispatchKeyEvent(event)
         if (current()?.interlude == true) {
-            val skip = event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_NEXT)
-            if (skip && event.action == KeyEvent.ACTION_UP && exo.hasNextMediaItem()) { exo.seekToNextMediaItem(); exo.playWhenReady = true }
+            val skip = event.keyCode in SKIP_KEYS
+            if (skip && event.action == KeyEvent.ACTION_UP) skipEntry()
             return true // no controls appear during the ident
         }
+        // A pre-roll: OK, Right or fast-forward skip it, as on the website. Up or Down still bring up the controls, and
+        // while those show, the keys work them.
+        if (current()?.preroll == true && !view.isControllerFullyVisible && event.keyCode in SKIP_KEYS) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) skipDown = true
+            else if (event.action == KeyEvent.ACTION_UP && skipDown) { skipDown = false; if (!event.isCanceled) skipEntry() }
+            return true
+        }
+        skipDown = false
         return view.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
     }
 

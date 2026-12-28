@@ -1,5 +1,6 @@
 // The personal hub, cast pages, previews on focus, the screensaver, signing a TV in from a phone, and the phone remote.
 import * as edit from './edit.js';
+import * as prerollTags from './prerolltags.js';
 import { castPending } from './cast.js';
 import { $, $$, api, html, raw, icons, state, themeNow, fmtTime, fmtRuntime, toast, avatarStyle, logoUrl, quiet, on } from './core.js';
 import { cardHtml } from './views.js';
@@ -65,7 +66,7 @@ async function openPreview(cardEl) {
         <a class="btn small" href="#/title/${d.id}">${icons.info} More</a><button class="btn round small ${d.inList ? 'on' : ''}" data-pp-list aria-label="My List">${d.inList ? icons.check : icons.plus}</button>${edit.canEdit() ? html`<button class="btn round small" data-edit="${d.id}" aria-label="Edit details" title="Edit details">${raw(edit.PENCIL)}</button>` : ''}</div>
       <b>${d.title}</b><p class="meta">${d.score ? html`<span class="score">★ ${d.score.toFixed(1)}</span>` : ''}${d.year ? html`<span>${d.year}</span>` : ''}${d.rating ? html`<span class="tag">${d.rating}</span>` : ''}
         ${d.kind === 'movie' && d.runtime ? html`<span>${fmtRuntime(d.runtime)}</span>` : d.seasons ? html`<span>${d.seasons.length} season${d.seasons.length === 1 ? '' : 's'}</span>` : ''}</p>
-      <p class="pp-over">${d.tagline || d.overview || ''}</p><p class="pp-genres">${(d.genres || []).slice(0, 3).join(' · ')}</p></div>`);
+      <p class="pp-over">${d.tagline || d.overview || ''}</p><p class="pp-genres">${(d.genres || []).slice(0, 3).join(' · ')}</p>${prerollTags.chip(d)}</div>`);
   document.body.append(pv);
   pv.addEventListener('mouseleave', closePreview);
   pv.addEventListener('click', async (e) => {
@@ -107,6 +108,7 @@ function initPreviews() {
     if (c && !c.closest('.surprise, .coll-list, .sheet')) pvTimer = setTimeout(() => openPreview(c).then(() => { if (pv) pv.from = c; }), 1200);
   });
   addEventListener('pointerover', (e) => {
+    if (e.target.closest?.('[data-pr], .card-edit')) { clearTimeout(pvTimer); return; } // about to press it: no preview over it
     if (e.pointerType === 'touch' || tv() || calm() || !previewsOn() || !$('#player').hidden) return;
     const c = e.target.closest?.('.row .card[href^="#/title/"]:not(.book):not(.square), .grid .card[href^="#/title/"]:not(.book):not(.square)');
     if (pv && (pv.contains(e.target) || c === pv.from)) return;

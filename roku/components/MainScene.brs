@@ -47,6 +47,7 @@ sub init()
     m.video.observeField("position", "onVideoPosition")
     m.badge = m.top.findNode("badge")
     m.credit = m.top.findNode("credit")
+    m.skip = m.top.findNode("skip")
     m.creditOff = m.top.findNode("creditOff")
     m.creditOff.observeField("fire", "hideCredit")
     m.ping = m.top.findNode("ping")
@@ -593,6 +594,7 @@ sub onPlay(r as object)
     if not r.ok then
         m.video.visible = false
         m.badge.visible = false
+        m.skip.visible = false
         hideCredit()
         show(m.playFrom)
         d = CreateObject("roSGNode", "Dialog")
@@ -641,10 +643,21 @@ sub onVideoIndex()
     m.badge.visible = m.queue[i] <> invalid and m.queue[i].entry.kind = "preroll"
     if m.badge.visible then showCredit(m.queue[i].entry.credit) else hideCredit()
     m.video.enableTrickPlay = isMain
+    ' A pre-roll or the ident: the remote belongs to Skip. The title: back to the player and its own controls.
+    m.skip.visible = m.badge.visible
+    if isMain or m.queue[i] = invalid then m.video.setFocus(true) else m.skip.setFocus(true)
     if isMain and not m.resumed then
         m.resumed = true
         if m.queue[i].format <> "hls" and m.resumeAt > 1 then m.video.seek = m.resumeAt
     end if
+end sub
+
+' On to the next pre-roll, or the title after the last one.
+sub skipPreroll()
+    i = m.video.contentIndex
+    if m.queue = invalid or i >= m.mainIndex then return
+    m.video.nextContentIndex = i + 1
+    m.video.control = "skipcontent"
 end sub
 
 ' Who made this pre-roll, in the corner chosen in the Studio.
@@ -754,6 +767,7 @@ sub closePlayer(failed as boolean)
     m.video.control = "stop"
     m.video.visible = false
     m.badge.visible = false
+    m.skip.visible = false
     hideCredit()
     stopSessions()
     m.queue = invalid
@@ -869,6 +883,16 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "back" then
             closePlayer(false)
             return true
+        end if
+        if m.queue <> invalid and m.video.contentIndex < m.mainIndex then
+            if key = "OK" or key = "right" or key = "fastforward" then
+                skipPreroll()
+                return true
+            end if
+            if key = "play" then
+                if m.video.state = "paused" then m.video.control = "resume" else m.video.control = "pause"
+                return true
+            end if
         end if
         return false
     end if

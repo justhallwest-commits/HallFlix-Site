@@ -828,3 +828,10 @@ a.stat { color: inherit; }
 .credit { position: absolute; z-index: 2; max-width: 60%; padding: 6px 11px; border-radius: 8px; background: rgba(0,0,0,0.58); color: #fff; font-size: 14px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; transition: opacity 0.4s; }
 .credit[hidden] { display: none; } .credit.gone { opacity: 0; } .credit.size-s { font-size: 12px; } .credit.size-l { font-size: 18px; }
 .credit.at-br, .credit.at-tr { right: 16px; text-align: right; } .credit.at-bl, .credit.at-tl { left: 16px; } .credit.at-br, .credit.at-bl { bottom: 78px; } .credit.at-tr, .credit.at-tl { top: 16px; }
+
+/* Pre-rolls: adding clips, ages and people */
+.up-with { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 12px 0 6px; align-items: end; } .up-with label { display: grid; gap: 4px; min-width: 0; } .up-with input, .up-with select { width: 100%; }
+.up-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px minmax(120px, auto); gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .up-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } .up-row progress { width: 100%; accent-color: var(--cyan); } .up-row.failed span { color: #ff8fa0; }
+.clip-aud { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; } .clip-aud label { display: flex; align-items: center; gap: 8px; } .clip-aud select { width: auto; max-width: 210px; }
+[data-updrop].over { border-color: var(--cyan); background: rgba(53, 208, 208, 0.1); }
+@media (max-width: 640px) { .up-row { grid-template-columns: 1fr; gap: 4px; } }

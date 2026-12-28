@@ -592,6 +592,107 @@ test('pre-roll credits: shown by the players, set on several clips, backed up, a
   await hf.api('PUT', `/api/studio/prerolls/clips/${spooky.id}`, { tags: ['halloween'], credit: '' });
 });
 
+test('pre-rolls for people: ages from parental controls, chosen people, rules for one person', async () => {
+  const made = await hf.api('POST', '/api/studio/profiles', { name: 'Clip kid', password: '4321' });
+  assert.ok(!made.error);
+  const pr = await hf.api('GET', '/api/studio/prerolls');
+  const spooky = pr.clips.find((c) => c.title === 'spooky bump'), ident = pr.clips.find((c) => c.title === 'hallflix ident');
+  const kid = pr.profiles.at(-1), other = pr.profiles[0];
+  assert.notEqual(kid.id, other.id);
+  const before = pr.settings, wasGuard = (await hf.api('GET', '/api/studio/guard')).rules;
+  await hf.api('PUT', '/api/studio/prerolls/settings', { ...before, enabled: true, tagMatch: false, max: 6, everyMinutes: 0, skipProfiles: [] });
+  const rule = await hf.api('POST', '/api/studio/prerolls/rules', { name: 'All for test', clips: { mode: 'all' }, match: { profiles: [] }, count: 6, position: -50, stop: true });
+  const plays = async (p) => (await hf.api('POST', '/api/studio/prerolls/test', { itemId: items['Night Drive'].id, profileId: p })).clips.map((c) => c.title).sort();
+  assert.ok((await plays(kid.id)).includes('spooky bump'));
+  // An age on the clip, and a limit that follows parental controls.
+  assert.equal((await hf.api('PUT', `/api/studio/prerolls/clips/${spooky.id}`, { age: 17 })).age, 17);
+  assert.ok((await plays(kid.id)).includes('spooky bump'), 'no limit yet');
+  await hf.api('PUT', '/api/studio/guard', { rules: [...wasGuard, { name: 'Kids', profiles: [kid.id], blockRatings: ['R', 'TV-MA', 'PG-13'] }] });
+  assert.equal((await hf.api('GET', '/api/studio/prerolls')).autoAges[kid.id], 10);
+  assert.ok(!(await plays(kid.id)).includes('spooky bump')); assert.ok((await plays(kid.id)).includes('hallflix ident'));
+  assert.ok((await plays(other.id)).includes('spooky bump'));
+  // Set by hand, the limit wins; clips with no age can be held back too.
+  await hf.api('PUT', '/api/studio/prerolls/settings', { profileAges: { [kid.id]: 'none' } });
+  assert.ok((await plays(kid.id)).includes('spooky bump'));
+  await hf.api('PUT', '/api/studio/prerolls/settings', { profileAges: { [kid.id]: 7 }, unratedClips: 'hide' });
+  assert.deepEqual(await plays(kid.id), []);
+  // Blocked tags hold back a clip with that tag, whatever its age.
+  await hf.api('PUT', '/api/studio/prerolls/settings', { profileAges: {}, unratedClips: 'show' });
+  await hf.api('PUT', '/api/studio/guard', { rules: [...wasGuard, { name: 'Kids', profiles: [kid.id], blockGenres: ['Halloween'] }] });
+  assert.ok(!(await plays(kid.id)).includes('spooky bump'));
+  await hf.api('PUT', '/api/studio/guard', { rules: wasGuard });
+  // Only for chosen people, and never for "nobody in particular".
+  await hf.api('POST', '/api/studio/prerolls/audience', { clips: [ident.id], people: [other.id] });
+  assert.ok(!(await plays(kid.id)).includes('hallflix ident')); assert.ok((await plays(other.id)).includes('hallflix ident')); assert.ok(!(await plays(null)).includes('hallflix ident'));
+  const saved = await hf.api('GET', '/api/studio/prerolls/backup');
+  assert.deepEqual(saved.audience['hallflix-ident.mp4'].people, [other.name]);
+  await hf.api('PUT', `/api/studio/prerolls/clips/${ident.id}`, { people: [] });
+  // Matching the title's rating.
+  await hf.api('PUT', '/api/studio/prerolls/settings', { ageTitle: true });
+  const rated = async (rating) => { await hf.api('POST', `/api/studio/meta/item/${items['Night Drive'].id}`, { values: { rating } }); return (await plays(other.id)).includes('spooky bump'); };
+  const was = (await hf.api('GET', `/api/studio/meta/item/${items['Night Drive'].id}`)).values.rating;
+  assert.equal(await rated('PG'), false); assert.equal(await rated('R'), true); await rated(was);
+  // A rule for one person.
+  await hf.api('POST', '/api/studio/prerolls/rules', { ...rule, match: { profiles: [kid.id] }, stop: true });
+  await hf.api('PUT', `/api/studio/prerolls/clips/${spooky.id}`, { age: null });
+  assert.ok((await plays(kid.id)).length); assert.ok(!(await hf.api('POST', '/api/studio/prerolls/test', { itemId: items['Night Drive'].id, profileId: other.id })).clips.some((c) => c.rule === 'All for test'));
+  await hf.api('DELETE', `/api/studio/prerolls/rules/${rule.id}`);
+  await hf.api('PUT', '/api/studio/prerolls/settings', before);
+  await hf.api('DELETE', `/api/studio/profiles/${kid.id}`);
+});
+
+test('pre-roll clips added from the Studio: pieces, converted to play anywhere, kept by a scan, deleted', async () => {
+  const { execFileSync } = await import('node:child_process'), os = await import('node:os');
+  const file = path.join(os.tmpdir(), `hf-up-${process.pid}.mkv`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=2560x1440:rate=24:duration=2', '-f', 'lavfi', '-i', 'sine=duration=2', '-c:v', 'mpeg4', '-c:a', 'ac3', file]);
+  const buf = fs.readFileSync(file), B = '/api/studio/prerolls/upload';
+  assert.equal((await hf.api('POST', B, { name: 'x.txt', size: 5 })).$status, 400);
+  const send = async (name, data, extra) => {
+    const { id } = await hf.api('POST', B, { name, size: data.length });
+    const half = Math.floor(data.length / 2), piece = (at, b) => hf.api('POST', `${B}/${id}/piece?at=${at}`, b, { headers: { 'Content-Type': 'application/octet-stream' } });
+    await piece(0, data.subarray(0, half));
+    assert.equal((await piece(0, data.subarray(0, half))).at, half, 'a repeated piece is fine');
+    assert.equal((await piece(5, data.subarray(0, 9))).$status, 409);
+    assert.equal((await hf.api('POST', `${B}/${id}/finish`, {})).$status, 409);
+    await piece(half, data.subarray(half));
+    await hf.api('POST', `${B}/${id}/finish`, extra);
+    for (;;) { const s = await hf.api('GET', `${B}/${id}`); if (s.state === 'done' || s.state === 'failed') return s; await new Promise((r) => setTimeout(r, 150)); }
+  };
+  assert.match((await send('junk.mp4', Buffer.from('this is not a video'), {})).error, /isn’t a video/);
+  const done = await send('../My New_Bump-trailer.mkv', buf, { tags: ['cartoon'], credit: 'Jane', age: 7 });
+  assert.equal(done.state, 'done', done.error);
+  const find = async () => (await hf.api('GET', '/api/studio/prerolls')).clips.find((c) => c.id === done.clip);
+  let c = await find();
+  assert.deepEqual([c.tags, c.credit, c.age, c.uploaded], [['cartoon'], 'Jane', 7, true]); assert.match(c.title, /My New Bump/);
+  const { q1 } = await import('../src/db.js');
+  const row = await q1('select path, streams from items where id=$1', [c.id]);
+  assert.deepEqual(row.streams.map((s) => s.codec), ['h264', 'aac']); assert.equal(row.streams[0].height, 1080);
+  await hf.api('POST', '/api/studio/scan', {}); await hf.scan.idle();
+  c = await find(); assert.ok(c && c.credit === 'Jane', 'a scan keeps it');
+  assert.equal((await hf.api('DELETE', `/api/studio/prerolls/clips/${(await hf.api('GET', '/api/studio/prerolls')).clips.find((x) => !x.uploaded).id}`)).$status, 400);
+  await hf.api('DELETE', `/api/studio/prerolls/clips/${c.id}`);
+  assert.equal(await find(), undefined); assert.ok(!fs.existsSync(row.path)); fs.rmSync(file);
+});
+
+test('pre-roll tags on a title: shown, picked, inherited by episodes, undone, admins only', async () => {
+  const id = items['Night Drive'].id, T = (x) => `/api/studio/prerolls/title/${x}`;
+  const keep = (await hf.api('GET', `/api/studio/meta/item/${id}`)).values.tags;
+  await hf.api('POST', `/api/studio/meta/item/${id}`, { values: { tags: ['Road movie'] } });
+  let t = await hf.api('GET', T(id));
+  assert.deepEqual(t.tags, []); assert.ok(t.groups.some((g) => g.tag === 'halloween' && g.clips[0].title === 'spooky bump'));
+  const ident = t.untagged.find((c) => c.title === 'hallflix ident');
+  t = await hf.api('PUT', T(id), { tags: ['halloween', 'not a pre-roll'], clips: ident ? [ident.id] : [] });
+  assert.ok(t.tags.includes('halloween')); if (ident) assert.ok(t.tags.includes('hallflix ident'));
+  const now = (await hf.api('GET', `/api/studio/meta/item/${id}`)).values.tags;
+  assert.equal(now[0], 'Road movie'); assert.ok(!now.includes('not a pre-roll'));
+  assert.ok((await hf.api('GET', '/api/studio/prerolls/title-tags')).tags[id].includes('halloween'));
+  await hf.api('POST', `/api/studio/meta/history/${t.saved}/undo`);
+  assert.deepEqual((await hf.api('GET', T(id))).tags, []);
+  assert.equal((await hf.api('PUT', T(id), { tags: [] })).saved, null, 'nothing to save');
+  if (ident) await hf.api('PUT', `/api/studio/prerolls/clips/${ident.id}`, { tags: [] });
+  await hf.api('POST', `/api/studio/meta/item/${id}`, { values: { tags: keep } });
+});
+
 test('pre-roll reach: tag groups list the titles they play before, and coverage', async () => {
   const pr = await hf.api('GET', '/api/studio/prerolls');
   const spooky = pr.clips.find((c) => c.tags.includes('halloween'));

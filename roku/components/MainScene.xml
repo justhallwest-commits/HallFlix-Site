@@ -58,6 +58,12 @@
             <Rectangle id="creditBox" color="0x000000A8" />
             <Label id="creditText" color="0xFFFFFFFF" font="font:SmallSystemFont" />
         </Group>
+        <!-- Skips the pre-roll that is playing. It holds the remote while one plays, so OK reaches onKeyEvent. -->
+        <Group id="skip" translation="[1646,860]" visible="false" focusable="true">
+            <Rectangle width="210" height="68" color="0xFFFFFFFF" />
+            <Rectangle translation="[3,3]" width="204" height="62" color="0x141127FF" />
+            <Label width="210" height="68" horizAlign="center" vertAlign="center" text="OK  Skip" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+        </Group>
         <Timer id="creditOff" duration="5" />
         <Timer id="ping" repeat="true" duration="30" />
         <!-- Checks in with the server for the phone remote and Play on TV (see onListen). -->

@@ -2,6 +2,7 @@
 // song, album, book or comic, without opening the Studio. Saves through the Studio's metadata editor, so changes are
 // kept through rescans and appear in its History, where they can be undone.
 import { $, $$, api, html, raw, state, toast, emit, on, isTV } from './core.js';
+import * as prerollTags from './prerolltags.js';
 
 export const canEdit = () => !!state.profile?.admin && !state.preview && !isTV();
 export const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg>';
@@ -56,7 +57,7 @@ export async function editDetails(id, onChange) {
       : f === 'premiered' ? html`<input id="ed-${f}" type="date" data-f="${f}" value="${v}">`
       : html`<input id="ed-${f}" type="text" data-f="${f}" value="${v}" autocomplete="off" ${raw(NUMBERS[f] || '')}>${f === 'rating' ? html`<div class="ed-sug" data-sug="rating" hidden></div>` : ''}`;
     return html`<div class="ed-f f-${f}"><div class="ed-l"><label for="ed-${f}">${name}</label>${locked.has(f) ? html`<button type="button" class="ed-lock on" data-unlock="${f}" aria-pressed="true" title="Your value is kept when HallFlix updates its information">Kept</button>` : ''}</div>${input}
-      ${f === 'tags' ? html`<small>Tags can also pick pre-rolls and parental controls.</small>` : f === 'tmdb_id' ? html`<small>Wrong match? Put the right number here, then use Refresh in Studio → Metadata.</small>` : ''}</div>`;
+      ${f === 'tags' ? html`<small>Tags can also pick pre-rolls and parental controls.</small>${['movie', 'show', 'episode'].includes(kind) ? html`<div class="ed-pre" hidden><b>Pre-rolls</b><div data-pre></div></div>` : ''}` : f === 'tmdb_id' ? html`<small>Wrong match? Put the right number here, then use Refresh in Studio → Metadata.</small>` : ''}</div>`;
   };
   box.innerHTML = String(html`<form class="panel" role="dialog" aria-modal="true" aria-labelledby="ed-h" novalidate>
     <h2 id="ed-h">Edit ${NAMES[kind] || 'details'}<small>${[d.series, was.title, d.library].filter(Boolean).join(' · ')}</small></h2>
@@ -84,9 +85,16 @@ export async function editDetails(id, onChange) {
     }
     paint(f);
   };
-  const paint = (f) => { $(`[data-list="${f}"] .ed-vals`, box).innerHTML = String(chips(f)); };
+  const paint = (f) => { $(`[data-list="${f}"] .ed-vals`, box).innerHTML = String(chips(f)); if (f === 'tags') paintPre(); };
+  // The pre-roll tags as switches: on puts the tag on this title, off takes it away.
+  const paintPre = () => {
+    const el = $('[data-pre]', box); if (!el || !W.pre?.length) return;
+    const have = new Set(lists.tags.map((t) => t.toLowerCase()));
+    el.parentElement.hidden = false;
+    el.innerHTML = String(html`${W.pre.map((t) => html`<button type="button" class="pr-tag ${have.has(t) ? 'on' : ''}" data-pretag="${t}" aria-pressed="${have.has(t)}">${t}</button>`)}`);
+  };
   let W = {};
-  loadWords().then((w) => { W = { genres: w.genres || [], tags: [...new Set([...(w.tags || []), ...(w.prerollTags || []).map((t) => t?.tag ?? t?.name ?? t).filter((t) => typeof t === 'string')])], studios: w.studios || [], rating: w.ratings || [] }; });
+  loadWords().then((w) => { W = { genres: w.genres || [], tags: [...new Set([...(w.tags || []), ...(w.prerollTags || []).map((t) => t?.tag ?? t?.name ?? t).filter((t) => typeof t === 'string')])], studios: w.studios || [], rating: w.ratings || [], pre: w.prerollTags || [] }; paintPre(); });
   const suggest = (f, text) => {
     const s = $(`[data-sug="${f}"]`, box); if (!s) return;
     const t = text.trim().toLowerCase(), have = new Set((lists[f] || []).map((x) => x.toLowerCase()));
@@ -133,6 +141,8 @@ export async function editDetails(id, onChange) {
       if (LISTS.has(f)) { add(f, pick.dataset.v); i.value = ''; i.focus(); suggest(f, ''); } else { i.value = pick.dataset.v; hideSug(); }
       return;
     }
+    const pre = q('[data-pretag]');
+    if (pre) { const t = pre.dataset.pretag, i = lists.tags.findIndex((x) => x.toLowerCase() === t); if (i < 0) lists.tags.push(t); else lists.tags.splice(i, 1); paint('tags'); $(`[data-pretag="${CSS.escape(t)}"]`, box)?.focus(); return; }
     const u = q('[data-unlock]');
     if (u) {
       const f = u.dataset.unlock, off = !unlock.has(f); off ? unlock.add(f) : unlock.delete(f);
@@ -162,7 +172,7 @@ export async function editDetails(id, onChange) {
 }
 
 /** "Saved", with Undo for a few seconds. */
-function saved(historyId, after) {
+export function saved(historyId, after) {
   if (!historyId) { toast('Saved', 1600); return; }
   const el = document.createElement('div');
   el.className = 'toast ed-toast'; el.setAttribute('role', 'status');
@@ -200,4 +210,5 @@ export function initEdit() {
   // Esc closes an open Edit or Remove menu before it closes the title.
   document.addEventListener('keydown', (e) => { const m = e.key === 'Escape' && $('#overlay .mmenu'); if (m) { e.stopPropagation(); e.preventDefault(); const b = $('.btn', m.parentElement); m.remove(); b?.focus(); } }, true);
   on('edited', patch);
+  prerollTags.init();
 }
