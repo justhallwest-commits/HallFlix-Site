@@ -119,6 +119,19 @@ export const MIGRATIONS = [
   // 13: the welcome ident is due once after each sign-in (any way of signing in), reported by /api/boot and then cleared.
   `alter table sessions add column welcome boolean not null default false;
    alter table sessions alter column welcome set default true;`,
+  // 14: approvals. New movies, shows, seasons, episodes, albums and songs wait for an admin (Studio → Approvals) unless
+  // approval is switched off; a trigger approves them on the way in. Other kinds (books, comics, pre-rolls) are never gated.
+  // Everything already in the library counts as approved, so nothing vanishes.
+  `alter table items add column approved boolean not null default false;
+   update items set approved = true;
+   create function items_approval_default() returns trigger language plpgsql as $$
+   begin
+     if new.kind not in ('movie', 'show', 'season', 'episode', 'album', 'track') then new.approved := true;
+     elsif exists (select 1 from settings where key = 'approvals' and value->>'required' = 'false') then new.approved := true; end if;
+     return new;
+   end $$;
+   create trigger items_approval_default before insert on items for each row execute function items_approval_default();
+   create index items_unapproved on items (approved) where approved = false;`,
 ];
 
 export async function migrate({ retries = 30 } = {}) {

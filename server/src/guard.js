@@ -4,6 +4,7 @@
 import { q, q1, getSetting, setSetting } from './db.js';
 import { HttpError, readJson } from './http.js';
 import * as access from './access.js';
+import * as approvals from './approvals.js';
 
 const VIDEO = new Set(['movie', 'show', 'season', 'episode']);
 let version = 0; // bumped whenever titles or rules change
@@ -54,22 +55,48 @@ async function facts() {
 
 export const activeFor = (list, profile) => list.filter((r) => r.enabled !== false && (r.profiles || []).map(Number).includes(profile.id));
 
-/** Map of hidden item id -> reason for this profile, or null when nothing is hidden from it. Covers parental-control
- *  rule sets and libraries turned off for the profile in Menu access (`acc`, from access.forProfile). */
+// Titles an admin hasn't approved yet (Studio → Approvals). Hidden from everyone except admins. A title's children
+// wait with it: an episode waits for its show, a track for its album.
+const EMPTY = new Map();
+let pendingHit = null; // { key, map }
+export async function pending() {
+  if (!(await approvals.required())) return EMPTY;
+  // A new title from a scan must hide at once, so the cache is keyed on what is waiting right now (a cheap count and newest id).
+  const now = await q1(`select count(*)::int as n, coalesce(max(id), 0)::bigint as m from items where approved = false and kind = any($1::text[])`, [approvals.GATED]);
+  const key = `${version}:${now.n}:${now.m}`;
+  if (pendingHit && pendingHit.key === key) return pendingHit.map;
+  let map = EMPTY;
+  if (now.n) {
+    const rows = await q(`select i.id from items i left join items s on s.id = i.show_id left join items p on p.id = i.parent_id
+      where i.kind = any($1::text[]) and (
+        not i.approved
+        or (s.kind = any($2::text[]) and not s.approved)
+        or (p.kind = any($2::text[]) and not p.approved))`, [approvals.GATED, ['show', 'album', 'season']]);
+    map = new Map(rows.map((r) => [+r.id, 'Waiting for an admin to approve it']));
+  }
+  pendingHit = { key, map };
+  return map;
+}
+
+/** Map of hidden item id -> reason for this profile, or null when nothing is hidden from it. Covers titles waiting for
+ *  approval, parental-control rule sets and libraries turned off for the profile in Menu access (`acc`, from access.forProfile).
+ *  Admins are never hidden from anything. */
 export async function hiddenFor(profile, acc = null) {
   if (!profile) return null;
+  const waiting = profile.is_admin || profile.admin ? EMPTY : await pending();
   const mine = activeFor(await rules(), profile);
   const libs = acc?.libraries || [];
-  if (!mine.length && !libs.length) return null;
-  const base = mine.length ? await evaluate(mine) : new Map();
-  if (!libs.length) return base;
-  const key = `${mine.map((r) => r.name).join('|')}#${[...libs].sort().join(',')}`;
+  if (!mine.length && !libs.length && !waiting.size) return null;
+  const base = mine.length ? await evaluate(mine) : EMPTY;
+  const key = `${mine.map((r) => r.name).join('|')}#${[...libs].sort().join(',')}#${waiting.size ? 'w' : ''}`;
   const hit = merged.get(key);
-  if (hit && hit.version === version && hit.base === base && Date.now() - hit.at < 5 * 60e3) return hit.hidden;
+  if (hit && hit.version === version && hit.base === base && hit.waiting === waiting && Date.now() - hit.at < 5 * 60e3) return hit.hidden;
+  // A parental-control reason says more than "waiting", so it is kept when both apply.
   const hidden = new Map(base);
-  for (const id of await access.itemsIn(libs)) if (!hidden.has(id)) hidden.set(id, 'Library turned off for this profile');
+  for (const [id, why] of waiting) if (!hidden.has(id)) hidden.set(id, why);
+  if (libs.length) for (const id of await access.itemsIn(libs)) if (!hidden.has(id)) hidden.set(id, 'Library turned off for this profile');
   if (merged.size > 30) merged.clear();
-  merged.set(key, { version, base, at: Date.now(), hidden });
+  merged.set(key, { version, base, waiting, at: Date.now(), hidden });
   return hidden;
 }
 const merged = new Map();

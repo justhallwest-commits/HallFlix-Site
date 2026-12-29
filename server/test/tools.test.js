@@ -18,6 +18,7 @@ before(async () => {
   ({ pickPrerolls, inSchedule } = await import('../src/prerolls.js'));
   ({ shareLink } = await import('../src/art.js'));
   await hf.api('POST', '/api/setup', { name: 'Jus', password: 'reel-2026', tmdbKey: 'test-key' });
+  await hf.api('PUT', '/api/studio/approvals/required', { required: true }); // new titles wait for the admin, as in real use
   for (const [name, kind] of [['Movies', 'movies'], ['Shows', 'shows'], ['Prerolls', 'prerolls']]) { lib[kind] = await hf.api('POST', '/api/studio/libraries', { name, kind, path: path.join(media, name) }); if (!lib[kind].id) throw new Error(JSON.stringify(lib[kind])); }
   await hf.scan.idle();
   for (const m of (await hf.api('GET', `/api/library/${lib.movies.id}`)).items) it[m.title] = m;
@@ -97,6 +98,26 @@ test('pre-roll engine: schedules, shuffle deck, matching by genre and replacing 
   assert.equal(shareLink('https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view?usp=sharing'), 'https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMn');
   assert.equal(shareLink('https://www.dropbox.com/s/xyz/pic.jpg?dl=0'), 'https://www.dropbox.com/s/xyz/pic.jpg?raw=1');
   assert.equal(shareLink('https://imgur.com/AbC123x'), 'https://i.imgur.com/AbC123x.jpg');
+});
+
+test('approvals: new titles stay hidden from members until an admin approves them', async () => {
+  // Scanned titles wait: members see none of them, and the admin's queue lists them.
+  await as(kidCookie, async () => {
+    assert.equal((await hf.api('GET', `/api/library/${lib.movies.id}`)).total, 0, 'waiting movies are not listed');
+    assert.equal((await hf.api('GET', `/api/items/${it['Night Drive'].id}`)).$status, 404, 'waiting movie cannot be opened');
+  });
+  const queue = await hf.api('GET', '/api/studio/approvals');
+  assert.equal(queue.required, true);
+  assert.ok(queue.pending.some((p) => p.id === it['Night Drive'].id), 'queued for the admin');
+  // Approving one title releases only that title
+  assert.equal((await hf.api('POST', '/api/studio/approvals/approve', { ids: [it['Night Drive'].id] })).approved, 1);
+  await as(kidCookie, async () => {
+    assert.equal((await hf.api('GET', `/api/items/${it['Night Drive'].id}`)).title, 'Night Drive');
+    assert.equal((await hf.api('GET', `/api/library/${lib.movies.id}`)).total, 1, 'only the approved movie is listed');
+  });
+  // The rest of the queue, all at once
+  await hf.api('POST', '/api/studio/approvals/approve', { all: true });
+  assert.equal((await hf.api('GET', '/api/studio/approvals')).total, 0, 'queue is empty');
 });
 
 test('Content Guard hides titles everywhere for chosen profiles, and episodes follow their show', async () => {

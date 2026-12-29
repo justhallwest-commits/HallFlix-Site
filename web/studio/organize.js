@@ -8,7 +8,7 @@ import { sweep } from './pagecare.js';
 // An entry with { kids } is a family of related pages: it opens the first one, and lists them all while one is open.
 export const NAV = [
   ['', [['overview', 'Dashboard'], ['pictures', 'Pictures and videos'], ['apps', 'Get the apps']]],
-  ['Library', [['libraries', 'Libraries'],
+  ['Library', [['libraries', 'Libraries'], ['approvals', 'Approvals'],
     ['metadata', 'Titles and artwork', { kids: [['metadata', 'Metadata'], ['artwork', 'Artwork'], ['collections', 'Collections']] }],
     ['prerolls', 'Pre-rolls and idents', { kids: [['prerolls', 'Pre-rolls'], ['look', 'Idents', { card: 'Ident before a feature' }]] }],
     ['ratings', 'Online extras', { kids: [['ratings', 'Ratings'], ['subtitles', 'Subtitles'], ['lyrics', 'Lyrics']] }]]],
@@ -28,6 +28,7 @@ export function placeOf(id) {
 
 // Words people may search for that the pages don't use.
 const KEYWORDS = {
+  approvals: 'approve approved review hold waiting pending new titles hidden publish release gate scan',
   profiles: 'users people accounts avatar picture pin password admin who is watching',
   guard: 'parental kids children block hide rating restrict access hours schedule bedtime time limit curfew',
   devices: 'sign out signed in phones tvs sessions',
