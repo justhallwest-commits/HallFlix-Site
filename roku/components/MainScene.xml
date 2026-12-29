@@ -46,6 +46,16 @@
             <LabelList id="profileList" translation="[660,450]" itemSize="[600,72]" numRows="6" textHorizAlign="center" color="0xD8D4F0FF" focusedColor="0x0A0814FF" focusBitmapBlendColor="0x35D0D0FF" />
         </Group>
 
+        <!-- Your profile, top right. Up from the top row (or *) reaches it, and its options unfold underneath. -->
+        <Group id="account" focusable="true" translation="[1424,40]" visible="false">
+            <Rectangle id="acctBox" width="400" height="64" color="0x1D1933FF" />
+            <Label id="acctName" translation="[24,0]" width="352" height="64" vertAlign="center" color="0xF4F2FFFF" font="font:SmallBoldSystemFont" />
+            <Group id="acctOpen" translation="[0,72]" visible="false">
+                <Rectangle width="400" height="232" color="0x141127FF" />
+                <LabelList id="acctList" translation="[12,12]" itemSize="[376,64]" itemSpacing="[0,8]" numRows="3" color="0xD8D4F0FF" focusedColor="0x0A0814FF" focusBitmapBlendColor="0x35D0D0FF" />
+            </Group>
+        </Group>
+
         <Label id="status" translation="[360,460]" width="1200" wrap="true" horizAlign="center" color="0xA8A3C7FF" font="font:MediumSystemFont" visible="false" />
         <BusySpinner id="spinner" translation="[912,600]" visible="false" />
 

@@ -40,6 +40,12 @@ sub init()
     m.profiles = m.top.findNode("profiles")
     m.profileList = m.top.findNode("profileList")
     m.profileList.observeField("itemSelected", "onProfileSelect")
+    m.account = m.top.findNode("account")
+    m.acctBox = m.top.findNode("acctBox")
+    m.acctName = m.top.findNode("acctName")
+    m.acctOpen = m.top.findNode("acctOpen")
+    m.acctList = m.top.findNode("acctList")
+    m.acctList.observeField("itemSelected", "onMenu")
 
     m.video = m.top.findNode("video")
     m.video.observeField("state", "onVideoState")
@@ -143,6 +149,8 @@ sub show(name as string)
     m.library.visible = name = "library"
     m.details.visible = name = "details"
     m.profiles.visible = name = "profiles"
+    m.acctOpen.visible = false
+    m.account.visible = (name = "home" or name = "library") and m.profile <> invalid
     m.status.visible = false
     m.spinner.visible = false
     m.logo.visible = name <> "player"
@@ -162,6 +170,7 @@ sub busy(text = "" as string)
     m.library.visible = false
     m.details.visible = false
     m.profiles.visible = false
+    m.account.visible = false
     m.status.text = text
     m.status.visible = text <> ""
     m.spinner.visible = true
@@ -223,6 +232,7 @@ sub onBoot(r as object)
     end if
     if d.profile <> invalid then
         m.profile = d.profile
+        m.acctName.text = d.profile.name
         m.back = []
         loadHome()
     else if d.profiles <> invalid and d.profiles.Count() > 0 then
@@ -249,7 +259,7 @@ sub applyLook(look as dynamic)
         m.bg.color = color(t.colors.bg, "0x0A0814FF")
         m.top.findNode("dim").color = color(t.colors.bg, "0x0A0814FF")
         m.accent = color(t.colors.accent, "0x35D0D0FF")
-        for each n in [m.rows, m.grid, m.seasons, m.episodes, m.profileList]
+        for each n in [m.rows, m.grid, m.seasons, m.episodes, m.profileList, m.acctList]
             n.focusBitmapBlendColor = m.accent
         end for
         m.top.findNode("hMeta").color = m.accent
@@ -862,17 +872,40 @@ sub remoteCommand(c as object)
 end sub
 
 ' ---------- menu ----------
+' ---------- the profile menu ----------
+' It unfolds under your name, top right. Up from the top row reaches the name; the * button opens it from anywhere.
 sub menu()
-    d = CreateObject("roSGNode", "Dialog")
-    d.title = "HallFlix"
-    d.buttons = ["Switch profile", "Change server address", "Close"]
-    d.observeField("buttonSelected", "onMenu")
-    m.top.dialog = d
+    c = CreateObject("roSGNode", "ContentNode")
+    for each t in ["Switch profile", "Change server address", "Close"]
+        n = c.createChild("ContentNode")
+        n.title = t
+    end for
+    m.acctList.content = c
+    m.account.visible = true
+    m.acctOpen.visible = true
+    m.acctBox.color = "0x141127FF"
+    m.acctName.color = "0xF4F2FFFF"
+    m.acctList.jumpToItem = 0
+    m.acctList.setFocus(true)
 end sub
 
-sub onMenu(msg as object)
-    i = msg.getData()
-    closeDialog()
+' The name itself, highlighted: OK opens the menu, down goes back to the titles.
+sub focusAccount()
+    m.acctBox.color = m.accent
+    m.acctName.color = "0x0A0814FF"
+    m.account.setFocus(true)
+end sub
+
+sub closeMenu()
+    m.acctOpen.visible = false
+    m.acctBox.color = "0x1D1933FF"
+    m.acctName.color = "0xF4F2FFFF"
+    show(m.screen)
+end sub
+
+sub onMenu()
+    i = m.acctList.itemSelected
+    closeMenu()
     if i = 0 then signOut()
     if i = 1 then askServer()
 end sub
@@ -897,7 +930,29 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return false
     end if
     if key = "options" then
-        if m.screen = "problem" then askServer() else menu()
+        if m.screen = "problem" then
+            askServer()
+        else if m.acctOpen.visible then
+            closeMenu()
+        else if m.screen = "home" or m.screen = "library" or m.screen = "details" then
+            menu()
+        end if
+        return true
+    end if
+    if m.acctOpen.visible then
+        if key = "back" or key = "left" then closeMenu()
+        return true
+    end if
+    if m.account.hasFocus() then
+        if key = "OK" or key = "right" then
+            menu()
+        else if key = "down" or key = "back" or key = "left" then
+            closeMenu()
+        end if
+        return true
+    end if
+    if key = "up" and m.account.visible then
+        focusAccount()
         return true
     end if
     if m.screen = "problem" and key = "OK" then

@@ -69,7 +69,7 @@ body.tex-grain::after { opacity: 0.11; background-image: url("data:image/svg+xml
 .menu { position: absolute; right: var(--pad); top: calc(100% - 2px); min-width: 200px; background: var(--surface); border: 1px solid rgba(var(--text-rgb), 0.1); border-radius: 12px; padding: 6px; box-shadow: 0 18px 50px rgba(0,0,0,0.5); }
 .menu a, .menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; background: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
 .menu a:hover, .menu button:hover, .menu a:focus-visible, .menu button:focus-visible { background: rgba(var(--accent-rgb), 0.16); }
-.menu .who { padding: 8px 12px 10px; color: var(--muted); font-size: 12px; border-bottom: 1px solid rgba(var(--text-rgb), 0.08); margin-bottom: 4px; }
+.menu .who { display: block; text-align: left; padding: 8px 12px 10px; color: var(--muted); font-size: 12px; border-bottom: 1px solid rgba(var(--text-rgb), 0.08); margin-bottom: 4px; }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 22px; border-radius: calc(var(--radius) * 0.8 + 2px); border: 1px solid rgba(var(--text-rgb), 0.22); background: rgba(var(--text-rgb), 0.12); backdrop-filter: blur(8px); font-weight: 600; font-size: 15px; cursor: pointer; transition: transform 0.15s, background 0.2s, box-shadow 0.2s; }
@@ -1937,7 +1937,14 @@ body.tv.rail-open .nav .search input { width: 100%; opacity: 1; padding: 6px 0; 
 body.tv .nav .search input::placeholder { color: currentColor; opacity: 0.7; }
 body.tv .nav .search .mic { display: none; }
 body.tv.rail-open .nav .search .mic { display: grid; color: inherit; }
-body.tv .nav .menu { position: fixed; left: calc(var(--rail-open) + 8px); top: auto; bottom: 4.5vh; right: auto; }
+/* The profile menu unfolds in the sidebar under your picture; the pages step aside until it closes. */
+body.tv .nav.acct { width: 290px; background: rgb(var(--bg-rgb)); }
+body.tv.rail-open .nav.acct { width: 290px; background: rgb(var(--bg-rgb)); }
+body.tv .nav.acct > :not(.avatar, .menu) { display: none !important; }
+body.tv .nav.acct .avatar { order: 0; margin-top: 0; }
+body.tv .nav .menu { order: 1; position: static; min-width: 0; margin-top: 8px; padding: 0 0 8px; background: none !important; border: 0 !important; box-shadow: none; clip-path: none; }
+body.tv .nav .menu .who { padding: 2px 12px 8px; font-size: 14px; }
+body.tv .nav .menu :is(a, button) { display: flex; align-items: center; min-height: min(40px, 6.6vh); padding: 4px 12px; font-size: 17px; font-weight: 600; color: var(--text); white-space: nowrap; }
 /* The page dims a little while the sidebar is open, as in the big TV apps. */
 body.tv #view { transition: opacity 0.18s, filter 0.18s; }
 body.tv.rail-open #view { opacity: 0.55; }
@@ -2064,6 +2071,7 @@ body.tv .cast a:focus img, body.tv .cast a:focus .ph { box-shadow: 0 0 0 4px var
 body.tv .nav .links a:focus, body.tv .nav .navbtn:focus, body.tv .nav .search:focus-within { background: var(--tv-focus) !important; color: var(--tv-focus-ink) !important; }
 body.tv .nav .links a:focus .ico, body.tv .nav .navbtn:focus svg { color: var(--tv-focus-ink) !important; }
 body.tv .nav .avatar:focus { outline-color: var(--tv-focus) !important; }
+body.tv .nav .menu :is(a, button):focus { outline: 0 !important; background: var(--tv-focus) !important; color: var(--tv-focus-ink) !important; }
 
 /* Where you are: the focused row's heading is bright, the others step back */
 body.tv .row > h2 { opacity: 0.6; transition: opacity 0.12s; }
@@ -2912,3 +2920,5 @@ body.tv .tv-menu { max-height: 94vh; overflow-y: auto; scrollbar-width: none; pa
 .ed-pics { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 18px; } .ed-pics figure { margin: 0; } .ed-pics .im { display: block; height: 84px; min-width: 56px; border-radius: 7px; background: rgba(var(--text-rgb), 0.08); overflow: hidden; } .ed-pics img { height: 100%; width: auto; display: block; } .ed-pics figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-top: 5px; }
 .unlinked .btn { color: var(--text); }
 .ed-lock.on { font-weight: 600; }
+body.tv .pf-edit summary:focus, body.tv .av-modal :is(button, input):focus, body.tv .pf-edit :is(.linkbtn, a):focus { outline: 3px solid var(--tv-focus); outline-offset: 3px; border-radius: 6px; }
+body.tv .pf-pic span { opacity: 1; }
