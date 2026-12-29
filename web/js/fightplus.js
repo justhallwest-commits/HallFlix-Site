@@ -145,7 +145,7 @@ export async function changeCharacter() {
       <span class="fz-cc-face" style="${p.avatar ? '' : avatarStyle(p)}">${p.avatar ? html`<img src="${p.avatar}" alt="">` : p.name[0].toUpperCase()}</span><b>${p.name}</b>${p.me ? html`<small>P1 · Now playing</small>` : ''}</button>`)}</div>
     <button class="btn" data-cc-x>Back</button></div>`);
   document.body.append(el);
-  const close = () => { el.remove(); removeEventListener('keydown', esc, true); };
+  const close = () => { el.remove(); removeEventListener('keydown', esc, true); document.querySelector('.nav [data-menu]')?.focus({ preventScroll: true }); };
   const esc = (e) => { if (['Escape', 'Backspace', 'BrowserBack', 'GoBack'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); close(); } };
   addEventListener('keydown', esc, true);
   el.onclick = (e) => {

@@ -36,7 +36,7 @@ export async function editProfile() {
       <div class="actions"><button class="btn primary" data-save>Save</button><button class="btn" data-close>Close</button></div></div>`);
     $('[data-name]', wrap).addEventListener('input', (e) => { v.name = e.target.value; });
   };
-  const close = () => { wrap.remove(); removeEventListener('keydown', onKey, true); };
+  const close = () => { wrap.remove(); removeEventListener('keydown', onKey, true); $('.nav [data-menu]')?.focus({ preventScroll: true }); };
   const onKey = (e) => { if (e.key === 'Escape' && !$('.av-modal')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
   addEventListener('keydown', onKey, true);
   draw();

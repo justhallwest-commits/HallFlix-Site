@@ -11,12 +11,13 @@ import { restore } from './lean.js';
 import * as tvshow from './tvshow.js';
 import * as music from './music.js';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex="0"]';
 const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const tv = () => document.body.classList.contains('tv');
 
 function scope() {
-  const top = document.querySelector('dialog.ga-dialog[open], .confirm, .surprise, .welcome, .menu:not([hidden]), #nowplaying:not([hidden]), #reader:not([hidden])'); // layers above everything else
+  // On a TV the profile menu opens inside the sidebar, under your picture, so it is part of the sidebar and not a layer of its own.
+  const top = document.querySelector('.av-modal, .fz-cc') || document.querySelector('dialog.ga-dialog[open], .confirm, .surprise, .welcome, .menu:not([hidden]):not(.in-rail), #nowplaying:not([hidden]), #reader:not([hidden])'); // layers above everything else
   if (top) return top;
   const player = document.getElementById('player');
   if (player && !player.hidden) return player;
@@ -63,7 +64,7 @@ function candidates(root) {
   const bar = !tv() && (root.id === 'app' || root.id === 'overlay') ? [...document.querySelectorAll(`#nowbar:not([hidden]) :is(${FOCUSABLE})`)] : [];
   const out = [];
   for (const el of [...root.querySelectorAll(FOCUSABLE), ...bar]) {
-    if (el.tabIndex < 0 || el.closest('.cap-hide, [hidden], [inert]')) continue;
+    if (el.tabIndex < 0 || el.closest('.cap-hide, [hidden], [inert], details:not([open]) > :not(summary)')) continue; // what is folded away can't take focus
     const r = el.getBoundingClientRect();
     if (shown(r)) out.push([el, r]);
   }
@@ -312,7 +313,7 @@ export function initNav() {
     const el = e.target;
     const row = rowOf(el);
     if (row) rowMemory.set(row, el.closest('.scroller > *')?.matches(FOCUSABLE) ? el.closest('.scroller > *') : el);
-    if (!inRail(el) && document.body.classList.contains('tv')) document.body.classList.remove('rail-open');
+    if (!inRail(el) && document.body.classList.contains('tv')) { document.body.classList.remove('rail-open'); document.querySelector('.nav .menu.in-rail')?.remove(); }
     if (inRail(el)) document.body.classList.add('rail-open');
   });
   addEventListener('focusout', (e) => { if (inRail(e.target) && !inRail(e.relatedTarget)) document.body.classList.remove('rail-open'); });
@@ -327,11 +328,12 @@ export function initNav() {
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (!tv()) return;
+      // Once a key is pressed the sidebar is where you chose to be: a page still drawing never pulls you out of it.
       // A page that draws in stages: until a key is pressed (for a moment), keep focus on something you can see.
       const fresh = arrived && !touched && performance.now() - arrivedAt < 2000;
       const cur = document.activeElement, r = cur?.getBoundingClientRect?.();
       const offScreen = !r || r.bottom < 0 || r.top > innerHeight;
-      const force = (arrived && inRail(cur)) || (fresh && offScreen && !pageMemory.has(location.hash));
+      const force = (arrived && !touched && inRail(cur)) || (fresh && offScreen && !pageMemory.has(location.hash));
       if (focusPage(force) && !fresh) arrived = false;
     }, 160);
   };

@@ -386,21 +386,28 @@ async function onClick(e) {
     toast(effectsOff() ? 'Seasonal effects off on this device' : 'Seasonal effects on'); return;
   }
   if (act === 'previews') { more.setPreviews(!more.previewsOn()); $('.menu')?.remove(); toast(more.previewsOn() ? 'Previews on' : 'Previews off'); }
-  if (act === 'sounds') { feel.setSounds(!feel.soundsOn()); $('.menu')?.remove(); toast(feel.soundsOn() ? 'Sounds on' : 'Sounds off'); }
+  if (act === 'sounds') { feel.setSounds(!feel.soundsOn()); { const b = $('.menu.in-rail [data-do=sounds]'); if (b) b.textContent = feel.soundsOn() ? 'Turn sounds off' : 'Turn sounds on'; else $('.menu')?.remove(); } toast(feel.soundsOn() ? 'Sounds on' : 'Sounds off'); }
   if (act === 'profile') { $('.menu')?.remove(); profileEdit.editProfile(); return; }
 
 }
 
 function toggleMenu() {
   if ($('.menu')) return $('.menu').remove();
-  const p = state.profile;
+  const p = state.profile, onTv = document.body.classList.contains('tv');
   $('.nav').insertAdjacentHTML('beforeend', String(html`<div class="menu"><div class="who">Signed in as <b>${p.name}</b></div>
     ${can('editProfile') ? html`<button data-do="profile">Edit profile</button>` : ''}<button data-do="switch">Switch profile</button>${p.admin ? html`<a href="/studio">Open the Studio</a><a href="/studio#profiles">Manage profiles</a>` : ''}
     ${can('me') ? html`<a href="#/me">My HallFlix</a>` : ''}${can('remote') ? html`<a href="#/remote">Remote for another screen</a>` : ''}${can('wrapped') ? html`<a href="#/wrapped">Your year in review</a>` : ''}
     ${themeNow()?.previews !== false && !document.body.classList.contains('tv') ? html`<button data-do="previews">${more.previewsOn() ? 'Turn previews off' : 'Turn previews on'}</button>` : ''}${themeNow()?.effect && themeNow().effect !== 'none' && !document.body.classList.contains('tv') ? html`<button data-do="fx">${effectsOff() ? 'Turn seasonal effects on' : 'Turn seasonal effects off'}</button>` : ''}${feel.soundsAvailable() ? html`<button data-do="sounds">${feel.soundsOn() ? 'Turn sounds off' : 'Turn sounds on'}</button>` : ''}
     ${canGetApps() && base?.home?.data?.apps !== false ? html`<button data-do="getapps">Get the app</button>` : ''}${canDownload() ? html`<button data-do="downloads">Downloads</button>` : ''}${window.HallFlixNative ? html`<button data-do="server">Change server</button>` : ''}${window.HallFlixNative?.checkUpdates ? html`<button data-do="updates">Check for updates</button>` : ''}${window.HallFlixNative?.setNativeTv && document.body.classList.contains('tv') && !window.HallFlixNative.nativeTvOn?.() ? html`<button data-do="nativetv">Use the fast TV screens</button>` : ''}<button data-do="signout">Sign out</button></div>`));
   if (fight.on('options')) { $('.menu').classList.add('fz-opt'); $('.menu .who').insertAdjacentHTML('beforebegin', '<div class="fz-opt-h">Options</div>'); }
-  $('.menu button').focus();
+  // On a TV it unfolds in the sidebar under your picture, in place of the pages, so the remote moves up and down it like the rest.
+  if (onTv) {
+    const nav = $('.nav'), m = $('.menu');
+    m.classList.add('in-rail'); nav.classList.add('acct'); nav.scrollTop = 0;
+    const off = new MutationObserver(() => { if (!m.isConnected) { nav.classList.remove('acct'); off.disconnect(); } });
+    off.observe(nav, { childList: true });
+  }
+  $('.menu :is(button, a)').focus({ preventScroll: onTv });
   for (const a of $$('.menu a')) a.addEventListener('click', () => $('.menu')?.remove());
 }
 
