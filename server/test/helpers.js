@@ -140,6 +140,8 @@ export async function boot(tmdbOpts) {
   cfg.transcoderUrl = `http://127.0.0.1:${tc.server.address().port}`;
   const { startServer } = await import('../src/server.js');
   const app = await startServer(port);
+  // Approval is off in the test rig, so the suite can test everything else as it used to. The approval tests switch it on.
+  await (await import('../src/db.js')).setSetting('approvals', { required: false });
   const base = `http://127.0.0.1:${app.server.address().port}`;
   const scan = await import('../src/scan.js');
   let cookie = '';
