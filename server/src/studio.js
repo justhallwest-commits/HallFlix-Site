@@ -98,7 +98,8 @@ export function routes(r) {
     if (!b.name?.trim() || !KINDS.includes(b.kind)) throw new HttpError(400, 'A library needs a name and a type');
     const dir = insideMedia(b.path);
     const pos = (await q1('select coalesce(max(position), 0) + 1 as p from libraries')).p;
-    const lib = await q1('insert into libraries (name, kind, path, position) values ($1,$2,$3,$4) returning *', [b.name.trim(), b.kind, dir, pos]);
+    const src = ['tmdb', 'anilist_first', 'anilist_only'].includes(b.metadata_source) ? b.metadata_source : 'tmdb';
+    const lib = await q1('insert into libraries (name, kind, path, position, metadata_source) values ($1,$2,$3,$4,$5) returning *', [b.name.trim(), b.kind, dir, pos, src]);
     scan.startScan(lib.id);
     return lib;
   }, admin);
@@ -109,7 +110,8 @@ export function routes(r) {
     const name = b.name?.trim() || lib.name, position = b.position ?? lib.position;
     const dir = b.path ? insideMedia(b.path) : lib.path;
     const lk = b.look !== undefined ? b.look : lib.look;
-    const out = await q1('update libraries set name=$1, path=$2, position=$3, look=$4::jsonb where id=$5 returning *', [name, dir, position, JSON.stringify(lk), lib.id]);
+    const src = ['tmdb', 'anilist_first', 'anilist_only'].includes(b.metadata_source) ? b.metadata_source : lib.metadata_source;
+    const out = await q1('update libraries set name=$1, path=$2, position=$3, look=$4::jsonb, metadata_source=$5 where id=$6 returning *', [name, dir, position, JSON.stringify(lk), src, lib.id]);
     if (dir !== lib.path) scan.startScan(lib.id);
     return out;
   }, admin);
@@ -161,7 +163,7 @@ export function routes(r) {
     presets: [...look.PRESETS, ...(await plugins.listPlugins()).filter((p) => p.enabled).flatMap((p) => p.themes)],
     seasons: await q('select * from seasons order by starts, id'),
     // Each library with a recent picture from it, for the Studio's mini tiles (where logos are dragged into place).
-    libraries: (await q(`select l.id, l.name, l.kind, l.look,
+    libraries: (await q(`select l.id, l.name, l.kind, l.look, l.metadata_source,
         (select i.backdrop from items i where i.library_id = l.id and i.backdrop is not null order by i.added_at desc, i.id desc limit 1) as art
       from libraries l where l.kind <> 'prerolls' order by l.position, l.id`)).map(({ art, ...l }) => ({ ...l, art: img(art, 'w780') })),
     active: (await look.currentLook()).season,

@@ -8,6 +8,7 @@ import * as tmdb from './tmdb.js';
 import { scanBooks, scanComics, scanMusic } from './shelf.js';
 import { reapplyEdits, withNames } from './meta.js';
 import * as guard from './guard.js';
+import * as anilist from './anilist.js';
 import { cfg } from './config.js';
 
 export const status = { running: false, library: null, phase: '', done: 0, total: 0, errors: [], finishedAt: null, skipped: [], skippedTotals: {} };
@@ -221,7 +222,8 @@ async function scanMovies(lib) {
       id = row.id;
       if (row.matched) return;
     }
-    if (hasKey) {
+    if (await anilist.autoLink(lib, id, parsed)) return;
+    if (hasKey && lib.metadata_source !== 'anilist_only') {
       const meta = await tmdb.lookup('movie', await q1('select title, year, tmdb_id, locked from items where id=$1', [id]), parsed);
       if (meta) await applyMeta(id, meta, { matched: true });
     }
@@ -308,7 +310,8 @@ async function scanShow(lib, showPath, dirName, existing, hasKey, seenShows, isH
       [lib.id, parsed.title, names.sortTitle(parsed.title), parsed.year, showPath, art.poster, art.backdrop, art.logo]);
   }
   let seasonsMeta = null;
-  if (hasKey && !show.matched) {
+  if (!show.matched && await anilist.autoLink(lib, show.id, parsed)) show.matched = true;
+  if (hasKey && !show.matched && lib.metadata_source !== 'anilist_only') {
     const meta = await tmdb.lookup('show', await q1('select title, year, tmdb_id, locked from items where id=$1', [show.id]), parsed);
     if (meta) { await applyMeta(show.id, meta, { matched: true }); show.tmdb_id = meta.tmdb_id; show.matched = true; seasonsMeta = meta.seasons; }
   }

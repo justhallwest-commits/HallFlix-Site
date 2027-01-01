@@ -60,3 +60,43 @@ test('AniList: admins search and fill empty fields; members and bad requests are
     await hf.close();
   }
 });
+
+test('AniList libraries: a new title links only when exactly one entry matches, and never to a second folder', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = (url, opts) => {
+    if (!String(url).startsWith(cfg.anilistBase)) return real(url, opts);
+    const body = JSON.parse(opts.body);
+    if (body.query.includes('Page(')) return Response.json({ data: { Page: { media: [media] } } });
+    return Response.json({ data: { Media: null } });
+  };
+  const hf = await boot();
+  const { cfg } = await import('../src/config.js');
+  const anilist = await import('../src/anilist.js');
+  try {
+    await hf.api('POST', '/api/setup', { name: 'Jus', password: 'reel-2026', tmdbKey: 'test-key' });
+    const dbm = await import('../src/db.js');
+    const lib = await dbm.q1(`insert into libraries (name, kind, path, metadata_source) values ('Anime','shows','/a','anilist_only') returning *`);
+    const tmdbLib = await dbm.q1(`insert into libraries (name, kind, path) values ('Other','shows','/b') returning *`);
+    const mk = async (l, title, p) => (await dbm.q1(`insert into items (library_id, kind, title, path) values ($1,'show',$2,$3) returning id`, [l.id, title, p])).id;
+    const a = await mk(lib, 'Death Note', '/a/dn');
+    const twin = await mk(lib, 'Death Note', '/a/dn-copy');
+    const other = await mk(lib, 'Bleach', '/a/bleach');
+
+    // a library on TMDb never asks AniList
+    assert.equal(await anilist.autoLink(tmdbLib, await mk(tmdbLib, 'Death Note', '/b/dn'), { title: 'Death Note' }), false);
+    // no matching title: stays unmatched
+    assert.equal(await anilist.autoLink(lib, other, { title: 'Bleach' }), false);
+    // the first folder links
+    assert.equal(await anilist.autoLink(lib, a, { title: 'Death Note' }), true);
+    const row = await dbm.q1('select anilist_id, tmdb_id, matched, extra from items where id=$1', [a]);
+    assert.equal(row.anilist_id, 1535);
+    assert.equal(row.matched, true);
+    assert.equal(row.extra.noLink, true);
+    // the second folder with the same AniList entry is not linked to it
+    assert.equal(await anilist.autoLink(lib, twin, { title: 'Death Note' }), false);
+    assert.equal((await dbm.q1('select anilist_id from items where id=$1', [twin])).anilist_id, null);
+  } finally {
+    globalThis.fetch = real;
+    await hf.close();
+  }
+});
