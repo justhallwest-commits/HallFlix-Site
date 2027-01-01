@@ -2922,3 +2922,6 @@ body.tv .tv-menu { max-height: 94vh; overflow-y: auto; scrollbar-width: none; pa
 .ed-lock.on { font-weight: 600; }
 body.tv .pf-edit summary:focus, body.tv .av-modal :is(button, input):focus, body.tv .pf-edit :is(.linkbtn, a):focus { outline: 3px solid var(--tv-focus); outline-offset: 3px; border-radius: 6px; }
 body.tv .pf-pic span { opacity: 1; }
+
+/* Admin only: the original file name under a title, so look-alike titles can be told apart. */
+.admin-file{display:block;font-style:normal;font-size:.7em;opacity:.75;word-break:break-all;margin-top:2px}

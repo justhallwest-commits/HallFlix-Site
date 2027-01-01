@@ -1,4 +1,5 @@
 // Browsing: home rows, libraries, title pages, search, watch progress and My List.
+import path from 'node:path';
 import { warmClips } from './clips.js';
 import { q, q1, getSetting } from './db.js';
 import { MOODS, collectionCards } from './extras.js';
@@ -315,14 +316,17 @@ export function routes(r) {
     if (hidden?.size) { args.push([...hidden.keys()]); where += ` and not (i.id = any($${args.length}::bigint[]))`; } // pages and counts stay right
     const total = (await q1(`select count(*)::int as n from items i where ${where.replace(/\$(\d+)/g, (_, n) => `$${n - 1}`)}`, args.slice(1))).n;
     const limit = Math.min(+query.limit || 60, kind === 'track' ? 500 : 200), offset = +query.offset || 0;
-    const items = await q(`select ${SEL}, ${COUNT}${extraSel}, al.title as album_title, al.poster as album_poster ${FROM} left join items al on al.id = i.parent_id and i.kind = 'track'
+    const items = await q(`select ${SEL}, ${COUNT}${extraSel}, al.title as album_title, al.poster as album_poster, i.path as file_path ${FROM} left join items al on al.id = i.parent_id and i.kind = 'track'
       where ${where} order by ${order}, i.id limit ${limit} offset ${offset}`, args);
     const genres = await q(`select g, count(*)::int as n from items i, unnest(i.genres) g where i.library_id=$1 and i.kind=$2 group by g having count(*) > 0 order by g`, [lib.id, kind === 'track' || kind === 'artist' ? 'album' : kind]);
     const publishers = kind === 'series' ? (await q(`select p, count(*)::int as n from items i, unnest(i.studios) p where i.library_id=$1 and i.kind='series' group by p order by n desc, p`, [lib.id])).map((x) => x.p) : undefined;
-    return {
+    const out = {
       library: lib, view, total, genres: kind === 'artist' ? [] : genres.map((g) => g.g), publishers, facets,
       items: items.map((x) => (x.kind === 'track' ? { ...card(x), album: x.album_title, albumId: x.parent_id, artistId: x.show_id || undefined, poster: img(x.album_poster, 'w342'), codec: x.extra?.codec, container: x.container } : card(x))),
     };
+    // The original file name is for admins only; members never receive it.
+    if (profile.is_admin) out.items.forEach((c, i) => { c.file = items[i].file_path ? path.basename(items[i].file_path) : null; });
+    return out;
   });
 
   r.get('/api/items/:id', async ({ profile, params }) => {

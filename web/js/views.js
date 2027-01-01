@@ -88,7 +88,9 @@ export function cardHtml(it, { wide = false, read = false } = {}) {
   const sub = ep ? `S${it.show.season} E${it.show.episode} · ${it.title}` : wide ? left || it.year || '' : [it.year, it.rating].filter(Boolean).join(' · ');
   // Titles under posters (HallFlix designs): the name and year sit below the picture, always, the way Plex and Apple TV do.
   const under = palace.isOn('posterTitles');
-  const label = html`<div class="label ${under ? 'under' : ''}">${title}<small>${sub}${ep && left ? ` · ${left}` : ''}</small></div>`;
+  // The original file name shows for admins only (the server sends it to admins alone); it helps tell look-alike titles apart.
+  const fileName = it.file && edit.canEdit() ? html`<em class="admin-file" title="Original file">${it.file}</em>` : '';
+  const label = html`<div class="label ${under ? 'under' : ''}">${title}<small>${sub}${ep && left ? ` · ${left}` : ''}</small>${fileName}</div>`;
   return html`<a class="card ${wide || ep ? 'wide' : ''} ${under ? 'titled' : ''}" href="#/${wide || ep ? 'watch' : 'title'}/${it.id}" data-id="${it.id}" title="${title}" data-kind="${it.kind}" data-started="${String(!!it.progress?.position)}">
     <span class="hf-edge" aria-hidden="true"></span><div class="art"><span class="fz-frame" aria-hidden="true"></span><div class="fallback" style="--hue:${Number(it.id) * 47 % 360}">${title}</div>
       ${art ? html`<img loading="lazy" decoding="async" src="${art}"${pic(art, 'wide')} alt="" onload="this.classList.add('in')" onerror="this.remove()">` : ''}
