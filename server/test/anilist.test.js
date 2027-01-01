@@ -92,6 +92,12 @@ test('AniList libraries: a new title links only when exactly one entry matches, 
     assert.equal(row.anilist_id, 1535);
     assert.equal(row.matched, true);
     assert.equal(row.extra.noLink, true);
+    // the Libraries page reads its data from the overview: the chosen source must come back there
+    const put = await hf.api('PUT', `/api/studio/libraries/${lib.id}`, { metadata_source: 'anilist_first' });
+    assert.equal(put.metadata_source, 'anilist_first');
+    const over = await hf.api('GET', '/api/studio/overview');
+    assert.equal(over.libraries.find((x) => x.id === lib.id).metadata_source, 'anilist_first');
+    assert.equal(over.libraries.find((x) => x.id === tmdbLib.id).metadata_source, 'tmdb');
     // the second folder with the same AniList entry is not linked to it
     assert.equal(await anilist.autoLink(lib, twin, { title: 'Death Note' }), false);
     assert.equal((await dbm.q1('select anilist_id from items where id=$1', [twin])).anilist_id, null);
