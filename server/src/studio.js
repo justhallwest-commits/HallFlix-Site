@@ -49,7 +49,7 @@ function insideMedia(p) {
 
 export function routes(r) {
   r.get('/api/studio/overview', async () => {
-    const counts = await q(`select l.id, l.name, l.kind, l.path, l.position, l.look,
+    const counts = await q(`select l.id, l.name, l.kind, l.path, l.position, l.look, l.metadata_source,
         (select count(*)::int from items i where i.library_id = l.id and i.kind in ('movie','show','clip','book','series','album')) as titles,
         (select count(*)::int from items i where i.library_id = l.id and i.kind in ('episode','comic','track')) as episodes,
         (select count(*)::int from items i where i.library_id = l.id and i.kind in ('movie','show') and not i.matched) as unmatched
