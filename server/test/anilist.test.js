@@ -47,6 +47,13 @@ test('AniList: admins search and fill empty fields; members and bad requests are
     assert.equal((await hf.api('POST', '/api/studio/anilist/fill', { itemId: ep, anilistId: 1535 })).$status, 400, 'episodes are not filled');
     assert.equal((await hf.api('POST', '/api/studio/anilist/fill', { itemId: id, anilistId: 'x' })).$status, 400);
     assert.equal((await hf.api('POST', '/api/studio/anilist/fill', { itemId: id, anilistId: 4242 })).$status, 404);
+    // linked on its own: no TMDb match, kept standalone; and a second folder can't claim the same AniList entry
+    const link = await dbm.q1('select tmdb_id, matched, extra from items where id=$1', [id]);
+    assert.equal(link.tmdb_id, null);
+    assert.equal(link.matched, true);
+    assert.equal(link.extra.noLink, true);
+    const twin = (await dbm.q1(`insert into items (library_id, kind, title, path) values ($1,'movie','Death Note 2','/a/dn2.mkv') returning id`, [lib])).id;
+    assert.equal((await hf.api('POST', '/api/studio/anilist/fill', { itemId: twin, anilistId: 1535 })).$status, 409);
     assert.ok(upstream > 0);
   } finally {
     globalThis.fetch = real;

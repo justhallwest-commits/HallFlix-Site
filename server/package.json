@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/main.js server",
     "transcoder": "node src/main.js transcoder",
-    "test": "node --test --test-concurrency=1 --test-timeout=180000 --test-force-exit test/*.test.js"
+    "test": "node --test --test-concurrency=1 --test-timeout=180000 test/*.test.js"
   },
   "dependencies": { "pg": "^8.13.1" }
 }

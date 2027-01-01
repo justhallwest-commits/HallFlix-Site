@@ -108,14 +108,20 @@ export function routes(r) {
   // Only the empty fields of the title are filled (overview, year, score, genres). Anything already there or locked stays.
   r.post('/api/studio/anilist/fill', async ({ req }) => {
     const b = await readJson(req);
-    const it = await q(`select id, kind, title from items where id = $1`, [Number(b.itemId)]).then((x) => x[0]);
+    const it = await q(`select id, kind, title, tmdb_id from items where id = $1`, [Number(b.itemId)]).then((x) => x[0]);
     if (!it) throw new HttpError(404, 'No such title');
     if (!['movie', 'show'].includes(it.kind)) throw new HttpError(400, 'AniList fills movies and TV shows only');
     const a = await byId(b.anilistId);
     if (!a) throw new HttpError(404, 'AniList has no anime with that id');
+    // One AniList entry is one title: a second folder can't claim the same season, which is what made duplicates.
+    const taken = await q(`select id, title from items where anilist_id = $1 and id <> $2 limit 1`, [a.anilist_id, it.id]).then((x) => x[0]);
+    if (taken) throw new HttpError(409, `AniList’s “${a.title}” is already linked to “${taken.title}”`);
     const values = { overview: a.overview, year: a.year, score: a.score, genres: a.genres };
     const entry = await meta.fillEmpty(it.id, values, `Filled from AniList: ${a.title}`);
-    await q(`update items set anilist_id = $2 where id = $1`, [it.id, a.anilist_id]);
+    // Linked on its own: the TMDb match is dropped and the scanner leaves the title alone, so siblings stay separate.
+    await q(`update items set anilist_id = $2, matched = true, tmdb_id = null,
+      extra = coalesce(extra, '{}'::jsonb) || '{"noLink": true}'::jsonb where id = $1`, [it.id, a.anilist_id]);
+    if (it.tmdb_id) await q('delete from ratings where item_id = $1', [it.id]);
     return { ok: true, anilist_id: a.anilist_id, title: a.title, changed: !!entry }; // only empty fields were filled; the history entry says which
   }, admin);
 }
