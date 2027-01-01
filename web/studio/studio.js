@@ -510,10 +510,12 @@ pages.libraries = async (main) => {
       <p class="muted small">Books: EPUB and PDF, Calibre folders included. Comics: CBZ, CBR, CB7 and PDF; a folder per series works best. Music: MP3, FLAC, AAC/M4A, Ogg, Opus, WAV and more, sorted by their tags.</p>`);
     const libOf = (e) => o.libraries.find((l) => l.id === +e.target.closest('[data-id]').dataset.id);
     const form = (l) => {
-      const v = { name: l?.name || '', kind: l?.kind || 'movies', path: l?.path || '' };
+      const v = { name: l?.name || '', kind: l?.kind || 'movies', path: l?.path || '', source: l?.metadata_source || 'tmdb' };
       const d = dialog(l ? `Edit ${l.name}` : 'Add a library', html`<label class="f"><span>Name</span><input type="text" data-k="name" value="${v.name}" placeholder="Movies"></label>
         ${l ? '' : html`<label class="f"><span>Type</span><select data-k="kind">${Object.entries(KIND).map(([k, n]) => html`<option value="${k}">${n}</option>`)}</select></label>`}
-        <div class="f"><span>Folder</span><span class="imgrow"><input type="text" data-k="path" value="${v.path}" placeholder="${o.mediaRoot}/Movies"><button class="btn sm" data-browse>Browse</button></span></div>`,
+        <div class="f"><span>Folder</span><span class="imgrow"><input type="text" data-k="path" value="${v.path}" placeholder="${o.mediaRoot}/Movies"><button class="btn sm" data-browse>Browse</button></span></div>
+        <label class="f"><span>Details from (movies and shows)</span><select data-k="metadata_source">
+          ${[['tmdb', 'TMDb'], ['anilist_first', 'AniList first, then TMDb'], ['anilist_only', 'AniList only']].map(([k, n]) => html`<option value="${k}" ${v.source === k ? 'selected' : ''}>${n}</option>`)}</select></label>`,
       { ok: l ? 'Save' : 'Add and scan', onOk: async (el) => {
         const b = Object.fromEntries($$('[data-k]', el).map((x) => [x.dataset.k, x.value]));
         if (l) await api('PUT', `/api/studio/libraries/${l.id}`, b); else await api('POST', '/api/studio/libraries', b);

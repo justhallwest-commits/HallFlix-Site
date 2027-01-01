@@ -2,8 +2,9 @@
 // burst of admin searches can't use up AniList's limit (about 30–90 requests a minute, depending on its load).
 import { cfg } from './config.js';
 import { HttpError, readJson } from './http.js';
-import { q } from './db.js';
+import { q, q1 } from './db.js';
 import * as meta from './meta.js';
+import { norm } from './tmdb.js';
 
 const WINDOW_MS = 60e3, MAX_PER_WINDOW = 25; // kept under AniList's lowest published limit
 const times = []; // timestamps of recent requests
@@ -113,15 +114,42 @@ export function routes(r) {
     if (!['movie', 'show'].includes(it.kind)) throw new HttpError(400, 'AniList fills movies and TV shows only');
     const a = await byId(b.anilistId);
     if (!a) throw new HttpError(404, 'AniList has no anime with that id');
-    // One AniList entry is one title: a second folder can't claim the same season, which is what made duplicates.
-    const taken = await q(`select id, title from items where anilist_id = $1 and id <> $2 limit 1`, [a.anilist_id, it.id]).then((x) => x[0]);
-    if (taken) throw new HttpError(409, `AniList’s “${a.title}” is already linked to “${taken.title}”`);
-    const values = { overview: a.overview, year: a.year, score: a.score, genres: a.genres };
-    const entry = await meta.fillEmpty(it.id, values, `Filled from AniList: ${a.title}`);
-    // Linked on its own: the TMDb match is dropped and the scanner leaves the title alone, so siblings stay separate.
-    await q(`update items set anilist_id = $2, matched = true, tmdb_id = null,
-      extra = coalesce(extra, '{}'::jsonb) || '{"noLink": true}'::jsonb where id = $1`, [it.id, a.anilist_id]);
-    if (it.tmdb_id) await q('delete from ratings where item_id = $1', [it.id]);
+    const entry = await linkTitle(it, a);
     return { ok: true, anilist_id: a.anilist_id, title: a.title, changed: !!entry }; // only empty fields were filled; the history entry says which
   }, admin);
+}
+
+/** Link a movie or show to an AniList entry: fill its empty details and keep it apart from its siblings. */
+export async function linkTitle(it, a) {
+  // One AniList entry is one title: a second folder can't claim the same season, which is what made duplicates.
+  const taken = await q(`select id, title from items where anilist_id = $1 and id <> $2 limit 1`, [a.anilist_id, it.id]).then((x) => x[0]);
+  if (taken) throw new HttpError(409, `AniList’s “${a.title}” is already linked to “${taken.title}”`);
+  const values = { overview: a.overview, year: a.year, score: a.score, genres: a.genres };
+  const entry = await meta.fillEmpty(it.id, values, `Filled from AniList: ${a.title}`);
+  // Linked on its own: the TMDb match is dropped and the scanner leaves the title alone, so siblings stay separate.
+  await q(`update items set anilist_id = $2, matched = true, tmdb_id = null,
+    extra = coalesce(extra, '{}'::jsonb) || '{"noLink": true}'::jsonb where id = $1`, [it.id, a.anilist_id]);
+  if (it.tmdb_id) await q('delete from ratings where item_id = $1', [it.id]);
+  return entry;
+}
+
+/** The single AniList entry whose title (and year, when both sides have one) matches; null when none or several match. */
+export async function autoMatch(title, year) {
+  const want = norm(title);
+  if (!want) return null;
+  const hits = (await search(title)).filter((a) => [a.title, a.original].some((t) => norm(t) === want) && (!year || !a.year || +a.year === +year));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** Scanner hook: for a library set to AniList, link a new title when it matches. True when AniList now supplies it. */
+export async function autoLink(lib, id, parsed) {
+  if (!lib || !lib.metadata_source || lib.metadata_source === 'tmdb') return false;
+  const it = await q1('select id, kind, title, tmdb_id, anilist_id from items where id = $1', [id]);
+  if (!it) return false;
+  if (it.anilist_id) return true;
+  const a = await autoMatch(parsed.title, parsed.year);
+  if (!a) return false;
+  if (await q1('select 1 as x from items where anilist_id = $1 and id <> $2 limit 1', [a.anilist_id, id])) return false;
+  await linkTitle(it, a);
+  return true;
 }

@@ -134,6 +134,8 @@ export const MIGRATIONS = [
    create index items_unapproved on items (approved) where approved = false;`,
   // 15: the AniList id a movie or show was matched to (metadata only; see anilist.js)
   `alter table items add column anilist_id integer;`,
+  // 16: where a library's movies and shows get their details: TMDb, AniList first, or AniList only
+  `alter table libraries add column metadata_source text not null default 'tmdb' check (metadata_source in ('tmdb','anilist_first','anilist_only'));`,
 ];
 
 export async function migrate({ retries = 30 } = {}) {
