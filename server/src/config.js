@@ -13,6 +13,7 @@ export const cfg = {
   transcoderUrl: env.TRANSCODER_URL || 'http://127.0.0.1:8781',
   transcoderPort: +(env.TRANSCODER_PORT || 8781),
   transcodeDir: env.TRANSCODE_DIR || '/transcode',
+  anilistBase: env.ANILIST_BASE || 'https://graphql.anilist.co',
   tmdbBase: env.TMDB_BASE || 'https://api.themoviedb.org/3',
   tmdbImg: env.TMDB_IMG || 'https://image.tmdb.org/t/p',
   ffmpeg: env.FFMPEG || 'ffmpeg',
