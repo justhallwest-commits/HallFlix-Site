@@ -8,7 +8,6 @@ const media = { id: 1535, title: { romaji: 'Death Note', english: 'Death Note', 
 
 test('AniList: admins search and fill empty fields; members and bad requests are refused', async () => {
   const real = globalThis.fetch;
-  const { cfg } = await import('../src/config.js');
   let upstream = 0;
   globalThis.fetch = (url, opts) => {
     if (!String(url).startsWith(cfg.anilistBase)) return real(url, opts);
@@ -18,6 +17,8 @@ test('AniList: admins search and fill empty fields; members and bad requests are
     return Response.json({ data: { Media: body.variables.id === 1535 ? media : null } });
   };
   const hf = await boot();
+  // Load config only after boot() has pointed the test data directories at temp folders.
+  const { cfg } = await import('../src/config.js');
   try {
     await hf.api('POST', '/api/setup', { name: 'Jus', password: 'reel-2026', tmdbKey: 'test-key' });
     const admin = hf.getCookie();
