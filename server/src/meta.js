@@ -221,6 +221,17 @@ async function follow(planned) {
   match.linkAll(planned.filter((p) => !p.error && ['movie', 'show'].includes(p.kind) && p.changes.some((c) => c.field === 'tmdb_id' && c.after)).map((p) => p.id));
 }
 
+/**
+ * Fill the empty fields of one title from an outside source (AniList). Fields that already have a value, and anything locked by
+ * hand, are left alone, and the filled fields are not locked, so a later and better source can still fill them.
+ */
+export async function fillEmpty(id, values, label) {
+  const items = await load([id]);
+  const ops = Object.entries(values).filter(([, v]) => !empty(v)).map(([field, value]) => ({ op: 'set', field, value: Array.isArray(value) ? value.join('|') : value }));
+  if (!ops.length) return null;
+  return commit(plan(items, ops, { onlyEmpty: true, lock: false }), label, { lock: false });
+}
+
 /** Set one field on some titles as a saved, undoable edit (used by tools outside the metadata editor). */
 export async function setField(ids, field, value, label) {
   const items = await load(ids);
@@ -435,7 +446,7 @@ export function routes(r) {
     if (f.idsOnly) return { total, ids: (await q(`select i.id ${FROMQ} where ${w} order by ${SORTS[f.sort] || SORTS.title} limit 20000`, args)).map((x) => x.id) };
     const limit = Math.min(200, +f.limit || 100), offset = Math.max(0, +f.offset || 0);
     const rows = await q(`select i.id, i.kind, i.title, i.sort_title, i.year, i.rating, i.genres, i.tags, i.studios, i.author, i.overview is not null and i.overview <> '' as has_overview,
-        i.poster is not null as has_poster, i.backdrop is not null as has_backdrop, i.tmdb_id, i.locked, i.season_no, i.episode_no, i.path, l.name as library, coalesce(s.title, p.title) as series
+        i.poster is not null as has_poster, i.backdrop is not null as has_backdrop, i.tmdb_id, i.anilist_id, i.locked, i.season_no, i.episode_no, i.path, l.name as library, coalesce(s.title, p.title) as series
       ${FROMQ} where ${w} order by ${SORTS[f.sort] || SORTS.title} limit ${limit} offset ${offset}`, args);
     return { total, items: rows.map((x) => ({ ...x, locked: Object.keys(x.locked || {}), file: x.path ? path.basename(x.path) : null, path: undefined })) };
   }, admin);

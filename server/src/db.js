@@ -132,6 +132,8 @@ export const MIGRATIONS = [
    end $$;
    create trigger items_approval_default before insert on items for each row execute function items_approval_default();
    create index items_unapproved on items (approved) where approved = false;`,
+  // 15: the AniList id a movie or show was matched to (metadata only; see anilist.js)
+  `alter table items add column anilist_id integer;`,
 ];
 
 export async function migrate({ retries = 30 } = {}) {
